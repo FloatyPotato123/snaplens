@@ -328,17 +328,24 @@
         let cardsDbMap = new Map();
         let currentScanResult = null;
         let activeModalSlotIdx = null;
+        let initPromise = null;
+        let initError = null;
 
         const LOCAL_STORAGE_RECENTS_KEY = 'snaplens_recent_scans';
 
         // 1. Initialization
         async function init() {
             try {
+                console.log('[SnapLens] Initializing database and WASM engine...');
                 const [dbRes, templatesRes, wasmRes] = await Promise.all([
                     fetch('./data/cards_database.json?v=78'),
                     fetch('./data/cards_templates.json?v=78'),
                     fetch('./src/wasm/matcher.wasm?v=78')
                 ]);
+
+                if (!dbRes.ok) throw new Error(`Failed to fetch cards_database.json (HTTP ${dbRes.status})`);
+                if (!templatesRes.ok) throw new Error(`Failed to fetch cards_templates.json (HTTP ${templatesRes.status})`);
+
                 cardsDb = await dbRes.json();
 
                 cardsDbMap.clear();
@@ -355,9 +362,18 @@
                 const logoMatcher = new LogoMatcher(templates, wasmBinary, collectibleSet);
                 scanner = new DeckScanner(cardsDb, logoMatcher, templates);
 
+                console.log('✓ [SnapLens] Deck Scanner and Matcher successfully initialized');
                 renderRecentScans();
+                return scanner;
             } catch (err) {
-                console.error('Failed to initialize cards database:', err);
+                console.error('[SnapLens] Initialization failed:', err);
+                initError = err;
+                const statusEl = document.getElementById('progressStatus');
+                if (statusEl) {
+                    statusEl.textContent = 'Init Error: ' + (err.message || err);
+                    statusEl.className = 'text-sm font-bold text-red-400';
+                }
+                throw err;
             }
         }
 
@@ -407,7 +423,7 @@
         async function pasteFromClipboard(e) {
             if (e) e.stopPropagation();
             if (!navigator.clipboard || !navigator.clipboard.read) {
-                alert('Direct clipboard reading is not supported in this browser. Please use "Select Screenshot" to pick your image.');
+                alert('Direct clipboard reading is not supported by your browser permissions. Press Cmd+V or Ctrl+V directly on the page to paste!');
                 return;
             }
 
@@ -421,29 +437,51 @@
                         return;
                     }
                 }
-                alert('No image found in your clipboard. Take a screenshot or copy an image first.');
+                alert('No image found in your clipboard. Take a screenshot or copy an image first, then paste.');
             } catch (err) {
                 console.warn('Clipboard read failed:', err);
                 if (err.name === 'NotAllowedError' || err.name === 'SecurityError') {
-                    alert('Clipboard access was denied. Please allow clipboard permissions when prompted, or use "Select Screenshot".');
+                    alert('Clipboard access prompt was closed or denied. You can press Cmd+V / Ctrl+V directly on the page without prompts!');
                 } else {
-                    alert('Could not paste image from clipboard. Please use "Select Screenshot".');
+                    alert('Could not paste image from clipboard. Try pressing Cmd+V / Ctrl+V directly.');
                 }
             }
         }
 
         window.addEventListener('paste', (e) => {
-            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-            for (const item of items) {
-                if (item.type.indexOf('image') === 0) {
-                    const blob = item.getAsFile();
-                    processImageFile(blob);
-                    break;
+            const clipboardData = e.clipboardData || window.clipboardData || (e.originalEvent && e.originalEvent.clipboardData);
+            if (!clipboardData) return;
+
+            // 1. Check files array (e.g. copied image file from Finder/Explorer or screenshot app)
+            if (clipboardData.files && clipboardData.files.length > 0) {
+                for (let i = 0; i < clipboardData.files.length; i++) {
+                    const file = clipboardData.files[i];
+                    if (file && file.type && file.type.startsWith('image/')) {
+                        e.preventDefault();
+                        processImageFile(file);
+                        return;
+                    }
+                }
+            }
+
+            // 2. Check items array (standard browser paste)
+            if (clipboardData.items && clipboardData.items.length > 0) {
+                for (let i = 0; i < clipboardData.items.length; i++) {
+                    const item = clipboardData.items[i];
+                    if (item && item.type && item.type.indexOf('image') === 0) {
+                        const blob = item.getAsFile();
+                        if (blob) {
+                            e.preventDefault();
+                            processImageFile(blob);
+                            return;
+                        }
+                    }
                 }
             }
         });
 
         function processImageFile(file) {
+            if (!file) return;
             const reader = new FileReader();
             reader.onload = (event) => {
                 const img = new Image();
@@ -457,13 +495,47 @@
 
         // 3. Run Deck Scan
         async function runScan(img) {
-            if (!scanner) return;
-            const scanToken = ++activeScanToken;
-
             document.getElementById('previewContainer').classList.remove('hidden');
             document.getElementById('sourcePreview').src = img.src;
 
             const grid = document.getElementById('cardsGrid');
+
+            if (!scanner) {
+                if (initError) {
+                    grid.innerHTML = `
+                        <div class="col-span-full p-6 text-center text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl">
+                            <p class="font-bold text-sm mb-1">Database Initialization Failed</p>
+                            <p class="text-xs font-mono text-slate-400 mb-3">${initError.message || initError}</p>
+                            <p class="text-xs text-amber-300">If opening directly from disk (file://), run with a local server:<br><code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">node serve.js</code> or <code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">python3 -m http.server 8080</code></p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 flex flex-col items-center justify-center text-center">
+                        <div class="inline-block animate-spin w-8 h-8 border-3 border-nexus-gold border-t-transparent rounded-full mb-3"></div>
+                        <p id="progressStatus" class="text-sm font-bold text-nexus-gold">Loading database & AI engine...</p>
+                    </div>
+                `;
+
+                try {
+                    await initPromise;
+                } catch (err) {
+                    grid.innerHTML = `
+                        <div class="col-span-full p-6 text-center text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl">
+                            <p class="font-bold text-sm mb-1">Database Initialization Failed</p>
+                            <p class="text-xs font-mono text-slate-400 mb-3">${err.message || err}</p>
+                            <p class="text-xs text-amber-300">If opening directly from disk (file://), run with a local server:<br><code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">node serve.js</code> or <code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">python3 -m http.server 8080</code></p>
+                        </div>
+                    `;
+                    return;
+                }
+            }
+
+            if (!scanner) return;
+            const scanToken = ++activeScanToken;
+
             grid.innerHTML = `
                 <div class="col-span-full py-12 flex flex-col items-center justify-center text-center">
                     <div class="inline-block animate-spin w-8 h-8 border-3 border-nexus-gold border-t-transparent rounded-full mb-3"></div>
@@ -940,7 +1012,7 @@
             });
         }
 
-        init();
+        initPromise = init();
     </script>
 </body>
 
