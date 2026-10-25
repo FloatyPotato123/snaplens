@@ -286,7 +286,7 @@ class DeckScanner {
         const maxCost = new Array(slotResults.length).fill(10);
         for (let i = 0; i < slotResults.length; i++) {
             const top = slotCandidatePools[i]?.[0];
-            if (top && top.score >= 0.65 && top.card && top.card.cost !== undefined) {
+            if (top && top.score >= 0.65 && top.card && top.card.cost > 0) {
                 const c = top.card.cost;
                 for (let j = i; j < slotResults.length; j++) {
                     if (c > minCost[j]) minCost[j] = c;
@@ -306,7 +306,7 @@ class DeckScanner {
         for (let sIdx = 0; sIdx < slotResults.length; sIdx++) {
             for (const cand of slotCandidatePools[sIdx]) {
                 let adjustedScore = cand.score;
-                if (cand.card && cand.card.cost !== undefined) {
+                if (cand.card && cand.card.cost > 0) {
                     const c = cand.card.cost;
                     const costViol = Math.max(0, minCost[sIdx] - c, c - maxCost[sIdx]);
                     if (costViol > 0) {

@@ -58,18 +58,6 @@ class LogoMatcher {
         const t0 = (typeof performance !== 'undefined') ? performance.now() : Date.now();
         this.templates = [];
 
-        if (!collectibleSet && typeof require !== 'undefined') {
-            try {
-                const fs = require('fs');
-                const path = require('path');
-                const dbPath = path.join(__dirname, '../data/cards_database.json');
-                if (fs.existsSync(dbPath)) {
-                    const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
-                    collectibleSet = new Set(db.filter(c => c.obtainable === true).map(c => c.cardDefId));
-                }
-            } catch (_) {}
-        }
-
         for (const [defId, entry] of Object.entries(templatesData)) {
             const cardId = entry.cardDefId || entry.defId || defId;
             if (collectibleSet && !collectibleSet.has(cardId)) continue;
@@ -487,7 +475,7 @@ class LogoMatcher {
             let bestScale = 1.0;
 
             // Aspect-ratio and layout scaling tolerance for wide logos (sw >= 180px):
-            if (i < 40 && tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH && bestFineZNCC >= 0.12) {
+            if (i < 80 && tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH && bestFineZNCC >= 0.12) {
                 for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
                     const scaledW = Math.round(tpl.sw * s);
                     const fbX = Math.round((cW - scaledW) / 2);

@@ -6,8 +6,24 @@ const { execSync } = require('child_process');
 const { LayoutDetector } = require('../src/layout_detector.js');
 const { LogoMatcher } = require('../src/logo_matcher.js');
 
-// Load templates once per worker (LogoMatcher automatically filters to collectible cards from cards_database.json)
-const templates = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/cards_templates.json'), 'utf8'));
+// Load templates once per worker, excluding non-collectible tokens (Rock, Ninja, etc.)
+const rawTemplates = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/cards_templates.json'), 'utf8'));
+const NON_COLLECTIBLE_TOKENS = new Set([
+  'vibranium', 'Vibranium', 'Rock', 'Ninja', 'Demon', 'DoomBot', 'DoomBot2099', 'Drone',
+  'EbonyBlade', 'AcidArrow', 'BasicArrow', 'GrappleArrow', 'PymParticleArrow',
+  'Mjolnir', 'Stormbreaker', 'MuramasaShard', 'SinisterClone', 'TheVoid',
+  'TigerSpirit', 'WidowsBite', 'WidowsKiss', 'WinterSoldier', 'Pig', 'Ice', 'IceCube',
+  'MindStone', 'PowerStone', 'RealityStone', 'SoulStone', 'SpaceStone', 'TimeStone',
+  'Raptor', 'Monster', 'Chimichanga', 'CapsShield', 'Spell01Agamotto', 'Spell02Agamotto',
+  'Spell03Agamotto', 'Spell04Agamotto', 'Spell05Agamotto', 'TenRings', 'TheTenRings',
+  'ZombieHorde'
+]);
+const templates = {};
+for (const [id, tpl] of Object.entries(rawTemplates)) {
+    if (!NON_COLLECTIBLE_TOKENS.has(id)) {
+        templates[id] = tpl;
+    }
+}
 const matcher = new LogoMatcher(templates);
 
 function loadRgba(imgPath) {
@@ -115,7 +131,7 @@ parentPort.on('message', (suite) => {
         const maxCost = new Array(12).fill(10);
         for (let i = 0; i < 12; i++) {
             const top = slotPools[i]?.[0];
-            if (top && top.score >= 0.65 && top.card && top.card.cost !== undefined) {
+            if (top && top.score >= 0.65 && top.card && top.card.cost > 0) {
                 const c = top.card.cost;
                 for (let j = i; j < 12; j++) {
                     if (c > minCost[j]) minCost[j] = c;
@@ -132,7 +148,7 @@ parentPort.on('message', (suite) => {
         for (let sIdx = 0; sIdx < 12; sIdx++) {
             for (const cand of slotPools[sIdx]) {
                 let adjustedScore = cand.score;
-                if (cand.card && cand.card.cost !== undefined) {
+                if (cand.card && cand.card.cost > 0) {
                     const c = cand.card.cost;
                     const costViol = Math.max(0, minCost[sIdx] - c, c - maxCost[sIdx]);
                     if (costViol > 0) {
