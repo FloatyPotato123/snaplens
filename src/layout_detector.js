@@ -82,6 +82,30 @@ class LayoutDetector {
             }
         }
 
+        // 3x3 max-dilation to make badge centroid discovery robust against sub-pixel grid offsets
+        const dilBlue = new Float32Array(sW * sH);
+        const dilOrange = new Float32Array(sW * sH);
+        for (let y = 0; y < sH; y++) {
+            const yMin = Math.max(0, y - 1);
+            const yMax = Math.min(sH - 1, y + 1);
+            for (let x = 0; x < sW; x++) {
+                const xMin = Math.max(0, x - 1);
+                const xMax = Math.min(sW - 1, x + 1);
+                let mB = 0, mO = 0;
+                for (let dy = yMin; dy <= yMax; dy++) {
+                    const row = dy * sW;
+                    for (let dx = xMin; dx <= xMax; dx++) {
+                        const b = sBlue[row + dx];
+                        const o = sOrange[row + dx];
+                        if (b > mB) mB = b;
+                        if (o > mO) mO = o;
+                    }
+                }
+                dilBlue[y * sW + x] = mB;
+                dilOrange[y * sW + x] = mO;
+            }
+        }
+
         // Canonical Marvel Snap viewport aspect ratio mapping:
         // - W / H >= 1.15: Wide landscape viewport (PC / tablet / streamer) -> 6x2 deck layout
         // - W / H < 0.65: Narrow vertical streamer sidebar -> 3x4 deck layout (or 4x3 fallback)
@@ -107,9 +131,9 @@ class LayoutDetector {
                     const cardW = Math.min(dx, Math.round(D * 1.30));
                     const cardH = Math.round(cardW * 1.40);
                     const minDY = Math.round(cardH * 0.85);
-                    const maxDY = Math.round(cardH * 1.25);
+                    const maxDY = Math.round(cardH * 1.45);
 
-                    for (let dy = minDY; dy <= maxDY; dy += 3) {
+                    for (let dy = minDY; dy <= maxDY; dy += 2) {
                         const totalW = (cols - 1) * dx + D;
                         if (totalW > sW) continue;
 
@@ -119,7 +143,7 @@ class LayoutDetector {
                         if (maxY0 < minY0) continue;
 
                         for (let x0 = 0; x0 <= maxX0; x0 += 2) {
-                            for (let y0 = minY0; y0 <= maxY0; y0 += 3) {
+                            for (let y0 = minY0; y0 <= maxY0; y0 += 2) {
                                 let totalBlue = 0;
                                 let totalOrange = 0;
                                 let minBlue = 999;
@@ -130,8 +154,8 @@ class LayoutDetector {
                                         const costX = x0 + c * dx;
                                         const powerX = costX + D;
 
-                                        const bVal = sBlue[badgeY * sW + costX];
-                                        const oVal = sOrange[badgeY * sW + powerX];
+                                        const bVal = dilBlue[badgeY * sW + costX];
+                                        const oVal = dilOrange[badgeY * sW + powerX];
 
                                         totalBlue += bVal;
                                         totalOrange += oVal;
@@ -294,58 +318,74 @@ class LayoutDetector {
         }
 
         const AR = MARVEL_SNAP_GEOMETRY.CARD_ASPECT_RATIO;
-        validD.sort((a, b) => a - b);
-        const consensusD = validD.length > 0 ? validD[Math.floor(validD.length / 2)] : D;
-        const derivedW = Math.round(consensusD * (240 / 170));
-        let cardW = (cols > 1) ? Math.min(derivedW, Math.round(pitchX * 0.98)) : derivedW;
+        let cardW = (cols > 1) ? Math.round(pitchX * 0.98) : Math.round(W * 0.98);
+        let cardH = (rows > 1) ? Math.round(pitchY * 0.98) : Math.round(cardW * AR);
+        let isTrackerGrid = false;
 
-        // Detect column gutter gap (e.g. web trackers with CSS margin between cards)
+        // Detect column gutter gap across all adjacent column boundaries (e.g. web trackers with CSS margin between cards)
         if (cols > 1) {
-            const centerX = Math.round((colMidX[0] + colMidX[1]) / 2);
-            const searchRadius = Math.round(pitchX * 0.28);
-            const startX = Math.max(0, centerX - searchRadius);
-            const endX = Math.min(W - 1, centerX + searchRadius);
-            const sampleY = [];
-            for (let r = 0; r < rows; r++) {
-                sampleY.push(Math.round(rowBadgeY[r] + pitchX * 0.65));
-            }
-            let maxFlatRun = 0, currentFlatRun = 0;
-            for (let x = startX; x <= endX; x++) {
-                let diffs = 0, count = 0;
+            const gaps = [];
+            for (let c = 0; c < cols - 1; c++) {
+                const centerX = Math.round((colMidX[c] + colMidX[c + 1]) / 2);
+                const searchRadius = Math.round(pitchX * 0.28);
+                const startX = Math.max(0, centerX - searchRadius);
+                const endX = Math.min(W - 1, centerX + searchRadius);
+                const sampleY = [];
                 for (let r = 0; r < rows; r++) {
-                    const cy = sampleY[r];
-                    for (let dy = -12; dy <= 12; dy += 4) {
-                        const y1 = cy + dy, y2 = cy + dy + 2;
-                        if (y1 >= 0 && y2 < H) {
-                            const i1 = (y1 * W + x) * 4, i2 = (y2 * W + x) * 4;
-                            diffs += Math.abs(sData[i1] - sData[i2]) + Math.abs(sData[i1 + 1] - sData[i2 + 1]) + Math.abs(sData[i1 + 2] - sData[i2 + 2]);
-                            count++;
+                    sampleY.push(Math.round(rowBadgeY[r] + pitchX * 0.65));
+                }
+                let maxFlatRun = 0, currentFlatRun = 0;
+                for (let x = startX; x <= endX; x++) {
+                    let diffs = 0, count = 0;
+                    for (let r = 0; r < rows; r++) {
+                        const cy = sampleY[r];
+                        for (let dy = -12; dy <= 12; dy += 4) {
+                            const y1 = cy + dy, y2 = cy + dy + 2;
+                            if (y1 >= 0 && y2 < H) {
+                                const i1 = (y1 * W + x) * 4, i2 = (y2 * W + x) * 4;
+                                diffs += Math.abs(sData[i1] - sData[i2]) + Math.abs(sData[i1 + 1] - sData[i2 + 1]) + Math.abs(sData[i1 + 2] - sData[i2 + 2]);
+                                count++;
+                            }
                         }
                     }
+                    const grad = count > 0 ? diffs / count : 999;
+                    if (grad < 4.0) {
+                        currentFlatRun++;
+                        if (currentFlatRun > maxFlatRun) maxFlatRun = currentFlatRun;
+                    } else {
+                        currentFlatRun = 0;
+                    }
                 }
-                const grad = count > 0 ? diffs / count : 999;
-                if (grad < 4.0) {
-                    currentFlatRun++;
-                    if (currentFlatRun > maxFlatRun) maxFlatRun = currentFlatRun;
+                gaps.push(maxFlatRun);
+            }
+            gaps.sort((a, b) => a - b);
+            const medianGap = gaps[Math.floor(gaps.length / 2)];
+            isTrackerGrid = (medianGap / pitchX) >= 0.14;
+            if (isTrackerGrid) {
+                cardW = Math.round(pitchX - medianGap);
+                if (rows > 1) {
+                    cardH = Math.round(cardW * 1.48);
                 } else {
-                    currentFlatRun = 0;
+                    cardH = Math.round(cardW * AR);
                 }
+            } else {
+                cardH = (rows > 1)
+                    ? Math.min(Math.round(cardW * AR), Math.round(pitchY * 0.98))
+                    : Math.round(cardW * AR);
+                cardW = Math.round(cardH / AR);
             }
-            if (maxFlatRun > 12) {
-                cardW = Math.round(pitchX - maxFlatRun);
-            }
+        } else {
+            cardH = (rows > 1)
+                ? Math.min(Math.round(cardW * AR), Math.round(pitchY * 0.98))
+                : Math.round(cardW * AR);
+            cardW = Math.round(cardH / AR);
         }
-
-        let cardH = (rows > 1)
-            ? Math.min(Math.round(cardW * AR), Math.round(pitchY * 0.98))
-            : Math.round(cardW * AR);
-        cardW = Math.round(cardH / AR);
 
         // Pass 3: Slice non-overlapping, centered card patches
         const cardPatches = [];
 
         for (let r = 0; r < rows; r++) {
-            const topOffsetRatio = MARVEL_SNAP_GEOMETRY.BADGE_TOP_OFFSET;
+            const topOffsetRatio = isTrackerGrid ? 0.035 : MARVEL_SNAP_GEOMETRY.BADGE_TOP_OFFSET;
 
             for (let c = 0; c < cols; c++) {
                 const index = r * cols + c;

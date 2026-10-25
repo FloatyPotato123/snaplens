@@ -1,0 +1,43 @@
+name: Daily Marvel Snap Card Ingestion
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # Runs daily at 00:00 UTC
+  workflow_dispatch:     # Allows manual trigger via GitHub Actions UI
+
+permissions:
+  contents: write
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run automated card ingestion
+        run: node scripts/ingest_cards_cron.js
+
+      - name: Run test suite verification
+        run: npm test
+
+      - name: Commit and push updated card database
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add data/cards_database.json data/cards_templates.json assets/official_cards/
+          if git diff --staged --quiet; then
+            echo "No new cards detected today. Database is up to date."
+          else
+            git commit -m "chore(cards): automated daily ingestion of new Marvel Snap cards"
+            git push
+          fi

@@ -86,6 +86,13 @@ const TEST_SUITES = [
         file: 'sample_fire_wolf.jpg',
         layout: '6x2',
         expected: ['SilverSable', 'Hawkeye', 'AmericaChavez', 'NicoMinoru', 'Surge', 'Boomerang', 'Toxin', 'GrandMaster', 'WerewolfByNight', 'FriendlyNeighborhoodCarnage', 'Beast', 'ShouLao']
+    },
+    {
+        id: 'moira_x',
+        name: 'Sample 15: Moira X In-Game 6x2 (User Uploaded)',
+        file: 'sample_moira_x_ingame.jpg',
+        layout: '6x2',
+        expected: ['RocketRaccoon', 'MoiraX', 'NicoMinoru', 'Blade', 'Swarm', 'Carnage', 'GrandMaster', 'Tombstone', 'StormHorseman', 'Bullseye', 'Daken', 'MorganLeFay']
     }
 ];
 

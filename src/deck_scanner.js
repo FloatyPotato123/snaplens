@@ -281,19 +281,43 @@ class DeckScanner {
             console.log(`[DeckScanner] Sequential matching finished in ${((typeof performance !== 'undefined' ? performance.now() : Date.now()) - tSeq).toFixed(0)}ms`);
         }
 
-        // Stage 4: Greedy Maximum Weight Bipartite Assignment
+        // Stage 4: Greedy Maximum Weight Bipartite Assignment with Monotonic Cost Constraint
+        const minCost = new Array(slotResults.length).fill(0);
+        const maxCost = new Array(slotResults.length).fill(10);
+        for (let i = 0; i < slotResults.length; i++) {
+            const top = slotCandidatePools[i]?.[0];
+            if (top && top.score >= 0.65 && top.card && top.card.cost !== undefined) {
+                const c = top.card.cost;
+                for (let j = i; j < slotResults.length; j++) {
+                    if (c > minCost[j]) minCost[j] = c;
+                }
+                for (let j = 0; j <= i; j++) {
+                    if (c < maxCost[j]) maxCost[j] = c;
+                }
+            }
+        }
+
         const assignedCards = new Array(slotResults.length).fill(null);
         const assignedConf = new Array(slotResults.length).fill(0);
         const usedCardDefIds = new Set();
 
-        // Flatten all (slot, candidate, score) pairs and sort descending
+        // Flatten all (slot, candidate, score) pairs and apply monotonic cost penalty
         const allPairs = [];
         for (let sIdx = 0; sIdx < slotResults.length; sIdx++) {
             for (const cand of slotCandidatePools[sIdx]) {
+                let adjustedScore = cand.score;
+                if (cand.card && cand.card.cost !== undefined) {
+                    const c = cand.card.cost;
+                    const costViol = Math.max(0, minCost[sIdx] - c, c - maxCost[sIdx]);
+                    if (costViol > 0) {
+                        adjustedScore -= costViol * 0.15;
+                    }
+                }
                 allPairs.push({
                     slotIndex: sIdx,
                     card: cand.card,
-                    score: cand.score,
+                    score: Math.max(0, adjustedScore),
+                    rawScore: cand.score,
                     rawZNCC: cand.rawZNCC
                 });
             }

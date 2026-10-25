@@ -38,25 +38,42 @@ const MARVEL_SNAP_LOGO_SPEC = {
 };
 
 class LogoMatcher {
-    constructor(templatesData = null, wasmBinary = null) {
+    constructor(templatesData = null, wasmBinary = null, collectibleSet = null) {
         this.isReady = false;
         this.templates = [];
         this.wasm = null;
 
         if (templatesData) {
-            this.initDatabase(templatesData, wasmBinary);
+            this.initDatabase(templatesData, wasmBinary, collectibleSet);
         }
     }
 
     /**
      * Initializes templates database from JSON data (cards_templates.json)
      * @param {Object} templatesData - Dictionary of cardDefId -> template object
+     * @param {ArrayBuffer|Buffer|null} wasmBinary - Optional compiled WASM binary
+     * @param {Set<string>|null} collectibleSet - Optional set of obtainable collectible cardDefIds
      */
-    initDatabase(templatesData, wasmBinary = null) {
+    initDatabase(templatesData, wasmBinary = null, collectibleSet = null) {
         const t0 = (typeof performance !== 'undefined') ? performance.now() : Date.now();
         this.templates = [];
 
+        if (!collectibleSet && typeof require !== 'undefined') {
+            try {
+                const fs = require('fs');
+                const path = require('path');
+                const dbPath = path.join(__dirname, '../data/cards_database.json');
+                if (fs.existsSync(dbPath)) {
+                    const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+                    collectibleSet = new Set(db.filter(c => c.obtainable === true).map(c => c.cardDefId));
+                }
+            } catch (_) {}
+        }
+
         for (const [defId, entry] of Object.entries(templatesData)) {
+            const cardId = entry.cardDefId || entry.defId || defId;
+            if (collectibleSet && !collectibleSet.has(cardId)) continue;
+
             const sw = entry.sw;
             const sh = entry.sh;
             if (!sw || !sh || !entry.mask || !entry.gray) continue;
@@ -78,22 +95,36 @@ class LogoMatcher {
 
             const sGray = new Int8Array(grayBuf.buffer, grayBuf.byteOffset, grayBuf.length);
 
-            // Precompute fine active points
+            // Precompute fine active points (pruning solid black outer frame bezel pixels at bottom rows)
             const sPointsX = new Int16Array(entry.sCount);
             const sPointsY = new Int16Array(entry.sCount);
             const sPointsVal = new Float32Array(entry.sCount);
             let sIdx = 0;
+            let sRawSum = 0;
             for (let y = 0; y < sh; y++) {
                 for (let x = 0; x < sw; x++) {
                     const idx = y * sw + x;
                     if ((maskBuf[idx >> 3] >> (idx & 7)) & 1) {
+                        const val = sGray[idx];
+                        if (y >= sh - 8 && val <= -115) continue;
                         sPointsX[sIdx] = x;
                         sPointsY[sIdx] = y;
-                        sPointsVal[sIdx] = sGray[idx];
+                        sPointsVal[sIdx] = val;
+                        sRawSum += val;
                         sIdx++;
                     }
                 }
             }
+            if (sIdx < 10) continue;
+
+            const finalCount = sIdx;
+            const finalMean = sRawSum / finalCount;
+            let finalStd = 0;
+            for (let i = 0; i < finalCount; i++) {
+                sPointsVal[i] -= finalMean;
+                finalStd += sPointsVal[i] * sPointsVal[i];
+            }
+            finalStd = Math.sqrt(finalStd);
 
             // Precompute 2x downscaled coarse template using 2x2 box filter (preserves thin strokes)
             const cw = Math.round(sw / 2);
@@ -119,6 +150,7 @@ class LogoMatcher {
                         for (let sx = sx0; sx <= sx1; sx++) {
                             const pIdx = sRow + sx;
                             if ((maskBuf[pIdx >> 3] >> (pIdx & 7)) & 1) {
+                                if (sy >= sh - 8 && sGray[pIdx] <= -115) continue;
                                 boxSum += sGray[pIdx];
                                 boxCount++;
                             }
@@ -191,15 +223,15 @@ class LogoMatcher {
             }
 
             // Precompute fine 1D offsets and template sum for fast contained-rectangle inner loop
-            const sOffsets = new Int32Array(entry.sCount);
+            const sOffsets = new Int32Array(finalCount);
             let sSumTpl = 0;
-            for (let i = 0; i < entry.sCount; i++) {
+            for (let i = 0; i < finalCount; i++) {
                 sOffsets[i] = sPointsY[i] * 240 + sPointsX[i];
                 sSumTpl += sPointsVal[i];
             }
 
             // Stride 2 subsampling for fine search: 2x faster, identical statistical correlation
-            const subFineCount = Math.floor(entry.sCount / 2);
+            const subFineCount = Math.floor(finalCount / 2);
             const subFinePointsX = new Int16Array(subFineCount);
             const subFinePointsY = new Int16Array(subFineCount);
             const subFinePointsVal = new Float32Array(subFineCount);
@@ -214,15 +246,15 @@ class LogoMatcher {
             }
 
             this.templates.push({
-                defId: entry.cardDefId || entry.defId || defId,
-                name: entry.name || defId,
+                defId: cardId,
+                name: entry.name || cardId,
                 cost: entry.cost !== undefined ? entry.cost : 0,
                 power: entry.power !== undefined ? entry.power : 0,
                 chrom: entry.chrom || [0.333, 0.333, 0.333],
                 sw, sh,
-                sCount: entry.sCount,
-                sStd: entry.sStd,
-                sInvStd: 1.0 / entry.sStd,
+                sCount: finalCount,
+                sStd: finalStd,
+                sInvStd: 1.0 / finalStd,
                 mask: maskBuf,
                 gray: sGray,
                 sPointsX,
@@ -417,7 +449,7 @@ class LogoMatcher {
         }
 
         coarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
-        const topCandidates = coarseScores.slice(0, 80);
+        const topCandidates = coarseScores.slice(0, 200);
 
         // Stage 2: Fine Refinement in WASM (Fixed natural 1.00x scale)
         const fineResults = [];
@@ -455,7 +487,7 @@ class LogoMatcher {
             let bestScale = 1.0;
 
             // Aspect-ratio and layout scaling tolerance for wide logos (sw >= 180px):
-            if (i < 30 && tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH && bestFineZNCC >= 0.20) {
+            if (i < 40 && tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH && bestFineZNCC >= 0.12) {
                 for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
                     const scaledW = Math.round(tpl.sw * s);
                     const fbX = Math.round((cW - scaledW) / 2);
@@ -485,10 +517,10 @@ class LogoMatcher {
             // Natural bounds check: card logos reside in the lower card region
             const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
             let penalty = 0;
-            if (actualBaseline < 260) {
-                penalty += (260 - actualBaseline) * 0.010;
-            } else if (actualBaseline > 330) {
-                penalty += (actualBaseline - 330) * 0.010;
+            if (actualBaseline < 250) {
+                penalty += (250 - actualBaseline) * 0.010;
+            } else if (actualBaseline > 345) {
+                penalty += (actualBaseline - 345) * 0.010;
             }
 
             const expBaseX = Math.round((cW - tpl.sw * bestScale) / 2);
