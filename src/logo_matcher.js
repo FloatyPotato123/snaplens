@@ -30,39 +30,11 @@
  *    overfitting to high-frequency image noise.
  */
 const MARVEL_SNAP_LOGO_SPEC = {
-    // Canvas dimensions normalized by LayoutDetector
     CANVAS_WIDTH: 240,
     CANVAS_HEIGHT: 336,
-
-    // Vertical boundary: card logo baseline limit (accommodates tall multi-line and standard logos)
     LOGO_BASELINE_MAX_Y: 350,
-
-    // Scale search hypothesis testing:
-    // Scale 1.0 is the physical rendering scale in the Marvel Snap deck view.
-    // Scales deviating by >= 4% (s <= 0.96 or s >= 1.04) must exceed scale 1.0 correlation
-    // by at least MIN_SCALE_IMPROVEMENT_DELTA (0.060), and minor deviations by MIN_SCALE_IMPROVEMENT_MINOR (0.035).
-    SCALE_DEVIATION_THRESHOLD: 0.04,
-    MIN_SCALE_IMPROVEMENT_DELTA: 0.060,
-    MIN_SCALE_IMPROVEMENT_MINOR: 0.035,
-
-    // Multi-scale refinement candidates within delta of leader:
-    MULTI_SCALE_TRIGGER_ZNCC: 0.15,
-    MULTI_SCALE_MAX_DELTA_FROM_LEADER: 0.25,
-
-    // Universal scale exploration bracket
-    SCALES: [0.92, 0.95, 0.98, 1.02, 1.05],
-
-    // Maximum expected horizontal slice jitter (8px deadband)
-    CENTERING_DEADBAND_PX: 8,
-    CENTERING_PENALTY_RATE: 0.010,
-
-    // Physical baseline geometry:
-    // Standard cards rest on shelf at baseline ~ 302..320 depending on logo height (sh).
-    // Baselines outside [MIN_BASELINE_PX, MAX_BASELINE_BASE_PX + excess] are penalized.
-    BASELINE_MIN_PX: 294,
-    BASELINE_MAX_BASE_PX: 308,
-    BASELINE_HEIGHT_SLOPE: 0.25,
-    BASELINE_PENALTY_RATE: 0.010,
+    WIDE_LOGO_MIN_WIDTH: 180,
+    ASPECT_TOLERANCE_SCALES: [0.90, 0.96, 1.03]
 };
 
 class LogoMatcher {
@@ -242,10 +214,11 @@ class LogoMatcher {
             }
 
             this.templates.push({
-                defId,
+                defId: entry.cardDefId || entry.defId || defId,
                 name: entry.name || defId,
                 cost: entry.cost !== undefined ? entry.cost : 0,
                 power: entry.power !== undefined ? entry.power : 0,
+                chrom: entry.chrom || [0.333, 0.333, 0.333],
                 sw, sh,
                 sCount: entry.sCount,
                 sStd: entry.sStd,
@@ -369,403 +342,21 @@ class LogoMatcher {
     }
 
     /**
-     * Matches a normalized 240x336 card canvas against reference logo templates
+     * Matches a normalized 240x336 card canvas against reference logo templates using WASM SIMD
      * 
      * @param {HTMLCanvasElement|Object} cardCanvas - 240x336 card canvas
-     * @param {number|null} targetCost - Estimated cost if known, or null
-     * @param {number|null} targetPower - Estimated power if known, or null
      * @returns {Array<{ card: Object, score: number, coarseScore: number, x: number, y: number }>}
      */
-    matchCard(cardCanvas, targetCost = null, targetPower = null) {
-        if (!this.isReady || this.templates.length === 0) return [];
-        if (this.wasm) {
-            return this.matchCardWasm(cardCanvas, targetCost, targetPower);
-        }
-
-        const cCtx = cardCanvas.getContext('2d');
-        const cImg = cCtx.getImageData(0, 0, cardCanvas.width, cardCanvas.height).data;
-        const cW = cardCanvas.width;
-        const cH = cardCanvas.height;
-
-        // 1. Extract zero-mean luminance for card
-        const cardGray = new Float32Array(cW * cH);
-        for (let i = 0; i < cW * cH; i++) {
-            const idx = i << 2;
-            cardGray[i] = 0.299 * cImg[idx] + 0.587 * cImg[idx + 1] + 0.114 * cImg[idx + 2];
-        }
-
-        // 2. Downscale card 2x to coarse space (120x168) using 2x2 box filter
-        const dW = Math.round(cW / 2);
-        const dH = Math.round(cH / 2);
-        const downGray = new Float32Array(dW * dH);
-        for (let y = 0; y < dH; y++) {
-            const y0 = y * 2;
-            const y1 = Math.min(cH - 1, y0 + 1);
-            const dstRow = y * dW;
-            for (let x = 0; x < dW; x++) {
-                const x0 = x * 2;
-                const x1 = Math.min(cW - 1, x0 + 1);
-                downGray[dstRow + x] = (
-                    cardGray[y0 * cW + x0] +
-                    cardGray[y0 * cW + x1] +
-                    cardGray[y1 * cW + x0] +
-                    cardGray[y1 * cW + x1]
-                ) * 0.25;
-            }
-        }
-
-        // 3. Stage 1: Fast Coarse Screening across all 650+ templates anchored at physical baseline
-        const coarseScores = [];
-        const numTemplates = this.templates.length;
-
-        for (let t = 0; t < numTemplates; t++) {
-            const tpl = this.templates[t];
-            const cw = tpl.cw;
-            const ch = tpl.ch;
-            const baseX1 = Math.round((dW - cw) / 2);
-            const cPointsX = tpl.cPointsX;
-            const cPointsY = tpl.cPointsY;
-            const cPointsVal = tpl.cPointsVal;
-            const cCount = tpl.cCount;
-            const minOverlap = cCount * 0.50;
-            const cStd = tpl.cStd;
-
-            // Physical baseline anchoring: Card frame baseline is at yBottom ~ 156 in coarse space (312 in fine)
-            const expCY = Math.round(156 - ch);
-            const minCY = Math.max(65, expCY - 18);
-            const maxCY = Math.min(dH - Math.round(ch * 0.70), expCY + 18);
-            const tplSum = tpl.cSumTpl;
-
-            let bestZNCC = -1;
-            let bestCX = baseX1;
-            let bestCY = expCY;
-
-            const cOffsets = tpl.cOffsets;
-
-            const cRem = cCount & 3;
-            const cCount4 = cCount - cRem;
-
-            // Stride-2 coarse search across baseline window
-            for (let cy = minCY; cy <= maxCY; cy += 2) {
-                const cyInside = (cy >= 0 && cy + ch < dH);
-                const rowOffset = cy * dW;
-                for (let cx = baseX1 - 8; cx <= baseX1 + 8; cx += 2) {
-                    const baseIdx = rowOffset + cx;
-                    let sum = 0, sumSq = 0, dotRaw = 0, sumTpl = 0, overlap = 0;
-
-                    if (cyInside && cx >= 0 && cx + cw < dW) {
-                        for (let p = 0; p < cCount4; p += 4) {
-                            const v0 = downGray[baseIdx + cOffsets[p]];
-                            const v1 = downGray[baseIdx + cOffsets[p + 1]];
-                            const v2 = downGray[baseIdx + cOffsets[p + 2]];
-                            const v3 = downGray[baseIdx + cOffsets[p + 3]];
-                            sum += v0 + v1 + v2 + v3;
-                            sumSq += v0 * v0 + v1 * v1 + v2 * v2 + v3 * v3;
-                            dotRaw += cPointsVal[p] * v0 + cPointsVal[p + 1] * v1 + cPointsVal[p + 2] * v2 + cPointsVal[p + 3] * v3;
-                        }
-                        for (let p = cCount4; p < cCount; p++) {
-                            const val = downGray[baseIdx + cOffsets[p]];
-                            sum += val; sumSq += val * val; dotRaw += cPointsVal[p] * val;
-                        }
-                        sumTpl = tplSum; overlap = cCount;
-                    } else {
-                        for (let p = 0; p < cCount; p++) {
-                            const px = cx + cPointsX[p];
-                            const py = cy + cPointsY[p];
-                            if (px >= 0 && px < dW && py >= 0 && py < dH) {
-                                const val = downGray[baseIdx + cOffsets[p]];
-                                const tVal = cPointsVal[p];
-                                sum += val; sumSq += val * val; dotRaw += tVal * val;
-                                sumTpl += tVal; overlap++;
-                            }
-                        }
-                        if (overlap < minOverlap) continue;
-                    }
-                    const dot = dotRaw - (sum / overlap) * sumTpl;
-                    if (dot <= 0) continue;
-                    const iStd = sumSq - (sum * sum) / overlap;
-                    if (iStd < 25) continue;
-                    const zncc = dot / (cStd * Math.sqrt(iStd));
-                    if (zncc > bestZNCC) { bestZNCC = zncc; bestCX = cx; bestCY = cy; }
-                }
-            }
-
-            // Local 1px peak refinement around best coarse anchor
-            if (bestZNCC > 0.10) {
-                const anchorCX = bestCX, anchorCY = bestCY;
-                for (let dcy = -1; dcy <= 1; dcy++) {
-                    const cy = anchorCY + dcy;
-                    if (cy < minCY || cy > maxCY) continue;
-                    const cyInside = (cy >= 0 && cy + ch < dH);
-                    const rowOffset = cy * dW;
-                    for (let dcx = -1; dcx <= 1; dcx++) {
-                        if (dcx === 0 && dcy === 0) continue;
-                        const cx = anchorCX + dcx;
-                        if (cx < baseX1 - 8 || cx > baseX1 + 8) continue;
-                        const baseIdx = rowOffset + cx;
-                        let sum = 0, sumSq = 0, dotRaw = 0, sumTpl = 0, overlap = 0;
-                        if (cyInside && cx >= 0 && cx + cw < dW) {
-                            for (let p = 0; p < cCount4; p += 4) {
-                                const v0 = downGray[baseIdx + cOffsets[p]];
-                                const v1 = downGray[baseIdx + cOffsets[p + 1]];
-                                const v2 = downGray[baseIdx + cOffsets[p + 2]];
-                                const v3 = downGray[baseIdx + cOffsets[p + 3]];
-                                sum += v0 + v1 + v2 + v3;
-                                sumSq += v0 * v0 + v1 * v1 + v2 * v2 + v3 * v3;
-                                dotRaw += cPointsVal[p] * v0 + cPointsVal[p + 1] * v1 + cPointsVal[p + 2] * v2 + cPointsVal[p + 3] * v3;
-                            }
-                            for (let p = cCount4; p < cCount; p++) {
-                                const val = downGray[baseIdx + cOffsets[p]];
-                                sum += val; sumSq += val * val; dotRaw += cPointsVal[p] * val;
-                            }
-                            sumTpl = tplSum; overlap = cCount;
-                        } else {
-                            for (let p = 0; p < cCount; p++) {
-                                const px = cx + cPointsX[p];
-                                const py = cy + cPointsY[p];
-                                if (px >= 0 && px < dW && py >= 0 && py < dH) {
-                                    const val = downGray[baseIdx + cOffsets[p]];
-                                    const tVal = cPointsVal[p];
-                                    sum += val; sumSq += val * val; dotRaw += tVal * val;
-                                    sumTpl += tVal; overlap++;
-                                }
-                            }
-                            if (overlap < minOverlap) continue;
-                        }
-                        const dot = dotRaw - (sum / overlap) * sumTpl;
-                        if (dot <= 0) continue;
-                        const iStd = sumSq - (sum * sum) / overlap;
-                        if (iStd < 25) continue;
-                        const zncc = dot / (cStd * Math.sqrt(iStd));
-                        if (zncc > bestZNCC) { bestZNCC = zncc; bestCX = cx; bestCY = cy; }
-                    }
-                }
-            }
-
-            coarseScores.push({ tpl, coarseZNCC: bestZNCC, bestCX, bestCY, bestScale: 1.0 });
-        }
-
-        coarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
-        // Retain top 300 candidates for full-resolution fine refinement
-        const topCandidates = coarseScores.slice(0, 300);
-
-        // 4. Stage 2: Full-Resolution Fine Refinement at Scale 1.0
-        const intermediate = [];
-        let maxObservedScore = 0;
-        const maxBaselineY = MARVEL_SNAP_LOGO_SPEC.LOGO_BASELINE_MAX_Y;
-
-        for (let i = 0; i < topCandidates.length; i++) {
-            const item = topCandidates[i];
-            const tpl = item.tpl;
-            const fineBaseX = item.bestCX * 2;
-            const fineBaseY = item.bestCY * 2;
-            const sPointsX = tpl.sPointsX;
-            const sPointsY = tpl.sPointsY;
-            const sPointsVal = tpl.sPointsVal;
-            const sCount = tpl.sCount;
-            const minFineOverlap = sCount * 0.65;
-            const sStd = tpl.sStd;
-
-            let bestFineZNCC = -1;
-            let bestFineX = fineBaseX;
-            let bestFineY = fineBaseY;
-
-            // Search +/- 3px window around coarse anchor at scale 1.0
-            const sOffsets = tpl.sOffsets;
-            const sRem = sCount & 3;
-            const sCount4 = sCount - sRem;
-            const sInvStd = tpl.sInvStd;
-            const sSumTpl = tpl.sSumTpl;
-
-            for (let cy = fineBaseY - 3; cy <= fineBaseY + 3; cy += 1) {
-                if (cy + Math.round(tpl.sh * 1.0) > maxBaselineY) continue;
-                const cyInside = (cy >= 0 && cy + tpl.sh < cH);
-                const rowOffset = cy * cW;
-                for (let cx = fineBaseX - 3; cx <= fineBaseX + 3; cx += 1) {
-                    let sum = 0, sumSq = 0, dotRaw = 0, sumTpl = 0, overlap = 0;
-
-                    if (cyInside && cx >= 0 && cx + tpl.sw < cW) {
-                        const baseIdx = rowOffset + cx;
-                        for (let p = 0; p < sCount4; p += 4) {
-                            const v0 = cardGray[baseIdx + sOffsets[p]];
-                            const v1 = cardGray[baseIdx + sOffsets[p + 1]];
-                            const v2 = cardGray[baseIdx + sOffsets[p + 2]];
-                            const v3 = cardGray[baseIdx + sOffsets[p + 3]];
-
-                            sum += v0 + v1 + v2 + v3;
-                            sumSq += v0 * v0 + v1 * v1 + v2 * v2 + v3 * v3;
-                            dotRaw += sPointsVal[p] * v0 + sPointsVal[p + 1] * v1 + sPointsVal[p + 2] * v2 + sPointsVal[p + 3] * v3;
-                        }
-                        for (let p = sCount4; p < sCount; p++) {
-                            const val = cardGray[baseIdx + sOffsets[p]];
-                            sum += val;
-                            sumSq += val * val;
-                            dotRaw += sPointsVal[p] * val;
-                        }
-                        sumTpl = sSumTpl;
-                        overlap = sCount;
-                    } else {
-                        for (let p = 0; p < sCount; p++) {
-                            const px = cx + sPointsX[p];
-                            const py = cy + sPointsY[p];
-                            if (px >= 0 && px < cW && py >= 0 && py < cH) {
-                                const val = cardGray[py * cW + px];
-                                const tVal = sPointsVal[p];
-                                sum += val;
-                                sumSq += val * val;
-                                dotRaw += tVal * val;
-                                sumTpl += tVal;
-                                overlap++;
-                            }
-                        }
-                        if (overlap < minFineOverlap) continue;
-                    }
-
-                    const dot = dotRaw - (sum / overlap) * sumTpl;
-                    if (dot <= 0) continue;
-
-                    const iStd = sumSq - (sum * sum) / overlap;
-                    if (iStd < 50) continue;
-
-                    const zncc = (dot * sInvStd) / Math.sqrt(iStd);
-                    if (isFinite(zncc) && zncc > bestFineZNCC) {
-                        bestFineZNCC = zncc;
-                        bestFineX = cx;
-                        bestFineY = cy;
-                    }
-                }
-            }
-
-            if (bestFineZNCC > maxObservedScore) maxObservedScore = bestFineZNCC;
-            intermediate.push({
-                tpl,
-                item,
-                bestFineZNCC,
-                bestFineX,
-                bestFineY,
-                scale1ZNCC: bestFineZNCC,
-                bestScale: 1.0
-            });
-        }
-
-        // Pass 2: Universal multi-scale refinement for candidates near leader
-        const minTrigger = Math.max(
-            MARVEL_SNAP_LOGO_SPEC.MULTI_SCALE_TRIGGER_ZNCC,
-            maxObservedScore - MARVEL_SNAP_LOGO_SPEC.MULTI_SCALE_MAX_DELTA_FROM_LEADER
-        );
-
-        const fineResults = [];
-        const scaledPointsX = this.scaledPointsX;
-        const scaledPointsY = this.scaledPointsY;
-
-        for (let i = 0; i < intermediate.length; i++) {
-            const cand = intermediate[i];
-            const tpl = cand.tpl;
-            let bestFineZNCC = cand.bestFineZNCC;
-            let bestFineX = cand.bestFineX;
-            let bestFineY = cand.bestFineY;
-            let bestScale = cand.bestScale;
-            const scale1ZNCC = cand.scale1ZNCC;
-
-            if (bestFineZNCC >= minTrigger) {
-                const sPointsX = tpl.sPointsX;
-                const sPointsY = tpl.sPointsY;
-                const sPointsVal = tpl.sPointsVal;
-                const sCount = tpl.sCount;
-                const minFineOverlap = sCount * 0.65;
-                const sStd = tpl.sStd;
-
-                for (const s of MARVEL_SNAP_LOGO_SPEC.SCALES) {
-                    const scaledH = Math.round(tpl.sh * s);
-                    if (bestFineY - 3 + scaledH > maxBaselineY) continue;
-
-                    for (let p = 0; p < sCount; p++) {
-                        scaledPointsX[p] = Math.round(sPointsX[p] * s);
-                        scaledPointsY[p] = Math.round(sPointsY[p] * s);
-                    }
-
-                    for (let cy = bestFineY - 3; cy <= bestFineY + 3; cy += 1) {
-                        if (cy + scaledH > maxBaselineY) continue;
-                        for (let cx = bestFineX - 4; cx <= bestFineX + 4; cx += 1) {
-                            let sum = 0, sumSq = 0, dotRaw = 0, sumTpl = 0, overlap = 0;
-                            for (let p = 0; p < sCount; p++) {
-                                const px = cx + scaledPointsX[p];
-                                const py = cy + scaledPointsY[p];
-                                if (px >= 0 && px < cW && py >= 0 && py < cH) {
-                                    const val = cardGray[py * cW + px];
-                                    const tVal = sPointsVal[p];
-                                    sum += val;
-                                    sumSq += val * val;
-                                    dotRaw += tVal * val;
-                                    sumTpl += tVal;
-                                    overlap++;
-                                }
-                            }
-
-                            if (overlap < minFineOverlap) continue;
-                            const iStd = sumSq - (sum * sum) / overlap;
-                            if (iStd < 50) continue;
-
-                            const dot = dotRaw - (sum / overlap) * sumTpl;
-                            const zncc = dot / (sStd * Math.sqrt(iStd));
-                            const isSignificantScaleDeviation = (s <= (1.0 - MARVEL_SNAP_LOGO_SPEC.SCALE_DEVIATION_THRESHOLD) || s >= (1.0 + MARVEL_SNAP_LOGO_SPEC.SCALE_DEVIATION_THRESHOLD));
-                            const minDelta = isSignificantScaleDeviation ? MARVEL_SNAP_LOGO_SPEC.MIN_SCALE_IMPROVEMENT_DELTA : MARVEL_SNAP_LOGO_SPEC.MIN_SCALE_IMPROVEMENT_MINOR;
-                            if (isFinite(zncc) && zncc > bestFineZNCC && (zncc - scale1ZNCC >= minDelta)) {
-                                bestFineZNCC = zncc;
-                                bestFineX = cx;
-                                bestFineY = cy;
-                                bestScale = s;
-                            }
-                        }
-                    }
-                }
-            }
-
-            // MAP Centering Prior: penalize horizontal drift from expected card center
-            const expBaseX = Math.round((cW - tpl.sw * bestScale) / 2);
-            const dx = Math.abs(bestFineX - expBaseX);
-            const excessDx = Math.max(0, dx - MARVEL_SNAP_LOGO_SPEC.CENTERING_DEADBAND_PX);
-            const centerPenalty = excessDx > 0 ? excessDx * MARVEL_SNAP_LOGO_SPEC.CENTERING_PENALTY_RATE : 0;
-
-            // MAP Physical Baseline Prior:
-            // Standard cards rest at baseline ~ 302..320 depending on logo height (sh).
-            const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
-            const minAllowed = MARVEL_SNAP_LOGO_SPEC.BASELINE_MIN_PX;
-            const maxAllowed = MARVEL_SNAP_LOGO_SPEC.BASELINE_MAX_BASE_PX + Math.max(0, (tpl.sh - 60) * MARVEL_SNAP_LOGO_SPEC.BASELINE_HEIGHT_SLOPE);
-            let baselinePenalty = 0;
-            if (actualBaseline < minAllowed) {
-                baselinePenalty = (minAllowed - actualBaseline) * MARVEL_SNAP_LOGO_SPEC.BASELINE_PENALTY_RATE;
-            } else if (actualBaseline > maxAllowed) {
-                baselinePenalty = (actualBaseline - maxAllowed) * MARVEL_SNAP_LOGO_SPEC.BASELINE_PENALTY_RATE;
-            }
-
-            const validZNCC = isFinite(bestFineZNCC) && bestFineZNCC > 0 ? bestFineZNCC : 0;
-            const finalScore = Math.max(0, validZNCC - centerPenalty - baselinePenalty);
-
-            fineResults.push({
-                card: {
-                    cardDefId: tpl.defId,
-                    name: tpl.name,
-                    cost: tpl.cost,
-                    power: tpl.power
-                },
-                score: finalScore,
-                rawZNCC: bestFineZNCC,
-                bestScale,
-                coarseScore: cand.item.coarseZNCC,
-                x: bestFineX,
-                y: bestFineY
-            });
-        }
-
-        fineResults.sort((a, b) => b.score - a.score);
-        return fineResults;
+    matchCard(cardCanvas) {
+        if (!this.isReady || this.templates.length === 0 || !this.wasm) return [];
+        return this.matchCardWasm(cardCanvas);
     }
+
 
     /**
      * WebAssembly + SIMD accelerated card matching implementation
      */
-    matchCardWasm(cardCanvas, targetCost = null, targetPower = null) {
+    matchCardWasm(cardCanvas) {
         const cCtx = cardCanvas.getContext('2d');
         const cImg = cCtx.getImageData(0, 0, cardCanvas.width, cardCanvas.height).data;
         const cW = cardCanvas.width;
@@ -803,11 +394,11 @@ class LogoMatcher {
             const tpl = this.templates[i];
             const cw = tpl.cw, ch = tpl.ch;
             const expCY = Math.round(156 - ch);
-            const minCY = Math.max(65, expCY - 18);
-            const maxCY = Math.min(dH - Math.round(ch * 0.70), expCY + 18);
+            const minCY = Math.max(50, expCY - 36);
+            const maxCY = Math.min(dH - Math.round(ch * 0.60), expCY + 30);
             const baseX1 = Math.round((dW - cw) / 2);
 
-            const score = wasm.searchCoarse(
+            const score1 = wasm.searchCoarse(
                 cw, ch, minCY, maxCY, baseX1,
                 tpl.cCount,
                 tpl.cOffsetsPtr,
@@ -816,21 +407,20 @@ class LogoMatcher {
                 tpl.cPointsValPtr,
                 tpl.cStd
             );
+
             coarseScores.push({
                 tpl,
-                coarseZNCC: score,
+                coarseZNCC: score1,
                 bestCX: wasm.getOutCX(),
-                bestCY: wasm.getOutCY(),
-                bestScale: 1.0
+                bestCY: wasm.getOutCY()
             });
         }
 
         coarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
-        const topCandidates = coarseScores.slice(0, 300);
+        const topCandidates = coarseScores.slice(0, 80);
 
-        // Stage 2: Fine Refinement Scale 1.0 in WASM
-        const intermediate = [];
-        let maxObservedScore = 0;
+        // Stage 2: Fine Refinement in WASM (Fixed natural 1.00x scale)
+        const fineResults = [];
         const scratchOff = this.scratchOffsets;
         const scratchX = this.scratchX;
         const scratchY = this.scratchY;
@@ -848,7 +438,7 @@ class LogoMatcher {
             scratchY.set(tpl.sPointsY);
             scratchVal.set(tpl.sPointsVal);
 
-            const score = wasm.searchFineScale1(
+            let bestFineZNCC = wasm.searchFineScale1(
                 tpl.sw, tpl.sh,
                 fineBaseX, fineBaseY,
                 maxBaselineY,
@@ -860,48 +450,20 @@ class LogoMatcher {
                 tpl.sInvStd,
                 tpl.sSumTpl
             );
+            let bestFineX = wasm.getOutCX();
+            let bestFineY = wasm.getOutCY();
+            let bestScale = 1.0;
 
-            if (score > maxObservedScore) maxObservedScore = score;
-            intermediate.push({
-                tpl,
-                item,
-                bestFineZNCC: score,
-                bestFineX: wasm.getOutCX(),
-                bestFineY: wasm.getOutCY(),
-                scale1ZNCC: score,
-                bestScale: 1.0
-            });
-        }
-
-        // Stage 3: Universal multi-scale using WASM SIMD auto-scaling
-        const trigger = Math.max(
-            MARVEL_SNAP_LOGO_SPEC.MULTI_SCALE_TRIGGER_ZNCC,
-            maxObservedScore - MARVEL_SNAP_LOGO_SPEC.MULTI_SCALE_MAX_DELTA_FROM_LEADER
-        );
-        const fineResults = [];
-        for (let i = 0; i < intermediate.length; i++) {
-            const cand = intermediate[i];
-            const tpl = cand.tpl;
-            let bestFineZNCC = cand.bestFineZNCC;
-            let bestFineX = cand.bestFineX;
-            let bestFineY = cand.bestFineY;
-            let bestScale = cand.bestScale;
-            const scale1ZNCC = cand.scale1ZNCC;
-
-            if (bestFineZNCC >= trigger) {
-                scratchOff.set(tpl.sOffsets);
-                scratchX.set(tpl.sPointsX);
-                scratchY.set(tpl.sPointsY);
-                scratchVal.set(tpl.sPointsVal);
-
-                for (const s of MARVEL_SNAP_LOGO_SPEC.SCALES) {
+            // Aspect-ratio and layout scaling tolerance for wide logos (sw >= 180px):
+            if (i < 30 && tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH && bestFineZNCC >= 0.20) {
+                for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
                     const scaledW = Math.round(tpl.sw * s);
-                    const fineBaseX = Math.round((cW - scaledW) / 2);
-                    const fineBaseY = (cand.bestFineY > 0) ? cand.bestFineY : (cand.item.bestCY * 2);
+                    const fbX = Math.round((cW - scaledW) / 2);
+                    const fbY = (bestFineY > 0) ? bestFineY : fineBaseY;
 
-                    const score = wasm.searchFineScaleAuto(
+                    const sScore = wasm.searchFineScaleAuto(
                         tpl.sw, tpl.sh,
-                        fineBaseX, fineBaseY,
+                        fbX, fbY,
                         maxBaselineY,
                         s,
                         tpl.sCount,
@@ -911,10 +473,8 @@ class LogoMatcher {
                         tpl.sStd
                     );
 
-                    const isSignificant = (s <= (1.0 - MARVEL_SNAP_LOGO_SPEC.SCALE_DEVIATION_THRESHOLD) || s >= (1.0 + MARVEL_SNAP_LOGO_SPEC.SCALE_DEVIATION_THRESHOLD));
-                    const minDelta = isSignificant ? MARVEL_SNAP_LOGO_SPEC.MIN_SCALE_IMPROVEMENT_DELTA : MARVEL_SNAP_LOGO_SPEC.MIN_SCALE_IMPROVEMENT_MINOR;
-                    if (score > bestFineZNCC && (score - scale1ZNCC >= minDelta)) {
-                        bestFineZNCC = score;
+                    if (sScore > bestFineZNCC && (sScore - bestFineZNCC >= 0.035)) {
+                        bestFineZNCC = sScore;
                         bestFineX = wasm.getOutCX();
                         bestFineY = wasm.getOutCY();
                         bestScale = s;
@@ -922,26 +482,23 @@ class LogoMatcher {
                 }
             }
 
-            // MAP Centering Prior: penalize horizontal drift from expected card center
+            // Natural bounds check: card logos reside in the lower card region
+            const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
+            let penalty = 0;
+            if (actualBaseline < 260) {
+                penalty += (260 - actualBaseline) * 0.010;
+            } else if (actualBaseline > 330) {
+                penalty += (actualBaseline - 330) * 0.010;
+            }
+
             const expBaseX = Math.round((cW - tpl.sw * bestScale) / 2);
             const dx = Math.abs(bestFineX - expBaseX);
-            const excessDx = Math.max(0, dx - MARVEL_SNAP_LOGO_SPEC.CENTERING_DEADBAND_PX);
-            const centerPenalty = excessDx > 0 ? excessDx * MARVEL_SNAP_LOGO_SPEC.CENTERING_PENALTY_RATE : 0;
-
-            // MAP Physical Baseline Prior:
-            // Standard cards rest at baseline ~ 302..320 depending on logo height (sh).
-            const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
-            const minAllowed = MARVEL_SNAP_LOGO_SPEC.BASELINE_MIN_PX;
-            const maxAllowed = MARVEL_SNAP_LOGO_SPEC.BASELINE_MAX_BASE_PX + Math.max(0, (tpl.sh - 60) * MARVEL_SNAP_LOGO_SPEC.BASELINE_HEIGHT_SLOPE);
-            let baselinePenalty = 0;
-            if (actualBaseline < minAllowed) {
-                baselinePenalty = (minAllowed - actualBaseline) * MARVEL_SNAP_LOGO_SPEC.BASELINE_PENALTY_RATE;
-            } else if (actualBaseline > maxAllowed) {
-                baselinePenalty = (actualBaseline - maxAllowed) * MARVEL_SNAP_LOGO_SPEC.BASELINE_PENALTY_RATE;
+            if (dx > 18) {
+                penalty += (dx - 18) * 0.005;
             }
 
             const validZNCC = isFinite(bestFineZNCC) && bestFineZNCC > 0 ? bestFineZNCC : 0;
-            const finalScore = Math.max(0, validZNCC - centerPenalty - baselinePenalty);
+            const finalScore = Math.max(0, validZNCC - penalty);
 
             fineResults.push({
                 card: {
@@ -953,7 +510,7 @@ class LogoMatcher {
                 score: finalScore,
                 rawZNCC: bestFineZNCC,
                 bestScale,
-                coarseScore: cand.item.coarseZNCC,
+                coarseScore: item.coarseZNCC,
                 x: bestFineX,
                 y: bestFineY
             });

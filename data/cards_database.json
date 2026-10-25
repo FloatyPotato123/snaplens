@@ -4958,5 +4958,15 @@
     "releaseDate": "2026-06-02T19:00:00Z",
     "cardDefId": "AntiPolarMagneto",
     "shortName": "AntPlrMgnt"
+  },
+  {
+    "power": 4,
+    "cost": 3,
+    "name": "Scarlet Witch (Queen of Chaos)",
+    "obtainable": true,
+    "description": "On Reveal: Add a random Chaos Magic spell to your hand.",
+    "releaseDate": "2025-11-04T19:00:00Z",
+    "cardDefId": "ScarletWitchQueenOfChaos",
+    "shortName": "ScrltWtchQnChs"
   }
 ]

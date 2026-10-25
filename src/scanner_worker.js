@@ -4,7 +4,7 @@
  * Offloads compute-heavy ZNCC template matching off the main browser UI thread.
  */
 
-importScripts('logo_matcher.js?v=48');
+importScripts('logo_matcher.js?v=75');
 
 let matcher = null;
 
@@ -21,7 +21,7 @@ self.onmessage = function(e) {
             return;
         }
 
-        const { scanId, slotIndex, imgData, width, height, targetCost, targetPower } = msg;
+        const { scanId, slotIndex, imgData, width, height } = msg;
 
         // Mock minimal canvas interface expected by LogoMatcher
         const cardCanvas = {
@@ -38,7 +38,7 @@ self.onmessage = function(e) {
 
         try {
             const t0 = (typeof performance !== 'undefined') ? performance.now() : Date.now();
-            const ranked = matcher.matchCard(cardCanvas, targetCost, targetPower);
+            const ranked = matcher.matchCard(cardCanvas);
             const durationMs = (typeof performance !== 'undefined') ? (performance.now() - t0) : (Date.now() - t0);
             self.postMessage({
                 type: 'CARD_MATCHED',

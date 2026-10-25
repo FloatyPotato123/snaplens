@@ -82,12 +82,14 @@ class LayoutDetector {
             }
         }
 
-        // The three canonical Marvel Snap layouts
-        const layouts = [
-            { cols: 6, rows: 2 },
-            { cols: 4, rows: 3 },
-            { cols: 3, rows: 4 }
-        ];
+        // Canonical Marvel Snap viewport aspect ratio mapping:
+        // - W / H >= 1.15: Wide landscape viewport (PC / tablet / streamer) -> 6x2 deck layout
+        // - W / H < 0.65: Narrow vertical streamer sidebar -> 3x4 deck layout (or 4x3 fallback)
+        // - 0.65 <= W / H < 1.15: Mobile portrait viewport -> 4x3 deck layout
+        const ar = W / H;
+        const layouts = (ar >= 1.15)
+            ? [{ cols: 6, rows: 2 }]
+            : (ar < 0.65 ? [{ cols: 3, rows: 4 }, { cols: 4, rows: 3 }] : [{ cols: 4, rows: 3 }, { cols: 6, rows: 2 }]);
 
         let bestGlobal = null;
         let bestScore = -1;
@@ -98,7 +100,7 @@ class LayoutDetector {
             const maxDX = Math.round(sW / (cols - 0.2));
 
             for (let dx = minDX; dx <= maxDX; dx += 2) {
-                const minD = Math.round(dx * 0.70);
+                const minD = Math.round(dx * 0.45);
                 const maxD = Math.round(dx * 0.86);
 
                 for (let D = minD; D <= maxD; D += 2) {
@@ -116,7 +118,7 @@ class LayoutDetector {
                         const maxY0 = sH - (rows - 1) * dy - Math.round(cardH * 0.50);
                         if (maxY0 < minY0) continue;
 
-                        for (let x0 = 0; x0 <= maxX0; x0 += 3) {
+                        for (let x0 = 0; x0 <= maxX0; x0 += 2) {
                             for (let y0 = minY0; y0 <= maxY0; y0 += 3) {
                                 let totalBlue = 0;
                                 let totalOrange = 0;
@@ -178,7 +180,7 @@ class LayoutDetector {
                 // Badge search radius centered at global lattice prediction
                 // Horizontal radius Rx accommodates column pitch variations across multi-card rows
                 // Vertical radius Ry tightly isolates badge centroids from lower character art (robes, magic, armor)
-                const Rx = Math.max(16, Math.round(D * MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RX_FACTOR));
+                const Rx = Math.max(22, Math.round(D * MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RX_FACTOR));
                 const Ry = Math.max(
                     MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RY_MIN,
                     Math.min(MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RY_MAX, Math.round(D * MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RY_FACTOR))
@@ -221,13 +223,14 @@ class LayoutDetector {
                 const powerY = sumO > 0 ? (sumOY / sumO) : expPowerY;
 
                 const span = powerX - costX;
-                if (sumB > 80 && sumO > 40 && span > dx * 0.55 && span < dx * 0.95) {
+                const validSpan = (sumB > 60 && sumO > 40 && span > dx * 0.40 && span < dx * 0.95);
+                if (validSpan) {
                     validD.push(span);
                 }
 
                 cellStats[r][c] = {
                     costX, costY, powerX, powerY,
-                    midX: (costX + powerX) * 0.5,
+                    midX: validSpan ? (costX + powerX) * 0.5 : (costX + D * 0.5),
                     badgeY: Math.min(costY, powerY)
                 };
             }
@@ -250,15 +253,93 @@ class LayoutDetector {
             rowBadgeY[r] = bYs[Math.floor(bYs.length / 2)];
         }
 
-        // Measure true grid pitch from consensus badge centroids
-        const pitchX = (cols > 1) ? (colMidX[cols - 1] - colMidX[0]) / (cols - 1) : dx;
-        const pitchY = (rows > 1) ? (rowBadgeY[rows - 1] - rowBadgeY[0]) / (rows - 1) : dy;
+        // Consensus linear regression across column centers (eliminates badge distortion from 0-power cards and local art)
+        let pitchX = (cols > 1) ? (colMidX[cols - 1] - colMidX[0]) / (cols - 1) : dx;
+        if (cols > 2) {
+            const pitches = [];
+            for (let i = 0; i < cols; i++) {
+                for (let j = i + 1; j < cols; j++) {
+                    pitches.push((colMidX[j] - colMidX[i]) / (j - i));
+                }
+            }
+            pitches.sort((a, b) => a - b);
+            pitchX = pitches[Math.floor(pitches.length / 2)];
+        }
 
-        // Invariant card aspect ratio: AR = 1.40 (240x336)
-        // Horizontal pitch defines card width (tiled with ~2% margin)
+        const origins = colMidX.map((m, c) => m - c * pitchX);
+        origins.sort((a, b) => a - b);
+        const colOrigin = origins[Math.floor(origins.length / 2)];
+
+        for (let c = 0; c < cols; c++) {
+            colMidX[c] = Math.round(colOrigin + c * pitchX);
+        }
+
+        let pitchY = (rows > 1) ? (rowBadgeY[rows - 1] - rowBadgeY[0]) / (rows - 1) : dy;
+        if (rows > 2) {
+            const rowPitches = [];
+            for (let i = 0; i < rows; i++) {
+                for (let j = i + 1; j < rows; j++) {
+                    rowPitches.push((rowBadgeY[j] - rowBadgeY[i]) / (j - i));
+                }
+            }
+            rowPitches.sort((a, b) => a - b);
+            pitchY = rowPitches[Math.floor(rowPitches.length / 2)];
+        }
+
+        const rowOrigins = rowBadgeY.map((bY, r) => bY - r * pitchY);
+        rowOrigins.sort((a, b) => a - b);
+        const rowOrigin = rowOrigins[Math.floor(rowOrigins.length / 2)];
+        for (let r = 0; r < rows; r++) {
+            rowBadgeY[r] = Math.round(rowOrigin + r * pitchY);
+        }
+
         const AR = MARVEL_SNAP_GEOMETRY.CARD_ASPECT_RATIO;
-        const cardW = Math.round(pitchX * 0.98);
-        const cardH = Math.round(cardW * AR);
+        validD.sort((a, b) => a - b);
+        const consensusD = validD.length > 0 ? validD[Math.floor(validD.length / 2)] : D;
+        const derivedW = Math.round(consensusD * (240 / 170));
+        let cardW = (cols > 1) ? Math.min(derivedW, Math.round(pitchX * 0.98)) : derivedW;
+
+        // Detect column gutter gap (e.g. web trackers with CSS margin between cards)
+        if (cols > 1) {
+            const centerX = Math.round((colMidX[0] + colMidX[1]) / 2);
+            const searchRadius = Math.round(pitchX * 0.28);
+            const startX = Math.max(0, centerX - searchRadius);
+            const endX = Math.min(W - 1, centerX + searchRadius);
+            const sampleY = [];
+            for (let r = 0; r < rows; r++) {
+                sampleY.push(Math.round(rowBadgeY[r] + pitchX * 0.65));
+            }
+            let maxFlatRun = 0, currentFlatRun = 0;
+            for (let x = startX; x <= endX; x++) {
+                let diffs = 0, count = 0;
+                for (let r = 0; r < rows; r++) {
+                    const cy = sampleY[r];
+                    for (let dy = -12; dy <= 12; dy += 4) {
+                        const y1 = cy + dy, y2 = cy + dy + 2;
+                        if (y1 >= 0 && y2 < H) {
+                            const i1 = (y1 * W + x) * 4, i2 = (y2 * W + x) * 4;
+                            diffs += Math.abs(sData[i1] - sData[i2]) + Math.abs(sData[i1 + 1] - sData[i2 + 1]) + Math.abs(sData[i1 + 2] - sData[i2 + 2]);
+                            count++;
+                        }
+                    }
+                }
+                const grad = count > 0 ? diffs / count : 999;
+                if (grad < 4.0) {
+                    currentFlatRun++;
+                    if (currentFlatRun > maxFlatRun) maxFlatRun = currentFlatRun;
+                } else {
+                    currentFlatRun = 0;
+                }
+            }
+            if (maxFlatRun > 12) {
+                cardW = Math.round(pitchX - maxFlatRun);
+            }
+        }
+
+        let cardH = (rows > 1)
+            ? Math.min(Math.round(cardW * AR), Math.round(pitchY * 0.98))
+            : Math.round(cardW * AR);
+        cardW = Math.round(cardH / AR);
 
         // Pass 3: Slice non-overlapping, centered card patches
         const cardPatches = [];

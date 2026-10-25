@@ -317,10 +317,10 @@
     </div>
 
     <!-- Scripts with Relative Paths for GitHub Pages -->
-    <script src="./src/deck_encoder.js?v=52"></script>
-    <script src="./src/layout_detector.js?v=52"></script>
-    <script src="./src/logo_matcher.js?v=52"></script>
-    <script src="./src/deck_scanner.js?v=52"></script>
+    <script src="./src/deck_encoder.js?v=75"></script>
+    <script src="./src/layout_detector.js?v=75"></script>
+    <script src="./src/logo_matcher.js?v=75"></script>
+    <script src="./src/deck_scanner.js?v=75"></script>
 
     <script>
         let scanner = null;
@@ -335,9 +335,9 @@
         async function init() {
             try {
                 const [dbRes, templatesRes, wasmRes] = await Promise.all([
-                    fetch('./data/cards_database.json?v=52'),
-                    fetch('./data/cards_templates.json?v=52'),
-                    fetch('./src/wasm/matcher.wasm?v=52')
+                    fetch('./data/cards_database.json?v=75'),
+                    fetch('./data/cards_templates.json?v=75'),
+                    fetch('./src/wasm/matcher.wasm?v=75')
                 ]);
                 cardsDb = await dbRes.json();
 
@@ -538,20 +538,20 @@
 
                 // Thumbnail Container (Canvas or Cached Slice)
                 const imgContainer = document.createElement('div');
-                imgContainer.className = 'w-full h-36 rounded-lg mb-2 overflow-hidden border border-nexus-border bg-black/60 shadow-inner flex items-center justify-center';
+                imgContainer.className = 'w-full aspect-[5/7] rounded-lg mb-2 overflow-hidden border border-nexus-border bg-black/60 shadow-inner flex items-center justify-center';
 
                 if (slot.cardCanvas) {
                     const previewCanvas = document.createElement('canvas');
                     previewCanvas.width = 100;
                     previewCanvas.height = 140;
-                    previewCanvas.className = 'w-full h-full object-cover';
+                    previewCanvas.className = 'w-full h-full object-contain';
                     const pCtx = previewCanvas.getContext('2d');
                     pCtx.drawImage(slot.cardCanvas, 0, 0, 100, 140);
                     imgContainer.appendChild(previewCanvas);
                 } else if (slot.thumbnailDataUrl) {
                     const img = document.createElement('img');
                     img.src = slot.thumbnailDataUrl;
-                    img.className = 'w-full h-full object-cover';
+                    img.className = 'w-full h-full object-contain';
                     img.alt = displayName;
                     imgContainer.appendChild(img);
                 } else {
@@ -560,7 +560,7 @@
                     if (defId) {
                         const img = document.createElement('img');
                         img.src = `https://static.marvelsnap.pro/cards/${defId}.webp`;
-                        img.className = 'w-full h-full object-cover';
+                        img.className = 'w-full h-full object-contain';
                         img.alt = displayName;
                         imgContainer.appendChild(img);
                     }

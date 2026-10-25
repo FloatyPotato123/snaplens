@@ -16,7 +16,8 @@ const NON_COLLECTIBLE_TOKENS = new Set([
   'TigerSpirit', 'WidowsBite', 'WidowsKiss', 'WinterSoldier', 'Pig', 'Ice', 'IceCube',
   'MindStone', 'PowerStone', 'RealityStone', 'SoulStone', 'SpaceStone', 'TimeStone',
   'Raptor', 'Monster', 'Chimichanga', 'CapsShield', 'Spell01Agamotto', 'Spell02Agamotto',
-  'Spell03Agamotto', 'Spell04Agamotto', 'Spell05Agamotto', 'TenRings', 'TheTenRings'
+  'Spell03Agamotto', 'Spell04Agamotto', 'Spell05Agamotto', 'TenRings', 'TheTenRings',
+  'ZombieHorde'
 ]);
 
 class DeckScanner {
@@ -51,15 +52,13 @@ class DeckScanner {
             }
             const isMobile = (typeof navigator !== "undefined") && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
             const concurrency = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 8;
-            // On desktop/laptop, initialize 12 workers (1 worker per card) so all 12 cards in the deck
-            // execute concurrently in a single wave, completely eliminating second-wave queuing latency.
-            const numWorkers = isMobile ? Math.min(4, Math.max(2, concurrency)) : 12;
+            const numWorkers = isMobile ? Math.min(4, Math.max(2, concurrency)) : Math.min(concurrency, 12);
 
             let wasmBinary = null;
             try {
                 const wasmUrl = (typeof window !== "undefined" && window.location)
-                    ? new URL('src/wasm/matcher.wasm?v=48', window.location.href).href
-                    : 'src/wasm/matcher.wasm?v=48';
+                    ? new URL('src/wasm/matcher.wasm?v=75', window.location.href).href
+                    : 'src/wasm/matcher.wasm?v=75';
                 const wasmRes = await fetch(wasmUrl);
                 if (wasmRes.ok) {
                     wasmBinary = await wasmRes.arrayBuffer();
@@ -71,8 +70,8 @@ class DeckScanner {
             this.workers = [];
             this.workerInitPromises = [];
             const workerUrl = (typeof window !== "undefined" && window.location)
-                ? new URL('src/scanner_worker.js?v=48', window.location.href).href
-                : `src/scanner_worker.js?v=48`;
+                ? new URL('src/scanner_worker.js?v=75', window.location.href).href
+                : `src/scanner_worker.js?v=75`;
             for (let i = 0; i < numWorkers; i++) {
                 const w = new Worker(workerUrl);
                 const p = new Promise(resolve => {
@@ -240,9 +239,7 @@ class DeckScanner {
                             slotIndex: idx,
                             imgData,
                             width: slot.cardCanvas.width,
-                            height: slot.cardCanvas.height,
-                            targetCost: null,
-                            targetPower: null
+                            height: slot.cardCanvas.height
                         }, [imgData.buffer]);
                     };
                     processNext();
@@ -267,7 +264,7 @@ class DeckScanner {
                 let candidates = [];
 
                 if (this.logoMatcher && this.logoMatcher.isReady) {
-                    const ranked = this.logoMatcher.matchCard(cardCanvas, null, null);
+                    const ranked = this.logoMatcher.matchCard(cardCanvas);
                     candidates = ranked.slice(0, 20);
                 } else {
                     candidates = this.cardsDatabase.slice(0, 12).map(c => ({

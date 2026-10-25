@@ -221,11 +221,11 @@ export function searchFineScale1(
     let bestFineX: i32 = fineBaseX;
     let bestFineY: i32 = fineBaseY;
 
-    for (let cy = fineBaseY - 3; cy <= fineBaseY + 3; cy++) {
+    for (let cy = fineBaseY - 4; cy <= fineBaseY + 4; cy++) {
         if (cy + sh > maxBaselineY) continue;
         const cyInside = (cy >= 0 && cy + sh < cH);
         const rowOffset = cy * cW;
-        for (let cx = fineBaseX - 3; cx <= fineBaseX + 3; cx++) {
+        for (let cx = fineBaseX - 6; cx <= fineBaseX + 6; cx++) {
             let sum: f32 = 0;
             let sumSq: f32 = 0;
             let dotRaw: f32 = 0;
@@ -326,9 +326,9 @@ export function searchFineScale(
     let bestX: i32 = fineBaseX;
     let bestY: i32 = fineBaseY;
 
-    for (let cy = fineBaseY - 2; cy <= fineBaseY + 2; cy++) {
+    for (let cy = fineBaseY - 4; cy <= fineBaseY + 4; cy++) {
         if (cy + scaledH > maxBaselineY) continue;
-        for (let cx = fineBaseX - 6; cx <= fineBaseX + 6; cx++) {
+        for (let cx = fineBaseX - 12; cx <= fineBaseX + 12; cx++) {
             let sum: f32 = 0;
             let sumSq: f32 = 0;
             let dotRaw: f32 = 0;

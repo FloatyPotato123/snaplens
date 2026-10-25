@@ -14,6 +14,7 @@ const MIME = {
     '.webp': 'image/webp',
     '.svg': 'image/svg+xml',
     '.ico': 'image/x-icon',
+    '.wasm': 'application/wasm',
     '.txt': 'text/plain'
 };
 
@@ -24,11 +25,13 @@ const server = http.createServer((req, res) => {
 
     fs.readFile(filePath, (err, data) => {
         if (err) {
+            console.log(`[404] ${req.url} -> ${filePath}`);
             res.writeHead(404, { 'Content-Type': 'text/plain' });
             res.end('Not Found');
             return;
         }
         const ext = path.extname(filePath).toLowerCase();
+        console.log(`[${new Date().toLocaleTimeString()}] [200] ${req.url} (${MIME[ext] || 'application/octet-stream'}, ${(data.length/1024).toFixed(0)}KB)`);
         res.writeHead(200, {
             'Content-Type': MIME[ext] || 'application/octet-stream',
             'Access-Control-Allow-Origin': '*',
