@@ -57,8 +57,8 @@ class DeckScanner {
             let wasmBinary = null;
             try {
                 const wasmUrl = (typeof window !== "undefined" && window.location)
-                    ? new URL('src/wasm/matcher.wasm?v=75', window.location.href).href
-                    : 'src/wasm/matcher.wasm?v=75';
+                    ? new URL('src/wasm/matcher.wasm?v=76', window.location.href).href
+                    : 'src/wasm/matcher.wasm?v=76';
                 const wasmRes = await fetch(wasmUrl);
                 if (wasmRes.ok) {
                     wasmBinary = await wasmRes.arrayBuffer();
@@ -70,8 +70,8 @@ class DeckScanner {
             this.workers = [];
             this.workerInitPromises = [];
             const workerUrl = (typeof window !== "undefined" && window.location)
-                ? new URL('src/scanner_worker.js?v=75', window.location.href).href
-                : `src/scanner_worker.js?v=75`;
+                ? new URL('src/scanner_worker.js?v=76', window.location.href).href
+                : `src/scanner_worker.js?v=76`;
             for (let i = 0; i < numWorkers; i++) {
                 const w = new Worker(workerUrl);
                 const p = new Promise(resolve => {
