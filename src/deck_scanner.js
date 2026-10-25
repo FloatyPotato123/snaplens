@@ -20,6 +20,10 @@ const NON_COLLECTIBLE_TOKENS = new Set([
   'ZombieHorde'
 ]);
 
+if (typeof DeckEncoder === 'undefined' && typeof require !== 'undefined') {
+    var { DeckEncoder } = require('./deck_encoder.js');
+}
+
 class DeckScanner {
     constructor(cardsDatabase, logoMatcher, templatesData = null) {
         this.cardsDatabase = cardsDatabase || [];
@@ -57,8 +61,8 @@ class DeckScanner {
             let wasmBinary = null;
             try {
                 const wasmUrl = (typeof window !== "undefined" && window.location)
-                    ? new URL('src/wasm/matcher.wasm?v=77', window.location.href).href
-                    : 'src/wasm/matcher.wasm?v=77';
+                    ? new URL('src/wasm/matcher.wasm?v=78', window.location.href).href
+                    : 'src/wasm/matcher.wasm?v=78';
                 const wasmRes = await fetch(wasmUrl);
                 if (wasmRes.ok) {
                     wasmBinary = await wasmRes.arrayBuffer();
@@ -70,8 +74,8 @@ class DeckScanner {
             this.workers = [];
             this.workerInitPromises = [];
             const workerUrl = (typeof window !== "undefined" && window.location)
-                ? new URL('src/scanner_worker.js?v=77', window.location.href).href
-                : `src/scanner_worker.js?v=77`;
+                ? new URL('src/scanner_worker.js?v=78', window.location.href).href
+                : `src/scanner_worker.js?v=78`;
             for (let i = 0; i < numWorkers; i++) {
                 const w = new Worker(workerUrl);
                 const p = new Promise(resolve => {

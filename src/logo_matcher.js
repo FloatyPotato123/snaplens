@@ -463,6 +463,7 @@ class LogoMatcher {
             let bestCX = wasm.getOutCX();
             let bestCY = wasm.getOutCY();
 
+            let scaledCoarse = false;
             if (score1 < 0.35 && tpl.cOffsets105Ptr) {
                 const expCY105 = Math.round(156 - tpl.ch105);
                 const minCY105 = Math.max(50, expCY105 - 36);
@@ -482,6 +483,7 @@ class LogoMatcher {
                     score1 = s105;
                     bestCX = wasm.getOutCX();
                     bestCY = wasm.getOutCY();
+                    scaledCoarse = true;
                 }
             }
 
@@ -489,7 +491,8 @@ class LogoMatcher {
                 tpl,
                 coarseZNCC: score1,
                 bestCX,
-                bestCY
+                bestCY,
+                scaledCoarse
             });
         }
 
@@ -532,15 +535,17 @@ class LogoMatcher {
             let bestScale = 1.0;
 
             // Aspect-ratio and layout scaling tolerance for wide logos (sw >= 180px):
-            if (i < 100 && tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH && (bestFineZNCC >= 0.12 || item.coarseZNCC >= 0.25 || i < 30)) {
-                for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
-                    const scaledW = Math.round(tpl.sw * s);
-                    const fbX = Math.round((cW - scaledW) / 2);
-                    const fbY = fineBaseY;
+            // Only trigger alternate scale search when candidate is in top ranks and fine 1.00x is not already decisive
+            const needsScaleSearch = (i < 20) &&
+                (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) &&
+                (bestFineZNCC < 0.65) &&
+                (item.scaledCoarse || item.coarseZNCC >= 0.28 || bestFineZNCC >= 0.12);
 
+            if (needsScaleSearch) {
+                for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
                     const sScore = wasm.searchFineScaleAuto(
                         tpl.sw, tpl.sh,
-                        fbX, fbY,
+                        fineBaseX, fineBaseY,
                         maxBaselineY,
                         s,
                         tpl.sCount,

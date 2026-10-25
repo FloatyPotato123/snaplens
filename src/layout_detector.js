@@ -113,7 +113,7 @@ class LayoutDetector {
         const ar = W / H;
         const layouts = (ar >= 1.15)
             ? [{ cols: 6, rows: 2 }]
-            : (ar < 0.65 ? [{ cols: 3, rows: 4 }, { cols: 4, rows: 3 }] : [{ cols: 4, rows: 3 }, { cols: 6, rows: 2 }]);
+            : (ar < 0.65 ? [{ cols: 6, rows: 2 }, { cols: 4, rows: 3 }, { cols: 3, rows: 4 }] : [{ cols: 4, rows: 3 }, { cols: 6, rows: 2 }]);
 
         let bestGlobal = null;
         let bestScore = -1;
@@ -142,7 +142,7 @@ class LayoutDetector {
                         const maxY0 = sH - (rows - 1) * dy - Math.round(cardH * 0.50);
                         if (maxY0 < minY0) continue;
 
-                        for (let x0 = 0; x0 <= maxX0; x0 += 2) {
+                        for (let x0 = 0; x0 <= maxX0; x0 += 1) {
                             for (let y0 = minY0; y0 <= maxY0; y0 += 2) {
                                 let totalBlue = 0;
                                 let totalOrange = 0;
@@ -204,7 +204,7 @@ class LayoutDetector {
                 // Badge search radius centered at global lattice prediction
                 // Horizontal radius Rx accommodates column pitch variations across multi-card rows
                 // Vertical radius Ry tightly isolates badge centroids from lower character art (robes, magic, armor)
-                const Rx = Math.max(22, Math.round(D * MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RX_FACTOR));
+                const Rx = Math.max(10, Math.round(D * MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RX_FACTOR));
                 const Ry = Math.max(
                     MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RY_MIN,
                     Math.min(MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RY_MAX, Math.round(D * MARVEL_SNAP_GEOMETRY.BADGE_SEARCH_RY_FACTOR))
@@ -390,7 +390,7 @@ class LayoutDetector {
                 const sw = Math.round(cardW);
                 const sh = Math.round(cardH);
 
-                const cardCanvas = (typeof document !== "undefined" && document.createElement)
+                let cardCanvas = (typeof document !== "undefined" && document.createElement)
                     ? document.createElement("canvas")
                     : null;
 
@@ -401,6 +401,27 @@ class LayoutDetector {
                     cardCtx.imageSmoothingEnabled = true;
                     cardCtx.imageSmoothingQuality = "high";
                     cardCtx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, 240, 336);
+                } else if (sourceCanvas && sourceCanvas.data) {
+                    const cardData = new Uint8ClampedArray(240 * 336 * 4);
+                    const srcData = sourceCanvas.data;
+                    for (let cy = 0; cy < 336; cy++) {
+                        const srcY = sy + (cy / 336) * sh;
+                        const y0 = Math.max(0, Math.min(H - 1, Math.floor(srcY)));
+                        for (let cx = 0; cx < 240; cx++) {
+                            const srcX = sx + (cx / 240) * sw;
+                            const x0 = Math.max(0, Math.min(W - 1, Math.floor(srcX)));
+                            const i00 = (y0 * W + x0) * 4;
+                            const dIdx = (cy * 240 + cx) * 4;
+                            cardData[dIdx] = srcData[i00];
+                            cardData[dIdx + 1] = srcData[i00 + 1];
+                            cardData[dIdx + 2] = srcData[i00 + 2];
+                            cardData[dIdx + 3] = 255;
+                        }
+                    }
+                    cardCanvas = {
+                        width: 240, height: 336,
+                        getContext: () => ({ getImageData: () => ({ data: cardData }) })
+                    };
                 }
 
                 cardPatches.push({

@@ -46,11 +46,11 @@ export function searchCoarse(
     let bestCX: i32 = baseX1;
     let bestCY: i32 = minCY;
 
-    // Coarse grid search (1px resolution in half-scale downsampled space)
-    for (let cy = minCY; cy <= maxCY; cy++) {
+    // Coarse grid search: Stride-2 in half-scale downsampled space (4x faster)
+    for (let cy = minCY; cy <= maxCY; cy += 2) {
         const cyInside = (cy >= 0 && cy + ch < dH);
         const rowOffset = cy * dW;
-        for (let cx = baseX1 - 8; cx <= baseX1 + 8; cx++) {
+        for (let cx = baseX1 - 8; cx <= baseX1 + 8; cx += 2) {
             const baseIdx = rowOffset + cx;
             let sum: f32 = 0;
             let sumSq: f32 = 0;
@@ -118,6 +118,91 @@ export function searchCoarse(
                 bestZNCC = zncc;
                 bestCX = cx;
                 bestCY = cy;
+            }
+        }
+    }
+
+    // Local 1px peak refinement around best candidate (recovers exact sub-pixel peak)
+    if (bestZNCC > 0.10) {
+        const anchorCX = bestCX;
+        const anchorCY = bestCY;
+        for (let dcy = -1; dcy <= 1; dcy++) {
+            const cy = anchorCY + dcy;
+            if (cy < minCY || cy > maxCY) continue;
+            const cyInside = (cy >= 0 && cy + ch < dH);
+            const rowOffset = cy * dW;
+            for (let dcx = -1; dcx <= 1; dcx++) {
+                if (dcx == 0 && dcy == 0) continue;
+                const cx = anchorCX + dcx;
+                if (cx < baseX1 - 8 || cx > baseX1 + 8) continue;
+                const baseIdx = rowOffset + cx;
+                let sum: f32 = 0;
+                let sumSq: f32 = 0;
+                let dotRaw: f32 = 0;
+                let sumTpl: f32 = 0;
+                let overlap: f32 = 0;
+
+                if (cyInside && cx >= 0 && cx + cw < dW) {
+                    for (let p = 0; p < cCount4; p += 4) {
+                        const off0 = load<i32>(cOffsetsPtr + (p << 2));
+                        const off1 = load<i32>(cOffsetsPtr + ((p + 1) << 2));
+                        const off2 = load<i32>(cOffsetsPtr + ((p + 2) << 2));
+                        const off3 = load<i32>(cOffsetsPtr + ((p + 3) << 2));
+
+                        const v0 = load<f32>(DOWN_GRAY_OFFSET + ((baseIdx + off0) << 2));
+                        const v1 = load<f32>(DOWN_GRAY_OFFSET + ((baseIdx + off1) << 2));
+                        const v2 = load<f32>(DOWN_GRAY_OFFSET + ((baseIdx + off2) << 2));
+                        const v3 = load<f32>(DOWN_GRAY_OFFSET + ((baseIdx + off3) << 2));
+
+                        sum += v0 + v1 + v2 + v3;
+                        sumSq += v0 * v0 + v1 * v1 + v2 * v2 + v3 * v3;
+
+                        const t0 = load<f32>(cPointsValPtr + (p << 2));
+                        const t1 = load<f32>(cPointsValPtr + ((p + 1) << 2));
+                        const t2 = load<f32>(cPointsValPtr + ((p + 2) << 2));
+                        const t3 = load<f32>(cPointsValPtr + ((p + 3) << 2));
+
+                        dotRaw += t0 * v0 + t1 * v1 + t2 * v2 + t3 * v3;
+                    }
+                    for (let p = cCount4; p < cCount; p++) {
+                        const off = load<i32>(cOffsetsPtr + (p << 2));
+                        const v = load<f32>(DOWN_GRAY_OFFSET + ((baseIdx + off) << 2));
+                        const t = load<f32>(cPointsValPtr + (p << 2));
+                        sum += v;
+                        sumSq += v * v;
+                        dotRaw += t * v;
+                    }
+                    overlap = <f32>cCount;
+                } else {
+                    for (let p = 0; p < cCount; p++) {
+                        const px = cx + <i32>load<i16>(cPointsXPtr + (p << 1));
+                        const py = cy + <i32>load<i16>(cPointsYPtr + (p << 1));
+                        if (px >= 0 && px < dW && py >= 0 && py < dH) {
+                            const off = load<i32>(cOffsetsPtr + (p << 2));
+                            const v = load<f32>(DOWN_GRAY_OFFSET + ((baseIdx + off) << 2));
+                            const t = load<f32>(cPointsValPtr + (p << 2));
+                            sum += v;
+                            sumSq += v * v;
+                            dotRaw += t * v;
+                            sumTpl += t;
+                            overlap += 1.0;
+                        }
+                    }
+                    if (overlap < minOverlap) continue;
+                }
+
+                const dot = dotRaw - (sum / overlap) * sumTpl;
+                if (dot <= 0) continue;
+
+                const iStd = sumSq - (sum * sum) / overlap;
+                if (iStd < 25.0) continue;
+
+                const zncc = dot / (cStd * Mathf.sqrt(iStd));
+                if (zncc > bestZNCC) {
+                    bestZNCC = zncc;
+                    bestCX = cx;
+                    bestCY = cy;
+                }
             }
         }
     }
@@ -260,9 +345,9 @@ export function searchFineScale(
     let bestX: i32 = fineBaseX;
     let bestY: i32 = fineBaseY;
 
-    for (let cy = fineBaseY - 4; cy <= fineBaseY + 4; cy++) {
+    for (let cy = fineBaseY - 3; cy <= fineBaseY + 3; cy++) {
         if (cy + scaledH > maxBaselineY) continue;
-        for (let cx = fineBaseX - 12; cx <= fineBaseX + 12; cx++) {
+        for (let cx = fineBaseX - 4; cx <= fineBaseX + 4; cx++) {
             let sum: f32 = 0;
             let sumSq: f32 = 0;
             let dotRaw: f32 = 0;
