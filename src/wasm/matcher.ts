@@ -128,73 +128,7 @@ export function searchCoarse(
     return bestZNCC;
 }
 
-export function searchCoarseScaled(
-    cw: i32,
-    ch: i32,
-    minCY: i32,
-    maxCY: i32,
-    scale: f32,
-    cCount: i32,
-    cPointsXPtr: usize,
-    cPointsYPtr: usize,
-    cPointsValPtr: usize,
-    cStd: f32
-): f32 {
-    const dW: i32 = 120;
-    const dH: i32 = 168;
-    const scaledW: i32 = <i32>Mathf.round(<f32>cw * scale);
-    const scaledH: i32 = <i32>Mathf.round(<f32>ch * scale);
-    const baseX1: i32 = (dW - scaledW) / 2;
-    const minOverlap: f32 = <f32>cCount * 0.60;
 
-    let bestZNCC: f32 = -1.0;
-    let bestCX: i32 = baseX1;
-    let bestCY: i32 = minCY;
-
-    for (let cy = minCY; cy <= maxCY; cy++) {
-        if (cy + scaledH >= dH) continue;
-        for (let cx = baseX1 - 8; cx <= baseX1 + 8; cx++) {
-            let sum: f32 = 0;
-            let sumSq: f32 = 0;
-            let dotRaw: f32 = 0;
-            let sumTpl: f32 = 0;
-            let overlap: f32 = 0;
-
-            for (let p = 0; p < cCount; p++) {
-                const px = cx + <i32>Mathf.round(<f32>load<i16>(cPointsXPtr + (p << 1)) * scale);
-                const py = cy + <i32>Mathf.round(<f32>load<i16>(cPointsYPtr + (p << 1)) * scale);
-                if (px >= 0 && px < dW && py >= 0 && py < dH) {
-                    const v = load<f32>(DOWN_GRAY_OFFSET + ((py * dW + px) << 2));
-                    const t = load<f32>(cPointsValPtr + (p << 2));
-                    sum += v;
-                    sumSq += v * v;
-                    dotRaw += t * v;
-                    sumTpl += t;
-                    overlap += 1.0;
-                }
-            }
-
-            if (overlap < minOverlap) continue;
-            const dot = dotRaw - (sum / overlap) * sumTpl;
-            if (dot <= 0) continue;
-            const iStd = sumSq - (sum * sum) / overlap;
-            if (iStd < 50.0) continue;
-
-            const zncc = dot / (cStd * Mathf.sqrt(iStd));
-            if (zncc > bestZNCC) {
-                bestZNCC = zncc;
-                bestCX = cx;
-                bestCY = cy;
-            }
-        }
-    }
-
-    outZNCC = bestZNCC;
-    outCX = bestCX;
-    outCY = bestCY;
-    outScale = scale;
-    return bestZNCC;
-}
 
 
 // 2. Stage 2: Fine Refinement at Scale 1.0

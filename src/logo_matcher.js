@@ -34,7 +34,7 @@ const MARVEL_SNAP_LOGO_SPEC = {
     CANVAS_HEIGHT: 336,
     LOGO_BASELINE_MAX_Y: 350,
     WIDE_LOGO_MIN_WIDTH: 180,
-    ASPECT_TOLERANCE_SCALES: [0.90, 0.96, 1.03]
+    ASPECT_TOLERANCE_SCALES: [0.90, 0.96, 1.03, 1.06]
 };
 
 class LogoMatcher {
@@ -331,6 +331,39 @@ class LogoMatcher {
                 tpl.cPointsValPtr = ptr;
                 new Float32Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(tpl.cPointsVal);
                 ptr += tpl.cCount * 4;
+
+                // Precompute 1.05x aspect-tolerance coarse coordinates for wide templates
+                if (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) {
+                    const scale105 = 1.05;
+                    tpl.cw105 = Math.round(tpl.cw * scale105);
+                    tpl.ch105 = Math.round(tpl.ch * scale105);
+
+                    const c105PointsX = new Int16Array(tpl.cCount);
+                    const c105PointsY = new Int16Array(tpl.cCount);
+                    const c105Offsets = new Int32Array(tpl.cCount);
+                    for (let p = 0; p < tpl.cCount; p++) {
+                        const sx = Math.round(tpl.cPointsX[p] * scale105);
+                        const sy = Math.round(tpl.cPointsY[p] * scale105);
+                        c105PointsX[p] = sx;
+                        c105PointsY[p] = sy;
+                        c105Offsets[p] = sy * 120 + sx;
+                    }
+
+                    ptr = (ptr + 15) & ~15;
+                    tpl.cOffsets105Ptr = ptr;
+                    new Int32Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(c105Offsets);
+                    ptr += tpl.cCount * 4;
+
+                    ptr = (ptr + 3) & ~3;
+                    tpl.cPoints105XPtr = ptr;
+                    new Int16Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(c105PointsX);
+                    ptr += tpl.cCount * 2;
+
+                    ptr = (ptr + 3) & ~3;
+                    tpl.cPoints105YPtr = ptr;
+                    new Int16Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(c105PointsY);
+                    ptr += tpl.cCount * 2;
+                }
             }
 
             const MAX_FINE_POINTS = 32768;
@@ -418,7 +451,7 @@ class LogoMatcher {
             const maxCY = Math.min(dH - Math.round(ch * 0.60), expCY + 30);
             const baseX1 = Math.round((dW - cw) / 2);
 
-            const score1 = wasm.searchCoarse(
+            let score1 = wasm.searchCoarse(
                 cw, ch, minCY, maxCY, baseX1,
                 tpl.cCount,
                 tpl.cOffsetsPtr,
@@ -427,12 +460,36 @@ class LogoMatcher {
                 tpl.cPointsValPtr,
                 tpl.cStd
             );
+            let bestCX = wasm.getOutCX();
+            let bestCY = wasm.getOutCY();
+
+            if (score1 < 0.35 && tpl.cOffsets105Ptr) {
+                const expCY105 = Math.round(156 - tpl.ch105);
+                const minCY105 = Math.max(50, expCY105 - 36);
+                const maxCY105 = Math.min(dH - Math.round(tpl.ch105 * 0.60), expCY105 + 30);
+                const baseX105 = Math.round((dW - tpl.cw105) / 2);
+
+                const s105 = wasm.searchCoarse(
+                    tpl.cw105, tpl.ch105, minCY105, maxCY105, baseX105,
+                    tpl.cCount,
+                    tpl.cOffsets105Ptr,
+                    tpl.cPoints105XPtr,
+                    tpl.cPoints105YPtr,
+                    tpl.cPointsValPtr,
+                    tpl.cStd
+                );
+                if (s105 > score1) {
+                    score1 = s105;
+                    bestCX = wasm.getOutCX();
+                    bestCY = wasm.getOutCY();
+                }
+            }
 
             coarseScores.push({
                 tpl,
                 coarseZNCC: score1,
-                bestCX: wasm.getOutCX(),
-                bestCY: wasm.getOutCY()
+                bestCX,
+                bestCY
             });
         }
 
@@ -475,11 +532,11 @@ class LogoMatcher {
             let bestScale = 1.0;
 
             // Aspect-ratio and layout scaling tolerance for wide logos (sw >= 180px):
-            if (i < 80 && tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH && bestFineZNCC >= 0.12) {
+            if (i < 100 && tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH && (bestFineZNCC >= 0.12 || item.coarseZNCC >= 0.25 || i < 30)) {
                 for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
                     const scaledW = Math.round(tpl.sw * s);
                     const fbX = Math.round((cW - scaledW) / 2);
-                    const fbY = (bestFineY > 0) ? bestFineY : fineBaseY;
+                    const fbY = fineBaseY;
 
                     const sScore = wasm.searchFineScaleAuto(
                         tpl.sw, tpl.sh,

@@ -317,10 +317,10 @@
     </div>
 
     <!-- Scripts with Relative Paths for GitHub Pages -->
-    <script src="./src/deck_encoder.js?v=76"></script>
-    <script src="./src/layout_detector.js?v=76"></script>
-    <script src="./src/logo_matcher.js?v=76"></script>
-    <script src="./src/deck_scanner.js?v=76"></script>
+    <script src="./src/deck_encoder.js?v=77"></script>
+    <script src="./src/layout_detector.js?v=77"></script>
+    <script src="./src/logo_matcher.js?v=77"></script>
+    <script src="./src/deck_scanner.js?v=77"></script>
 
     <script>
         let scanner = null;
@@ -335,9 +335,9 @@
         async function init() {
             try {
                 const [dbRes, templatesRes, wasmRes] = await Promise.all([
-                    fetch('./data/cards_database.json?v=76'),
-                    fetch('./data/cards_templates.json?v=76'),
-                    fetch('./src/wasm/matcher.wasm?v=76')
+                    fetch('./data/cards_database.json?v=77'),
+                    fetch('./data/cards_templates.json?v=77'),
+                    fetch('./src/wasm/matcher.wasm?v=77')
                 ]);
                 cardsDb = await dbRes.json();
 

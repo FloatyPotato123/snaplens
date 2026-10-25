@@ -93,6 +93,13 @@ const TEST_SUITES = [
         file: 'sample_moira_x_ingame.jpg',
         layout: '6x2',
         expected: ['RocketRaccoon', 'MoiraX', 'NicoMinoru', 'Blade', 'Swarm', 'Carnage', 'GrandMaster', 'Tombstone', 'StormHorseman', 'Bullseye', 'Daken', 'MorganLeFay']
+    },
+    {
+        id: 'deck25_untapped',
+        name: 'Deck 25: Untapped.gg Tracker Grid (Spider-Ham / Snowguard)',
+        file: 'sample_deck25_untapped.png',
+        layout: 'tracker',
+        expected: ['SpiderHam', 'Snowguard', 'KingEitri', 'HydraBob', 'TechnoOrganicVirus', 'Surge', 'ShadowlandsDaredevil', 'ShadowKing', 'Gladiator', 'Starbrand', 'Stardust', 'ThanosFracturedFrontier']
     }
 ];
 

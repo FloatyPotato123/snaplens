@@ -363,11 +363,7 @@ class LayoutDetector {
             isTrackerGrid = (medianGap / pitchX) >= 0.14;
             if (isTrackerGrid) {
                 cardW = Math.round(pitchX - medianGap);
-                if (rows > 1) {
-                    cardH = Math.round(cardW * 1.48);
-                } else {
-                    cardH = Math.round(cardW * AR);
-                }
+                cardH = Math.round(cardW * AR);
             } else {
                 cardH = (rows > 1)
                     ? Math.min(Math.round(cardW * AR), Math.round(pitchY * 0.98))
