@@ -603,6 +603,9 @@ class LogoMatcher {
     }
 }
 
+if (typeof window !== 'undefined') {
+    window.LogoMatcher = LogoMatcher;
+}
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { LogoMatcher };
 }

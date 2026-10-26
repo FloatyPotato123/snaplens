@@ -449,6 +449,9 @@ const minX = Math.min(...cardPatches.map(p => p.bounds.x));
     }
 }
 
+if (typeof window !== 'undefined') {
+    window.LayoutDetector = LayoutDetector;
+}
 if (typeof module !== 'undefined') {
     module.exports = { LayoutDetector };
 }

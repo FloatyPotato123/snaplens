@@ -20,9 +20,14 @@ const NON_COLLECTIBLE_TOKENS = new Set([
   'ZombieHorde'
 ]);
 
-if (typeof DeckEncoder === 'undefined' && typeof require !== 'undefined') {
-    var { DeckEncoder } = require('./deck_encoder.js');
-}
+const getDeckEncoder = () => {
+    if (typeof DeckEncoder !== 'undefined') return DeckEncoder;
+    if (typeof window !== 'undefined' && window.DeckEncoder) return window.DeckEncoder;
+    if (typeof require !== 'undefined') {
+        try { return require('./deck_encoder.js').DeckEncoder; } catch (_) {}
+    }
+    return null;
+};
 
 class DeckScanner {
     constructor(cardsDatabase, logoMatcher, templatesData = null) {
@@ -61,8 +66,8 @@ class DeckScanner {
             let wasmBinary = null;
             try {
                 const wasmUrl = (typeof window !== "undefined" && window.location)
-                    ? new URL('src/wasm/matcher.wasm?v=78', window.location.href).href
-                    : 'src/wasm/matcher.wasm?v=78';
+                    ? new URL('src/wasm/matcher.wasm?v=79', window.location.href).href
+                    : 'src/wasm/matcher.wasm?v=79';
                 const wasmRes = await fetch(wasmUrl);
                 if (wasmRes.ok) {
                     wasmBinary = await wasmRes.arrayBuffer();
@@ -74,8 +79,8 @@ class DeckScanner {
             this.workers = [];
             this.workerInitPromises = [];
             const workerUrl = (typeof window !== "undefined" && window.location)
-                ? new URL('src/scanner_worker.js?v=78', window.location.href).href
-                : `src/scanner_worker.js?v=78`;
+                ? new URL('src/scanner_worker.js?v=79', window.location.href).href
+                : `src/scanner_worker.js?v=79`;
             for (let i = 0; i < numWorkers; i++) {
                 const w = new Worker(workerUrl);
                 const p = new Promise(resolve => {
@@ -370,8 +375,9 @@ class DeckScanner {
         }
 
         // Stage 6: Official Marvel Snap Base64 Deck Code
+        const encoder = getDeckEncoder();
         const cardDefIds = detectedSlots.map(s => s.selectedCard ? s.selectedCard.cardDefId : "Unknown");
-        const deckCode = DeckEncoder.encodeDeck(cardDefIds, "Scanned Deck");
+        const deckCode = encoder ? encoder.encodeDeck(cardDefIds, "Scanned Deck") : "";
         const avgConf = detectedSlots.reduce((acc, s) => acc + (s.matchConfidence || 0), 0) / Math.max(1, detectedSlots.length);
 
         const avgCardTimeMs = cardDurations.length ? (cardDurations.reduce((a, b) => a + b, 0) / cardDurations.length) : 0;
@@ -390,6 +396,9 @@ class DeckScanner {
     }
 }
 
+if (typeof window !== "undefined") {
+    window.DeckScanner = DeckScanner;
+}
 if (typeof module !== "undefined" && module.exports) {
     module.exports = { DeckScanner };
 }

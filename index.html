@@ -317,10 +317,10 @@
     </div>
 
     <!-- Scripts with Relative Paths for GitHub Pages -->
-    <script src="./src/deck_encoder.js?v=78"></script>
-    <script src="./src/layout_detector.js?v=78"></script>
-    <script src="./src/logo_matcher.js?v=78"></script>
-    <script src="./src/deck_scanner.js?v=78"></script>
+    <script src="./src/deck_encoder.js?v=79"></script>
+    <script src="./src/layout_detector.js?v=79"></script>
+    <script src="./src/logo_matcher.js?v=79"></script>
+    <script src="./src/deck_scanner.js?v=79"></script>
 
     <script>
         let scanner = null;
@@ -338,9 +338,9 @@
             try {
                 console.log('[SnapLens] Initializing database and WASM engine...');
                 const [dbRes, templatesRes, wasmRes] = await Promise.all([
-                    fetch('./data/cards_database.json?v=78'),
-                    fetch('./data/cards_templates.json?v=78'),
-                    fetch('./src/wasm/matcher.wasm?v=78')
+                    fetch('./data/cards_database.json?v=79'),
+                    fetch('./data/cards_templates.json?v=79'),
+                    fetch('./src/wasm/matcher.wasm?v=79')
                 ]);
 
                 if (!dbRes.ok) throw new Error(`Failed to fetch cards_database.json (HTTP ${dbRes.status})`);

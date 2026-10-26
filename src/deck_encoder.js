@@ -90,6 +90,9 @@ class DeckEncoder {
     }
 }
 
+if (typeof window !== 'undefined') {
+    window.DeckEncoder = DeckEncoder;
+}
 if (typeof module !== 'undefined') {
     module.exports = { DeckEncoder };
 }
