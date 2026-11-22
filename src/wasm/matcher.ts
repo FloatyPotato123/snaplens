@@ -347,7 +347,7 @@ export function searchFineScale(
 
     for (let cy = fineBaseY - 3; cy <= fineBaseY + 3; cy++) {
         if (cy + scaledH > maxBaselineY) continue;
-        for (let cx = fineBaseX - 4; cx <= fineBaseX + 4; cx++) {
+        for (let cx = fineBaseX - 5; cx <= fineBaseX + 5; cx++) {
             let sum: f32 = 0;
             let sumSq: f32 = 0;
             let dotRaw: f32 = 0;
@@ -409,6 +409,11 @@ export function searchFineScaleAuto(
 ): f32 {
     const scaledW: i32 = <i32>Mathf.round(<f32>origW * scale);
     const scaledH: i32 = <i32>Mathf.round(<f32>origH * scale);
+
+    // Centering compensation: when a logo scales by s, its top-left X shifts by (origW - scaledW)/2 to stay card-centered
+    const shiftX: i32 = <i32>Mathf.round(<f32>(origW - scaledW) * 0.5);
+    const adjBaseX: i32 = fineBaseX + shiftX;
+
     if (fineBaseY - 3 + scaledH > maxBaselineY) return -1.0;
 
     for (let p = 0; p < sCount; p++) {
@@ -420,7 +425,7 @@ export function searchFineScaleAuto(
 
     return searchFineScale(
         scaledW, scaledH,
-        fineBaseX, fineBaseY,
+        adjBaseX, fineBaseY,
         maxBaselineY,
         scale,
         sCount,

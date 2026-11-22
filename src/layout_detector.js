@@ -404,17 +404,34 @@ class LayoutDetector {
                 } else if (sourceCanvas && sourceCanvas.data) {
                     const cardData = new Uint8ClampedArray(240 * 336 * 4);
                     const srcData = sourceCanvas.data;
+                    const scaleX = sw / 240;
+                    const scaleY = sh / 336;
                     for (let cy = 0; cy < 336; cy++) {
-                        const srcY = sy + (cy / 336) * sh;
+                        const srcY = sy + (cy + 0.5) * scaleY - 0.5;
                         const y0 = Math.max(0, Math.min(H - 1, Math.floor(srcY)));
+                        const y1 = Math.max(0, Math.min(H - 1, y0 + 1));
+                        const wy = Math.max(0, Math.min(1, srcY - y0));
+                        const wy0 = 1 - wy;
+
                         for (let cx = 0; cx < 240; cx++) {
-                            const srcX = sx + (cx / 240) * sw;
+                            const srcX = sx + (cx + 0.5) * scaleX - 0.5;
                             const x0 = Math.max(0, Math.min(W - 1, Math.floor(srcX)));
+                            const x1 = Math.max(0, Math.min(W - 1, x0 + 1));
+                            const wx = Math.max(0, Math.min(1, srcX - x0));
+                            const wx0 = 1 - wx;
+
                             const i00 = (y0 * W + x0) * 4;
+                            const i01 = (y0 * W + x1) * 4;
+                            const i10 = (y1 * W + x0) * 4;
+                            const i11 = (y1 * W + x1) * 4;
+
                             const dIdx = (cy * 240 + cx) * 4;
-                            cardData[dIdx] = srcData[i00];
-                            cardData[dIdx + 1] = srcData[i00 + 1];
-                            cardData[dIdx + 2] = srcData[i00 + 2];
+                            for (let c = 0; c < 3; c++) {
+                                cardData[dIdx + c] = Math.round(
+                                    (srcData[i00 + c] * wx0 + srcData[i01 + c] * wx) * wy0 +
+                                    (srcData[i10 + c] * wx0 + srcData[i11 + c] * wx) * wy
+                                );
+                            }
                             cardData[dIdx + 3] = 255;
                         }
                     }

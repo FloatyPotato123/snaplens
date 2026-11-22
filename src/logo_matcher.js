@@ -536,7 +536,7 @@ class LogoMatcher {
 
             // Aspect-ratio and layout scaling tolerance for wide logos (sw >= 180px):
             // Only trigger alternate scale search when candidate is in top ranks and fine 1.00x is not already decisive
-            const needsScaleSearch = (i < 20) &&
+            const needsScaleSearch = (i < 40) &&
                 (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) &&
                 (bestFineZNCC < 0.65) &&
                 (item.scaledCoarse || item.coarseZNCC >= 0.28 || bestFineZNCC >= 0.12);

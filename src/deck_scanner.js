@@ -29,6 +29,15 @@ const getDeckEncoder = () => {
     return null;
 };
 
+const getLayoutDetector = () => {
+    if (typeof LayoutDetector !== 'undefined') return LayoutDetector;
+    if (typeof window !== 'undefined' && window.LayoutDetector) return window.LayoutDetector;
+    if (typeof require !== 'undefined') {
+        try { return require('./layout_detector.js').LayoutDetector; } catch (_) {}
+    }
+    return null;
+};
+
 class DeckScanner {
     constructor(cardsDatabase, logoMatcher, templatesData = null) {
         this.cardsDatabase = cardsDatabase || [];
@@ -157,6 +166,8 @@ class DeckScanner {
         let sourceCanvas;
         if (imageSource && typeof imageSource.getContext === "function" && imageSource.width && imageSource.height) {
             sourceCanvas = imageSource;
+        } else if (imageSource && imageSource.data && imageSource.width && imageSource.height) {
+            sourceCanvas = imageSource;
         } else {
             sourceCanvas = document.createElement("canvas");
             sourceCanvas.width = imageSource.naturalWidth || imageSource.width;
@@ -166,7 +177,8 @@ class DeckScanner {
         }
 
         // Stage 1: Mathematical Grid Slicing
-        const sliceResult = LayoutDetector.sliceDeck(sourceCanvas);
+        const detector = getLayoutDetector();
+        const sliceResult = detector ? detector.sliceDeck(sourceCanvas) : LayoutDetector.sliceDeck(sourceCanvas);
         const cardPatches = sliceResult.cards;
 
         // Stage 2: Prepare card canvases for all 12 slots

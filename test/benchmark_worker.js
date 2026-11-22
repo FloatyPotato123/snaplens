@@ -121,7 +121,7 @@ parentPort.on('message', (suite) => {
         // 1. Score candidates for all 12 slots
         const slotPools = [];
         for (let i = 0; i < 12; i++) {
-            const cardCanvas = makeCardCanvas(img, slice.cards[i].bounds);
+            const cardCanvas = slice.cards[i].canvas || makeCardCanvas(img, slice.cards[i].bounds);
             const ranked = matcher.matchCard(cardCanvas);
             slotPools.push(ranked.slice(0, 20));
         }
