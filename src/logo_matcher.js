@@ -332,8 +332,38 @@ class LogoMatcher {
                 new Float32Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(tpl.cPointsVal);
                 ptr += tpl.cCount * 4;
 
-                // Precompute 1.05x aspect-tolerance coarse coordinates for wide templates
+                // Precompute 0.95x and 1.05x aspect-tolerance coarse coordinates for wide templates
                 if (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) {
+                    const scale095 = 0.95;
+                    tpl.cw095 = Math.round(tpl.cw * scale095);
+                    tpl.ch095 = Math.round(tpl.ch * scale095);
+
+                    const c095PointsX = new Int16Array(tpl.cCount);
+                    const c095PointsY = new Int16Array(tpl.cCount);
+                    const c095Offsets = new Int32Array(tpl.cCount);
+                    for (let p = 0; p < tpl.cCount; p++) {
+                        const sx = Math.round(tpl.cPointsX[p] * scale095);
+                        const sy = Math.round(tpl.cPointsY[p] * scale095);
+                        c095PointsX[p] = sx;
+                        c095PointsY[p] = sy;
+                        c095Offsets[p] = sy * 120 + sx;
+                    }
+
+                    ptr = (ptr + 15) & ~15;
+                    tpl.cOffsets095Ptr = ptr;
+                    new Int32Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(c095Offsets);
+                    ptr += tpl.cCount * 4;
+
+                    ptr = (ptr + 3) & ~3;
+                    tpl.cPoints095XPtr = ptr;
+                    new Int16Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(c095PointsX);
+                    ptr += tpl.cCount * 2;
+
+                    ptr = (ptr + 3) & ~3;
+                    tpl.cPoints095YPtr = ptr;
+                    new Int16Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(c095PointsY);
+                    ptr += tpl.cCount * 2;
+
                     const scale105 = 1.05;
                     tpl.cw105 = Math.round(tpl.cw * scale105);
                     tpl.ch105 = Math.round(tpl.ch * scale105);
@@ -464,6 +494,31 @@ class LogoMatcher {
             let bestCY = wasm.getOutCY();
 
             let scaledCoarse = false;
+            let coarseScale = 1.0;
+            if (score1 < 0.35 && tpl.cOffsets095Ptr) {
+                const expCY095 = Math.round(156 - tpl.ch095);
+                const minCY095 = Math.max(50, expCY095 - 36);
+                const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.60), expCY095 + 30);
+                const baseX095 = Math.round((dW - tpl.cw095) / 2);
+
+                const s095 = wasm.searchCoarse(
+                    tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
+                    tpl.cCount,
+                    tpl.cOffsets095Ptr,
+                    tpl.cPoints095XPtr,
+                    tpl.cPoints095YPtr,
+                    tpl.cPointsValPtr,
+                    tpl.cStd
+                );
+                if (s095 > score1) {
+                    score1 = s095;
+                    bestCX = wasm.getOutCX();
+                    bestCY = wasm.getOutCY();
+                    scaledCoarse = true;
+                    coarseScale = 0.95;
+                }
+            }
+
             if (score1 < 0.35 && tpl.cOffsets105Ptr) {
                 const expCY105 = Math.round(156 - tpl.ch105);
                 const minCY105 = Math.max(50, expCY105 - 36);
@@ -484,6 +539,7 @@ class LogoMatcher {
                     bestCX = wasm.getOutCX();
                     bestCY = wasm.getOutCY();
                     scaledCoarse = true;
+                    coarseScale = 1.05;
                 }
             }
 
@@ -492,7 +548,8 @@ class LogoMatcher {
                 coarseZNCC: score1,
                 bestCX,
                 bestCY,
-                scaledCoarse
+                scaledCoarse,
+                coarseScale
             });
         }
 
@@ -548,6 +605,7 @@ class LogoMatcher {
                         fineBaseX, fineBaseY,
                         maxBaselineY,
                         s,
+                        item.coarseScale || 1.0,
                         tpl.sCount,
                         this.FINE_X_PTR, this.FINE_Y_PTR,
                         this.SCALED_X_PTR, this.SCALED_Y_PTR,

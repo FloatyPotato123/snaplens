@@ -345,7 +345,7 @@ export function searchFineScale(
     let bestX: i32 = fineBaseX;
     let bestY: i32 = fineBaseY;
 
-    for (let cy = fineBaseY - 3; cy <= fineBaseY + 3; cy++) {
+    for (let cy = fineBaseY - 5; cy <= fineBaseY + 5; cy++) {
         if (cy + scaledH > maxBaselineY) continue;
         for (let cx = fineBaseX - 5; cx <= fineBaseX + 5; cx++) {
             let sum: f32 = 0;
@@ -399,6 +399,7 @@ export function searchFineScaleAuto(
     fineBaseY: i32,
     maxBaselineY: i32,
     scale: f32,
+    coarseScale: f32,
     sCount: i32,
     origXPtr: usize,
     origYPtr: usize,
@@ -410,11 +411,13 @@ export function searchFineScaleAuto(
     const scaledW: i32 = <i32>Mathf.round(<f32>origW * scale);
     const scaledH: i32 = <i32>Mathf.round(<f32>origH * scale);
 
-    // Centering compensation: when a logo scales by s, its top-left X shifts by (origW - scaledW)/2 to stay card-centered
-    const shiftX: i32 = <i32>Mathf.round(<f32>(origW - scaledW) * 0.5);
+    // Relative centering compensation from coarse scale to fine evaluation scale
+    const shiftX: i32 = <i32>Mathf.round((<f32>origW * coarseScale - <f32>scaledW) * 0.5);
+    const shiftY: i32 = <i32>Mathf.round((<f32>origH * coarseScale - <f32>scaledH) * 0.5);
     const adjBaseX: i32 = fineBaseX + shiftX;
+    const adjBaseY: i32 = fineBaseY + shiftY;
 
-    if (fineBaseY - 3 + scaledH > maxBaselineY) return -1.0;
+    if (adjBaseY - 5 + scaledH > maxBaselineY) return -1.0;
 
     for (let p = 0; p < sCount; p++) {
         const ox = <f32>load<i16>(origXPtr + (p << 1));
@@ -425,7 +428,7 @@ export function searchFineScaleAuto(
 
     return searchFineScale(
         scaledW, scaledH,
-        adjBaseX, fineBaseY,
+        adjBaseX, adjBaseY,
         maxBaselineY,
         scale,
         sCount,
