@@ -218,6 +218,10 @@ class LogoMatcher {
         }
 
         this.isReady = true;
+        this.templateByDefId = new Map();
+        for (const tpl of this.templates) {
+            this.templateByDefId.set(tpl.defId, tpl);
+        }
         const elapsed = (typeof performance !== 'undefined') ? (performance.now() - t0).toFixed(1) : (Date.now() - t0);
         console.log(`[LogoMatcher] Initialized ${this.templates.length} card logo templates in ${elapsed}ms`);
 
@@ -412,16 +416,16 @@ class LogoMatcher {
      * @param {HTMLCanvasElement|Object} cardCanvas - 240x336 card canvas
      * @returns {Array<{ card: Object, score: number, coarseScore: number, x: number, y: number }>}
      */
-    matchCard(cardCanvas) {
+    matchCard(cardCanvas, precomputedCoarse = null) {
         if (!this.isReady || this.templates.length === 0 || !this.wasm) return [];
-        return this.matchCardWasm(cardCanvas);
+        return this.matchCardWasm(cardCanvas, precomputedCoarse);
     }
 
 
     /**
      * WebAssembly + SIMD accelerated card matching implementation
      */
-    matchCardWasm(cardCanvas) {
+    matchCardWasm(cardCanvas, precomputedCoarse = null) {
         const cCtx = cardCanvas.getContext('2d');
         const cImg = cCtx.getImageData(0, 0, cardCanvas.width, cardCanvas.height).data;
         const cW = cardCanvas.width;
@@ -447,144 +451,172 @@ class LogoMatcher {
             }
         }
 
-        const rawDownGray = new Float32Array(dW * dH);
-        const detDownGray = new Float32Array(dW * dH);
-        const wasmDownDual = this.wasmDownDual;
-        for (let y = 0; y < dH; y++) {
-            const y0 = y * 2;
-            const y1 = Math.min(cH - 1, y0 + 1);
-            const dstRow = y * dW;
-            for (let x = 0; x < dW; x++) {
-                const x0 = x * 2;
-                const x1 = Math.min(cW - 1, x0 + 1);
-                const rVal = (
-                    rawCardGray[y0 * cW + x0] + rawCardGray[y0 * cW + x1] +
-                    rawCardGray[y1 * cW + x0] + rawCardGray[y1 * cW + x1]
-                ) * 0.25;
-                const dVal = (
-                    detCardGray[y0 * cW + x0] + detCardGray[y0 * cW + x1] +
-                    detCardGray[y1 * cW + x0] + detCardGray[y1 * cW + x1]
-                ) * 0.25;
-                const dstIdx = dstRow + x;
-                rawDownGray[dstIdx] = rVal;
-                detDownGray[dstIdx] = dVal;
-                wasmDownDual[dstIdx << 1] = rVal;
-                wasmDownDual[(dstIdx << 1) + 1] = dVal;
-            }
-        }
-
         const wasm = this.wasm;
 
-        // Stage 1: Fused Dual-Channel Coarse Screening (Raw + Row-Detrended in a single SIMD pass)
-        this.wasmDownGray.set(rawDownGray);
-        const rawCoarseScores = [];
-        const detCoarseScores = [];
-        for (let i = 0; i < this.templates.length; i++) {
-            const tpl = this.templates[i];
-            const cw = tpl.cw, ch = tpl.ch;
-            const expCY = Math.round(156 - ch);
-            const minCY = Math.max(50, expCY - 36);
-            const maxCY = Math.min(dH - Math.round(ch * 0.85), expCY + 24);
-            const baseX1 = Math.round((dW - cw) / 2);
-            const hasDet = tpl.cDetStd >= 10;
+        let rawCoarseScores;
+        let detCoarseScores;
+        let detDownGray = null;
 
-            let rScore = wasm.searchCoarseDual(
-                cw, ch, minCY, maxCY, baseX1,
-                tpl.cCount,
-                tpl.cOffsetsPtr, tpl.cPointsXPtr, tpl.cPointsYPtr,
-                tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
-                tpl.cStd, hasDet ? tpl.cDetStd : 0.0
-            );
-            let rCX = wasm.getOutCX();
-            let rCY = wasm.getOutCY();
-            let rScaled = false;
-            let rScale = 1.0;
+        if (precomputedCoarse && precomputedCoarse.rawCoarseScores && precomputedCoarse.detCoarseScores) {
+            // Stage 1 already computed on GPU via WebGPUCoarseMatcher — hydrate template refs in O(N)
+            rawCoarseScores = [];
+            for (const item of precomputedCoarse.rawCoarseScores) {
+                const tpl = this.templateByDefId.get(item.defId);
+                if (tpl) {
+                    rawCoarseScores.push({
+                        tpl, coarseZNCC: item.coarseZNCC, bestCX: item.bestCX, bestCY: item.bestCY,
+                        scaledCoarse: item.scaledCoarse, coarseScale: item.coarseScale, channel: 'raw'
+                    });
+                }
+            }
+            detCoarseScores = [];
+            for (const item of precomputedCoarse.detCoarseScores) {
+                const tpl = this.templateByDefId.get(item.defId);
+                if (tpl) {
+                    detCoarseScores.push({
+                        tpl, coarseZNCC: item.coarseZNCC, bestCX: item.bestCX, bestCY: item.bestCY,
+                        scaledCoarse: item.scaledCoarse, coarseScale: item.coarseScale, channel: 'det'
+                    });
+                }
+            }
+        } else {
+            const rawDownGray = new Float32Array(dW * dH);
+            detDownGray = new Float32Array(dW * dH);
+            const wasmDownDual = this.wasmDownDual;
+            for (let y = 0; y < dH; y++) {
+                const y0 = y * 2;
+                const y1 = Math.min(cH - 1, y0 + 1);
+                const dstRow = y * dW;
+                for (let x = 0; x < dW; x++) {
+                    const x0 = x * 2;
+                    const x1 = Math.min(cW - 1, x0 + 1);
+                    const rVal = (
+                        rawCardGray[y0 * cW + x0] + rawCardGray[y0 * cW + x1] +
+                        rawCardGray[y1 * cW + x0] + rawCardGray[y1 * cW + x1]
+                    ) * 0.25;
+                    const dVal = (
+                        detCardGray[y0 * cW + x0] + detCardGray[y0 * cW + x1] +
+                        detCardGray[y1 * cW + x0] + detCardGray[y1 * cW + x1]
+                    ) * 0.25;
+                    const dstIdx = dstRow + x;
+                    rawDownGray[dstIdx] = rVal;
+                    detDownGray[dstIdx] = dVal;
+                    wasmDownDual[dstIdx << 1] = rVal;
+                    wasmDownDual[(dstIdx << 1) + 1] = dVal;
+                }
+            }
 
-            let dScore = wasm.getOutZNCC2();
-            let dCX = wasm.getOutCX2();
-            let dCY = wasm.getOutCY2();
-            let dScaled = false;
-            let dScale = 1.0;
+            // Stage 1: Fused Dual-Channel Coarse Screening (Raw + Row-Detrended in a single SIMD pass)
+            this.wasmDownGray.set(rawDownGray);
+            rawCoarseScores = [];
+            detCoarseScores = [];
+            for (let i = 0; i < this.templates.length; i++) {
+                const tpl = this.templates[i];
+                const cw = tpl.cw, ch = tpl.ch;
+                const expCY = Math.round(156 - ch);
+                const minCY = Math.max(50, expCY - 36);
+                const maxCY = Math.min(dH - Math.round(ch * 0.85), expCY + 24);
+                const baseX1 = Math.round((dW - cw) / 2);
+                const hasDet = tpl.cDetStd >= 10;
 
-            if (tpl.cOffsets095Ptr) {
-                const needR095 = rScore < 0.45;
-                const needD095 = hasDet && dScore < 0.40;
-                if (needR095 && needD095) {
-                    const expCY095 = Math.round(156 - tpl.ch095);
-                    const minCY095 = Math.max(50, expCY095 - 36);
-                    const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
-                    const baseX095 = Math.round((dW - tpl.cw095) / 2);
-                    const s095R = wasm.searchCoarseDual(
-                        tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
-                        tpl.cCount,
-                        tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
-                        tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
-                        tpl.cStd, tpl.cDetStd
-                    );
-                    if (s095R > rScore) {
-                        rScore = s095R; rCX = wasm.getOutCX(); rCY = wasm.getOutCY();
-                        rScaled = true; rScale = 0.95;
+                let rScore = wasm.searchCoarseDual(
+                    cw, ch, minCY, maxCY, baseX1,
+                    tpl.cCount,
+                    tpl.cOffsetsPtr, tpl.cPointsXPtr, tpl.cPointsYPtr,
+                    tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
+                    tpl.cStd, hasDet ? tpl.cDetStd : 0.0
+                );
+                let rCX = wasm.getOutCX();
+                let rCY = wasm.getOutCY();
+                let rScaled = false;
+                let rScale = 1.0;
+
+                let dScore = wasm.getOutZNCC2();
+                let dCX = wasm.getOutCX2();
+                let dCY = wasm.getOutCY2();
+                let dScaled = false;
+                let dScale = 1.0;
+
+                if (tpl.cOffsets095Ptr) {
+                    const needR095 = rScore < 0.45;
+                    const needD095 = hasDet && dScore < 0.40;
+                    if (needR095 && needD095) {
+                        const expCY095 = Math.round(156 - tpl.ch095);
+                        const minCY095 = Math.max(50, expCY095 - 36);
+                        const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
+                        const baseX095 = Math.round((dW - tpl.cw095) / 2);
+                        const s095R = wasm.searchCoarseDual(
+                            tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
+                            tpl.cCount,
+                            tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
+                            tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
+                            tpl.cStd, tpl.cDetStd
+                        );
+                        if (s095R > rScore) {
+                            rScore = s095R; rCX = wasm.getOutCX(); rCY = wasm.getOutCY();
+                            rScaled = true; rScale = 0.95;
+                        }
+                        const s095D = wasm.getOutZNCC2();
+                        if (s095D > dScore) {
+                            dScore = s095D; dCX = wasm.getOutCX2(); dCY = wasm.getOutCY2();
+                            dScaled = true; dScale = 0.95;
+                        }
+                    } else if (needR095) {
+                        const expCY095 = Math.round(156 - tpl.ch095);
+                        const minCY095 = Math.max(50, expCY095 - 36);
+                        const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
+                        const baseX095 = Math.round((dW - tpl.cw095) / 2);
+                        const s095R = wasm.searchCoarse(
+                            tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
+                            tpl.cCount,
+                            tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
+                            tpl.cPointsValPtr, tpl.cStd
+                        );
+                        if (s095R > rScore) {
+                            rScore = s095R; rCX = wasm.getOutCX(); rCY = wasm.getOutCY();
+                            rScaled = true; rScale = 0.95;
+                        }
+                    } else if (needD095) {
+                        const expCY095 = Math.round(156 - tpl.ch095);
+                        const minCY095 = Math.max(50, expCY095 - 36);
+                        const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
+                        const baseX095 = Math.round((dW - tpl.cw095) / 2);
+                        wasm.searchCoarseDual(
+                            tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
+                            tpl.cCount,
+                            tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
+                            tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
+                            tpl.cStd, tpl.cDetStd
+                        );
+                        const s095D = wasm.getOutZNCC2();
+                        if (s095D > dScore) {
+                            dScore = s095D; dCX = wasm.getOutCX2(); dCY = wasm.getOutCY2();
+                            dScaled = true; dScale = 0.95;
+                        }
                     }
-                    const s095D = wasm.getOutZNCC2();
-                    if (s095D > dScore) {
-                        dScore = s095D; dCX = wasm.getOutCX2(); dCY = wasm.getOutCY2();
-                        dScaled = true; dScale = 0.95;
-                    }
-                } else if (needR095) {
-                    const expCY095 = Math.round(156 - tpl.ch095);
-                    const minCY095 = Math.max(50, expCY095 - 36);
-                    const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
-                    const baseX095 = Math.round((dW - tpl.cw095) / 2);
-                    const s095R = wasm.searchCoarse(
-                        tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
+                }
+
+                if (rScore < 0.45 && tpl.cOffsets105Ptr) {
+                    const expCY105 = Math.round(156 - tpl.ch105);
+                    const minCY105 = Math.max(50, expCY105 - 36);
+                    const maxCY105 = Math.min(dH - Math.round(tpl.ch105 * 0.85), expCY105 + 24);
+                    const baseX105 = Math.round((dW - tpl.cw105) / 2);
+                    const s105 = wasm.searchCoarse(
+                        tpl.cw105, tpl.ch105, minCY105, maxCY105, baseX105,
                         tpl.cCount,
-                        tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
+                        tpl.cOffsets105Ptr, tpl.cPoints105XPtr, tpl.cPoints105YPtr,
                         tpl.cPointsValPtr, tpl.cStd
                     );
-                    if (s095R > rScore) {
-                        rScore = s095R; rCX = wasm.getOutCX(); rCY = wasm.getOutCY();
-                        rScaled = true; rScale = 0.95;
-                    }
-                } else if (needD095) {
-                    const expCY095 = Math.round(156 - tpl.ch095);
-                    const minCY095 = Math.max(50, expCY095 - 36);
-                    const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
-                    const baseX095 = Math.round((dW - tpl.cw095) / 2);
-                    wasm.searchCoarseDual(
-                        tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
-                        tpl.cCount,
-                        tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
-                        tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
-                        tpl.cStd, tpl.cDetStd
-                    );
-                    const s095D = wasm.getOutZNCC2();
-                    if (s095D > dScore) {
-                        dScore = s095D; dCX = wasm.getOutCX2(); dCY = wasm.getOutCY2();
-                        dScaled = true; dScale = 0.95;
+                    if (s105 > rScore) {
+                        rScore = s105; rCX = wasm.getOutCX(); rCY = wasm.getOutCY();
+                        rScaled = true; rScale = 1.05;
                     }
                 }
-            }
 
-            if (rScore < 0.45 && tpl.cOffsets105Ptr) {
-                const expCY105 = Math.round(156 - tpl.ch105);
-                const minCY105 = Math.max(50, expCY105 - 36);
-                const maxCY105 = Math.min(dH - Math.round(tpl.ch105 * 0.85), expCY105 + 24);
-                const baseX105 = Math.round((dW - tpl.cw105) / 2);
-                const s105 = wasm.searchCoarse(
-                    tpl.cw105, tpl.ch105, minCY105, maxCY105, baseX105,
-                    tpl.cCount,
-                    tpl.cOffsets105Ptr, tpl.cPoints105XPtr, tpl.cPoints105YPtr,
-                    tpl.cPointsValPtr, tpl.cStd
-                );
-                if (s105 > rScore) {
-                    rScore = s105; rCX = wasm.getOutCX(); rCY = wasm.getOutCY();
-                    rScaled = true; rScale = 1.05;
+                rawCoarseScores.push({ tpl, coarseZNCC: rScore, bestCX: rCX, bestCY: rCY, scaledCoarse: rScaled, coarseScale: rScale, channel: 'raw' });
+                if (hasDet) {
+                    detCoarseScores.push({ tpl, coarseZNCC: dScore, bestCX: dCX, bestCY: dCY, scaledCoarse: dScaled, coarseScale: dScale, channel: 'det' });
                 }
-            }
-
-            rawCoarseScores.push({ tpl, coarseZNCC: rScore, bestCX: rCX, bestCY: rCY, scaledCoarse: rScaled, coarseScale: rScale, channel: 'raw' });
-            if (hasDet) {
-                detCoarseScores.push({ tpl, coarseZNCC: dScore, bestCX: dCX, bestCY: dCY, scaledCoarse: dScaled, coarseScale: dScale, channel: 'det' });
             }
         }
 
@@ -912,6 +944,22 @@ class LogoMatcher {
             // Rescue B: extended up-scale coarse+fine pass on detrended channel:
             //   - 1.05x (precomputed in WASM heap) for all wide logos (catches low-contrast +3-5% logos like Kraven)
             //   - 1.08x & 1.22x for narrower templates (sw <= 215, catches web-tracker upscaled logos like GalactusFirstSteps, Elektra)
+            if (!detDownGray) {
+                detDownGray = new Float32Array(dW * dH);
+                for (let y = 0; y < dH; y++) {
+                    const y0 = y * 2;
+                    const y1 = Math.min(cH - 1, y0 + 1);
+                    const dstRow = y * dW;
+                    for (let x = 0; x < dW; x++) {
+                        const x0 = x * 2;
+                        const x1 = Math.min(cW - 1, x0 + 1);
+                        detDownGray[dstRow + x] = (
+                            detCardGray[y0 * cW + x0] + detCardGray[y0 * cW + x1] +
+                            detCardGray[y1 * cW + x0] + detCardGray[y1 * cW + x1]
+                        ) * 0.25;
+                    }
+                }
+            }
             this.wasmDownGray.set(detDownGray);
             const memI16 = new Int16Array(wasm.memory.buffer);
             const extCoarse = [];

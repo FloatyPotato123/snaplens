@@ -54,6 +54,7 @@ class DeckScanner {
         this.workers = [];
         this.workerReady = false;
         this.workersReadyPromise = null;
+        this.webgpuCoarse = null;
         this.currentScanId = 0;
         this.isScanning = false;
 
@@ -98,8 +99,8 @@ class DeckScanner {
             this.workers = [];
             this.workerInitPromises = [];
             const workerUrl = (typeof window !== "undefined" && window.location)
-                ? new URL('src/scanner_worker.js?v=86', window.location.href).href
-                : `src/scanner_worker.js?v=86`;
+                ? new URL('src/scanner_worker.js?v=88', window.location.href).href
+                : `src/scanner_worker.js?v=88`;
             const excludeTokens = Array.from(NON_COLLECTIBLE_TOKENS);
 
             // Launch all workers in parallel using zero-copy transferable ArrayBuffers (instant startup, low RAM)
@@ -132,9 +133,27 @@ class DeckScanner {
                 }
                 this.workers.push(w);
             }
-            await Promise.all(this.workerInitPromises);
+            // Optional WebGPU Stage 1 accelerator (initializes in parallel with workers; falls back to WASM if unsupported)
+            let webgpuPromise = Promise.resolve(false);
+            if (typeof WebGPUCoarseMatcher !== 'undefined' && WebGPUCoarseMatcher.isSupported()) {
+                const gpuMatcher = new WebGPUCoarseMatcher();
+                this.webgpuCoarse = gpuMatcher;
+                webgpuPromise = (async () => {
+                    let gpuTemplates = filteredTemplates;
+                    if (!gpuTemplates && isBuffer) {
+                        const raw = JSON.parse(new TextDecoder().decode(templatesData));
+                        gpuTemplates = {};
+                        for (const [id, tpl] of Object.entries(raw)) {
+                            if (!NON_COLLECTIBLE_TOKENS.has(id)) gpuTemplates[id] = tpl;
+                        }
+                    }
+                    return gpuMatcher.init(gpuTemplates);
+                })();
+            }
+
+            await Promise.all([...this.workerInitPromises, webgpuPromise]);
             this.workerReady = true;
-            console.log(`🚀 [DeckScanner] Initialized and verified ${numWorkers} parallel Web Workers (concurrency reported: ${concurrency})`);
+            console.log(`🚀 [DeckScanner] Initialized and verified ${numWorkers} parallel Web Workers (concurrency: ${concurrency}, WebGPU Stage 1: ${this.webgpuCoarse?.isReady ? 'ON' : 'OFF/WASM'})`);
         } catch (err) {
             console.warn("[DeckScanner] Could not initialize Web Workers, falling back to main thread:", err);
             this.workers = [];
@@ -250,7 +269,17 @@ class DeckScanner {
             let nextSlotIdx = 0;
             let completedCount = 0;
             const tStage3 = (typeof performance !== 'undefined') ? performance.now() : Date.now();
-            console.log(`[DeckScanner] Starting parallel scan across ${this.workers.length} Web Workers...`);
+
+            // Pre-extract ImageData once; if WebGPU is ready, run Stage 1 coarse search for all 12 cards on GPU
+            const slotImageDatas = slotResults.map(s => {
+                const ctx = s.cardCanvas.getContext("2d");
+                return ctx.getImageData(0, 0, s.cardCanvas.width, s.cardCanvas.height);
+            });
+            let gpuCoarseResults = null;
+            if (this.webgpuCoarse && this.webgpuCoarse.isReady) {
+                gpuCoarseResults = await this.webgpuCoarse.searchDeckCoarse(slotImageDatas);
+            }
+            console.log(`[DeckScanner] Starting parallel scan across ${this.workers.length} Web Workers (Stage 1: ${gpuCoarseResults ? 'WebGPU' : 'WASM'})...`);
 
             const runWorker = (worker, workerId) => {
                 return new Promise((resolveWorker, rejectWorker) => {
@@ -261,8 +290,7 @@ class DeckScanner {
                         }
                         const idx = nextSlotIdx++;
                         const slot = slotResults[idx];
-                        const ctx = slot.cardCanvas.getContext("2d");
-                        const imgData = ctx.getImageData(0, 0, slot.cardCanvas.width, slot.cardCanvas.height).data;
+                        const imgData = slotImageDatas[idx].data;
 
                         const handler = (e) => {
                             const res = e.data;
@@ -291,7 +319,8 @@ class DeckScanner {
                             slotIndex: idx,
                             imgData,
                             width: slot.cardCanvas.width,
-                            height: slot.cardCanvas.height
+                            height: slot.cardCanvas.height,
+                            precomputedCoarse: gpuCoarseResults ? gpuCoarseResults[idx] : null
                         }, [imgData.buffer]);
                     };
                     processNext();
