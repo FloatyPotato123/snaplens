@@ -338,8 +338,8 @@
             try {
                 console.log('[SnapLens] Initializing database and WASM engine...');
                 const [dbRes, templatesRes, wasmRes] = await Promise.all([
-                    fetch('./data/cards_database.json?v=82'),
-                    fetch('./data/cards_templates.json?v=82'),
+                    fetch('./data/cards_database.json?v=85'),
+                    fetch('./data/cards_templates.json?v=85'),
                     fetch('./src/wasm/matcher.wasm?v=82')
                 ]);
 

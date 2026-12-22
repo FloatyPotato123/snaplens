@@ -27,16 +27,19 @@ jobs:
           python-version: '3.11'
 
       - name: Install Python imaging dependencies
-        run: pip install pillow numpy scipy
+        run: pip install --quiet pillow numpy
 
-      - name: Run automated card ingestion
+      - name: Run automated card ingestion (Untapped + SnapComplete native logos)
         run: python3 scripts/ingest_cards.py
+
+      - name: Validate template database integrity
+        run: python3 -c "import json; db=json.load(open('data/cards_database.json')); t=json.load(open('data/cards_templates.json')); assert len(db)>=500 and len(t)>=600; print(f'OK: {len(db)} cards, {len(t)} templates')"
 
       - name: Commit and push updated card database
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add data/cards_database.json data/cards_templates.json assets/official_cards/
+          git add data/cards_database.json data/cards_templates.json
           if git diff --staged --quiet; then
             echo "No new cards detected today. Database is up to date."
           else

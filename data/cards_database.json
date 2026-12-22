@@ -222,7 +222,7 @@
   {
     "power": 2,
     "cost": 1,
-    "name": "Araña",
+    "name": "Ara\u00f1a",
     "obtainable": true,
     "description": "Activate: After you play your next card, give it +1 Power and move it to the right.",
     "releaseDate": "2024-09-17T19:00:00Z",
@@ -1378,7 +1378,7 @@
     "cost": 2,
     "name": "Firehair",
     "obtainable": true,
-    "description": "When an ally is destroyed, this uses that card’s On Reveal.",
+    "description": "When an ally is destroyed, this uses that card\u2019s On Reveal.",
     "releaseDate": "2025-03-18T19:00:00Z",
     "cardDefId": "Firehair",
     "shortName": "Frhr8"
@@ -1876,7 +1876,7 @@
     "cost": 3,
     "name": "Human Torch First Steps",
     "obtainable": true,
-    "description": "End of Turn: +1 Power. Once per game, if your side here is full, double this card’s Power instead.",
+    "description": "End of Turn: +1 Power. Once per game, if your side here is full, double this card\u2019s Power instead.",
     "releaseDate": "2025-07-15T19:00:00Z",
     "cardDefId": "HumanTorchFirstSteps",
     "shortName": "HmnTrchFrstStps14"
@@ -2024,7 +2024,7 @@
     "cost": 2,
     "name": "Iron Patriot",
     "obtainable": true,
-    "description": "On Reveal: Add a random -Cost or more card to your hand. If you’re winning here after next turn, give it -3 Cost.",
+    "description": "On Reveal: Add a random -Cost or more card to your hand. If you\u2019re winning here after next turn, give it -3 Cost.",
     "releaseDate": "2025-01-07T19:00:00Z",
     "cardDefId": "IronPatriot",
     "shortName": "IrnPtrtB"
@@ -2044,7 +2044,7 @@
     "cost": 4,
     "name": "Isca the Unbeaten",
     "obtainable": true,
-    "description": "End of Turn: If you’re losing this location, double this card’s Power.",
+    "description": "End of Turn: If you\u2019re losing this location, double this card\u2019s Power.",
     "releaseDate": "2026-03-03T19:00:00Z",
     "cardDefId": "Isca",
     "shortName": "Isc4"
@@ -2631,7 +2631,7 @@
     "cost": 1,
     "name": "Majestic Wingbeat",
     "obtainable": true,
-    "description": "On Reveal: Give the leftmost card in your hand +2 Power. If it’s 5-Cost or more, -1 Cost too.",
+    "description": "On Reveal: Give the leftmost card in your hand +2 Power. If it\u2019s 5-Cost or more, -1 Cost too.",
     "releaseDate": "2026-01-06T19:00:00Z",
     "cardDefId": "MajesticWingbeat",
     "shortName": "MjstcWngbt10"
@@ -2761,7 +2761,7 @@
     "cost": 3,
     "name": "Maverick",
     "obtainable": true,
-    "description": "Activate: Give the next card you play Power equal to this card’s Power.",
+    "description": "Activate: Give the next card you play Power equal to this card\u2019s Power.",
     "releaseDate": "2025-12-16T19:00:00Z",
     "cardDefId": "Maverick",
     "shortName": "Mvrck8"
@@ -2920,7 +2920,7 @@
     "cost": 3,
     "name": "Mole Man",
     "obtainable": true,
-    "description": "On Reveal: Banish the top card of your deck. Add 2 Rocks to your hand. Set their Power to the banished card’s Cost.",
+    "description": "On Reveal: Banish the top card of your deck. Add 2 Rocks to your hand. Set their Power to the banished card\u2019s Cost.",
     "releaseDate": "2025-07-24T19:00:00Z",
     "cardDefId": "MoleMan",
     "shortName": "MlMn7"
@@ -2930,7 +2930,7 @@
     "cost": 8,
     "name": "Monstro",
     "obtainable": true,
-    "description": "This card’s cost is reduced by the cost of your deck’s top card.",
+    "description": "This card\u2019s cost is reduced by the cost of your deck\u2019s top card.",
     "releaseDate": "2026-06-02T19:00:00Z",
     "cardDefId": "MonstroOctopus",
     "shortName": "MnstrOctpsE"
@@ -3417,7 +3417,7 @@
     "cost": 3,
     "name": "Prowler",
     "obtainable": true,
-    "description": "On Reveal: Add 2 Thief’s Tools to your hand. Set their Costs to if a card moved last turn.",
+    "description": "On Reveal: Add 2 Thief\u2019s Tools to your hand. Set their Costs to if a card moved last turn.",
     "releaseDate": "2025-11-25T19:00:00Z",
     "cardDefId": "Prowler",
     "shortName": "Prwlr7"
@@ -4215,7 +4215,7 @@
     "cost": 4,
     "name": "Stardust",
     "obtainable": true,
-    "description": "Ongoing: Cards can’t be added to locations except by playing or moving them.",
+    "description": "Ongoing: Cards can\u2019t be added to locations except by playing or moving them.",
     "releaseDate": "2025-08-05T19:00:00Z",
     "cardDefId": "Stardust",
     "shortName": "Strdst8"
@@ -4465,7 +4465,7 @@
     "cost": 6,
     "name": "Taskmaster",
     "obtainable": true,
-    "description": "On Reveal: Set this card’s Power equal to that of the last card you played. (if able)",
+    "description": "On Reveal: Set this card\u2019s Power equal to that of the last card you played. (if able)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Taskmaster",
     "shortName": "TskmstrA"
@@ -4754,7 +4754,7 @@
     "cost": 3,
     "name": "Vampire America Chavez",
     "obtainable": true,
-    "description": "On Reveal: For each location you're winning, steal 1 Power from the top character of your opponent’s deck.",
+    "description": "On Reveal: For each location you're winning, steal 1 Power from the top character of your opponent\u2019s deck.",
     "releaseDate": "2026-10-27T19:00:00Z",
     "cardDefId": "VampireAmericaChavez"
   },
@@ -4840,7 +4840,7 @@
     "cost": 3,
     "name": "Viv Vision",
     "obtainable": true,
-    "description": "Start of Turn: Give all cards in your hand +1 Power if you’re winning here. Otherwise, move this to another location.",
+    "description": "Start of Turn: Give all cards in your hand +1 Power if you\u2019re winning here. Otherwise, move this to another location.",
     "releaseDate": "2025-09-02T19:00:00Z",
     "cardDefId": "Viv",
     "shortName": "Vv3"
@@ -5000,7 +5000,7 @@
     "cost": 2,
     "name": "Wild Child",
     "obtainable": true,
-    "description": "Ongoing: +4 Power if you’ve discarded a card. +4 Power if one of your cards has been destroyed.",
+    "description": "Ongoing: +4 Power if you\u2019ve discarded a card. +4 Power if one of your cards has been destroyed.",
     "releaseDate": "2025-12-18T19:00:00Z",
     "cardDefId": "WildChild",
     "shortName": "WldChld9"
@@ -5229,5 +5229,37 @@
     "description": "On Reveal: Destroy the first other ally here. After another ally is destroyed, Horde +3.",
     "releaseDate": "2026-10-06T19:00:00Z",
     "cardDefId": "ZombieVenom"
+  },
+  {
+    "cardDefId": "DoomGuard",
+    "name": "Doom Guard",
+    "cost": 4,
+    "power": 3,
+    "description": "On Reveal: Add Doctor Doom to your hand with +1 Power for each game in a row you've won. (+)",
+    "obtainable": true
+  },
+  {
+    "cardDefId": "HelaMech",
+    "name": "Hela Mech of Asgard",
+    "cost": 8,
+    "power": 17,
+    "description": "Game Start: Split into 3 Relics. On Reveal: Discard a card from your opponent's hand. Gain Power equal to that card's Power.",
+    "obtainable": true
+  },
+  {
+    "cardDefId": "LokiMech",
+    "name": "Loki Mech of Asgard",
+    "cost": 3,
+    "power": 5,
+    "description": "When you draw a card, get a Temporary copy with 1 Cost and half the Power. (round up, banished if not played this turn)",
+    "obtainable": true
+  },
+  {
+    "cardDefId": "SteveRogersDoomsday",
+    "name": "Steve Rogers Doomsday",
+    "cost": 2,
+    "power": 2,
+    "description": "On Reveal: Add Mjolnir Doomsday here. Start of Turn: Return it to your hand.",
+    "obtainable": true
   }
 ]
