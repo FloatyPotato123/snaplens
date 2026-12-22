@@ -76,8 +76,8 @@ class DeckScanner {
             }
             const isMobile = (typeof navigator !== "undefined") && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
             const concurrency = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 4;
-            // Cap pool at 6 workers on desktop (2 rounds for 12 cards, ~190 MB total) and 2 on mobile
-            const numWorkers = isMobile ? 2 : Math.min(6, Math.max(2, concurrency));
+            // Cap pool at 6 workers on desktop (2 rounds for 12 cards) and 4 on mobile (3 rounds, ~125 MB total)
+            const numWorkers = isMobile ? Math.min(4, Math.max(2, concurrency)) : Math.min(6, Math.max(2, concurrency));
 
             let wasmBinary = this.wasmBinary;
             if (!wasmBinary) {
