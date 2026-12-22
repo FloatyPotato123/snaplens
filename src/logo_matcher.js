@@ -33,8 +33,8 @@ const MARVEL_SNAP_LOGO_SPEC = {
     CANVAS_WIDTH: 240,
     CANVAS_HEIGHT: 336,
     LOGO_BASELINE_MAX_Y: 350,
-    WIDE_LOGO_MIN_WIDTH: 180,
-    ASPECT_TOLERANCE_SCALES: [0.90, 0.96, 1.03, 1.06]
+    WIDE_LOGO_MIN_WIDTH: 150,
+    ASPECT_TOLERANCE_SCALES: [0.90, 0.95, 1.03, 1.06]
 };
 
 class LogoMatcher {
@@ -83,37 +83,6 @@ class LogoMatcher {
 
             const sGray = new Int8Array(grayBuf.buffer, grayBuf.byteOffset, grayBuf.length);
 
-            // Precompute fine active points (pruning solid black outer frame bezel pixels at bottom rows)
-            const sPointsX = new Int16Array(entry.sCount);
-            const sPointsY = new Int16Array(entry.sCount);
-            const sPointsVal = new Float32Array(entry.sCount);
-            let sIdx = 0;
-            let sRawSum = 0;
-            for (let y = 0; y < sh; y++) {
-                for (let x = 0; x < sw; x++) {
-                    const idx = y * sw + x;
-                    if ((maskBuf[idx >> 3] >> (idx & 7)) & 1) {
-                        const val = sGray[idx];
-                        if (y >= sh - 8 && val <= -115) continue;
-                        sPointsX[sIdx] = x;
-                        sPointsY[sIdx] = y;
-                        sPointsVal[sIdx] = val;
-                        sRawSum += val;
-                        sIdx++;
-                    }
-                }
-            }
-            if (sIdx < 10) continue;
-
-            const finalCount = sIdx;
-            const finalMean = sRawSum / finalCount;
-            let finalStd = 0;
-            for (let i = 0; i < finalCount; i++) {
-                sPointsVal[i] -= finalMean;
-                finalStd += sPointsVal[i] * sPointsVal[i];
-            }
-            finalStd = Math.sqrt(finalStd);
-
             // Precompute 2x downscaled coarse template using 2x2 box filter (preserves thin strokes)
             const cw = Math.round(sw / 2);
             const ch = Math.round(sh / 2);
@@ -158,7 +127,6 @@ class LogoMatcher {
             if (cCount < 10) continue;
 
             const cMean = cSum / cCount;
-            let cStd = 0;
             const cPointsX = new Int16Array(cCount);
             const cPointsY = new Int16Array(cCount);
             const cPointsVal = new Float32Array(cCount);
@@ -169,25 +137,21 @@ class LogoMatcher {
                 for (let cx = 0; cx < cw; cx++) {
                     const idx = cRow + cx;
                     if (cMask[idx]) {
-                        const val = cGray[idx] - cMean;
-                        cGray[idx] = val;
-                        cStd += val * val;
                         cPointsX[ptIdx] = cx;
                         cPointsY[ptIdx] = cy;
-                        cPointsVal[ptIdx] = val;
+                        cPointsVal[ptIdx] = cGray[idx] - cMean;
                         ptIdx++;
                     }
                 }
             }
 
-            // Stride 3 subsampling for coarse search with exact zero-mean centering
-            const stride = 3;
+            // Stride 5 subsampling for coarse search with exact zero-mean centering (~600 pts/logo: fast & low WASM RAM)
+            const stride = 5;
             const subCount = Math.floor(ptIdx / stride);
+            if (subCount < 10) continue;
             const subPointsX = new Int16Array(subCount);
             const subPointsY = new Int16Array(subCount);
             const subPointsVal = new Float32Array(subCount);
-            const sc090PointsX = new Int16Array(subCount);
-            const sc090PointsY = new Int16Array(subCount);
             let subSum = 0;
             for (let i = 0; i < subCount; i++) {
                 const src = i * stride;
@@ -195,8 +159,6 @@ class LogoMatcher {
                 subPointsY[i] = cPointsY[src];
                 subPointsVal[i] = cPointsVal[src];
                 subSum += subPointsVal[i];
-                sc090PointsX[i] = Math.round(cPointsX[src] * 0.90);
-                sc090PointsY[i] = Math.round(cPointsY[src] * 0.90);
             }
             const subMean = subSum / subCount;
             let subStd = 0;
@@ -210,72 +172,50 @@ class LogoMatcher {
                 cOffsets[i] = subPointsY[i] * 120 + subPointsX[i];
             }
 
-            // Precompute fine 1D offsets and template sum for fast contained-rectangle inner loop
-            const sOffsets = new Int32Array(finalCount);
-            let sSumTpl = 0;
-            for (let i = 0; i < finalCount; i++) {
-                sOffsets[i] = sPointsY[i] * 240 + sPointsX[i];
-                sSumTpl += sPointsVal[i];
+            // Precompute row-detrended coarse values for dual-channel screening
+            const cRowSum = new Float32Array(ch);
+            const cRowCnt = new Int32Array(ch);
+            for (let i = 0; i < subCount; i++) {
+                const y = subPointsY[i];
+                cRowSum[y] += subPointsVal[i];
+                cRowCnt[y]++;
             }
-
-            // Stride 2 subsampling for fine search: 2x faster, identical statistical correlation
-            const subFineCount = Math.floor(finalCount / 2);
-            const subFinePointsX = new Int16Array(subFineCount);
-            const subFinePointsY = new Int16Array(subFineCount);
-            const subFinePointsVal = new Float32Array(subFineCount);
-            let subFineStd = 0, subFineSum = 0;
-            for (let i = 0; i < subFineCount; i++) {
-                const src = i * 2;
-                subFinePointsX[i] = sPointsX[src];
-                subFinePointsY[i] = sPointsY[src];
-                subFinePointsVal[i] = sPointsVal[src];
-                subFineStd += subFinePointsVal[i] * subFinePointsVal[i];
-                subFineSum += subFinePointsVal[i];
+            const cDetPointsVal = new Float32Array(subCount);
+            let cDetSum = 0;
+            for (let i = 0; i < subCount; i++) {
+                const y = subPointsY[i];
+                const rm = cRowCnt[y] > 2 ? (cRowSum[y] / cRowCnt[y]) : 0;
+                cDetPointsVal[i] = subPointsVal[i] - rm;
+                cDetSum += cDetPointsVal[i];
             }
+            const cDetMean = cDetSum / subCount;
+            let cDetStd = 0;
+            for (let i = 0; i < subCount; i++) {
+                cDetPointsVal[i] -= cDetMean;
+                cDetStd += cDetPointsVal[i] * cDetPointsVal[i];
+            }
+            cDetStd = Math.sqrt(cDetStd);
 
+            // Store compact compressed mask + int8 gray (~18 KB/card) and unpack fine points lazily in Stage 2
             this.templates.push({
                 defId: cardId,
                 name: entry.name || cardId,
                 cost: entry.cost !== undefined ? entry.cost : 0,
                 power: entry.power !== undefined ? entry.power : 0,
-                chrom: entry.chrom || [0.333, 0.333, 0.333],
                 sw, sh,
-                sCount: finalCount,
-                sStd: finalStd,
-                sInvStd: 1.0 / finalStd,
-                mask: maskBuf,
-                gray: sGray,
-                sPointsX,
-                sPointsY,
-                sPointsVal,
-                sOffsets,
-                sSumTpl,
-                subFinePointsX,
-                subFinePointsY,
-                subFinePointsVal,
-                subFineCount,
-                subFineStd: Math.sqrt(subFineStd),
-                subFineSum,
+                maskBuf,
+                sGray,
                 cw, ch,
-                cw090: Math.round(cw * 0.90),
-                ch090: Math.round(ch * 0.90),
-                cMask,
-                cGray,
                 cCount: subCount,
                 cStd: Math.sqrt(subStd),
                 cPointsX: subPointsX,
                 cPointsY: subPointsY,
                 cPointsVal: subPointsVal,
-                cOffsets,
-                cSumTpl: 0,
-                sc090PointsX,
-                sc090PointsY
+                cDetPointsVal,
+                cDetStd,
+                cOffsets
             });
         }
-
-        // Scratch buffers for multi-scale point coordinates (avoids millions of inner-loop allocations)
-        this.scaledPointsX = new Int16Array(25000);
-        this.scaledPointsY = new Int16Array(25000);
 
         this.isReady = true;
         const elapsed = (typeof performance !== 'undefined') ? (performance.now() - t0).toFixed(1) : (Date.now() - t0);
@@ -308,7 +248,20 @@ class LogoMatcher {
             const module = new WebAssembly.Module(wasmBinary);
             const instance = new WebAssembly.Instance(module, { env: { abort: () => {} } });
             this.wasm = instance.exports;
-            this.wasm.memory.grow(200);
+
+            // Dynamically size WASM linear memory so growing card databases never overflow the heap
+            let requiredBytes = this.wasm.getDynamicHeapPtr() + 32768 * 20 + 1024 * 1024;
+            for (const tpl of this.templates) {
+                requiredBytes += tpl.cCount * 16 + 80;
+                if (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) {
+                    requiredBytes += tpl.cCount * 16 + 128;
+                }
+            }
+            const currentBytes = this.wasm.memory.buffer.byteLength;
+            if (requiredBytes > currentBytes) {
+                const extraPages = Math.ceil((requiredBytes - currentBytes) / 65536);
+                this.wasm.memory.grow(extraPages);
+            }
 
             let ptr = this.wasm.getDynamicHeapPtr();
             for (const tpl of this.templates) {
@@ -330,6 +283,11 @@ class LogoMatcher {
                 ptr = (ptr + 3) & ~3;
                 tpl.cPointsValPtr = ptr;
                 new Float32Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(tpl.cPointsVal);
+                ptr += tpl.cCount * 4;
+
+                ptr = (ptr + 3) & ~3;
+                tpl.cDetPointsValPtr = ptr;
+                new Float32Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(tpl.cDetPointsVal);
                 ptr += tpl.cCount * 4;
 
                 // Precompute 0.95x and 1.05x aspect-tolerance coarse coordinates for wide templates
@@ -394,6 +352,13 @@ class LogoMatcher {
                     new Int16Array(this.wasm.memory.buffer, ptr, tpl.cCount).set(c105PointsY);
                     ptr += tpl.cCount * 2;
                 }
+
+                // Release temporary JS coarse arrays now that they live in WASM linear memory
+                tpl.cOffsets = null;
+                tpl.cPointsX = null;
+                tpl.cPointsY = null;
+                tpl.cPointsVal = null;
+                tpl.cDetPointsVal = null;
             }
 
             const MAX_FINE_POINTS = 32768;
@@ -412,6 +377,10 @@ class LogoMatcher {
             this.scratchVal = new Float32Array(this.wasm.memory.buffer, this.FINE_VAL_PTR, MAX_FINE_POINTS);
             this.scaledX = new Int16Array(this.wasm.memory.buffer, this.SCALED_X_PTR, MAX_FINE_POINTS);
             this.scaledY = new Int16Array(this.wasm.memory.buffer, this.SCALED_Y_PTR, MAX_FINE_POINTS);
+            this.scratchRawVal = new Float32Array(MAX_FINE_POINTS);
+            this.scratchDetVal = new Float32Array(MAX_FINE_POINTS);
+            this.scratchRowSum = new Float32Array(512);
+            this.scratchRowCnt = new Int32Array(512);
 
             this.wasmCardGray = new Float32Array(this.wasm.memory.buffer, this.wasm.getCardGrayPtr(), 240 * 336);
             this.wasmDownGray = new Float32Array(this.wasm.memory.buffer, this.wasm.getDownGrayPtr(), 120 * 168);
@@ -447,13 +416,26 @@ class LogoMatcher {
         const dW = Math.round(cW / 2);
         const dH = Math.round(cH / 2);
 
-        const cardGray = this.wasmCardGray;
-        for (let i = 0; i < cW * cH; i++) {
-            const idx = i << 2;
-            cardGray[i] = 0.299 * cImg[idx] + 0.587 * cImg[idx + 1] + 0.114 * cImg[idx + 2];
+        // Build both raw grayscale and row-detrended grayscale (removes vertical lighting/border ramp bias)
+        const rawCardGray = new Float32Array(cW * cH);
+        const detCardGray = new Float32Array(cW * cH);
+        for (let y = 0; y < cH; y++) {
+            const rowOff = y * cW;
+            let rSum = 0;
+            for (let x = 0; x < cW; x++) {
+                const idx = (rowOff + x) << 2;
+                const lum = 0.299 * cImg[idx] + 0.587 * cImg[idx + 1] + 0.114 * cImg[idx + 2];
+                rawCardGray[rowOff + x] = lum;
+                if (x >= 12 && x < cW - 12) rSum += lum;
+            }
+            const rMean = rSum / (cW - 24);
+            for (let x = 0; x < cW; x++) {
+                detCardGray[rowOff + x] = rawCardGray[rowOff + x] - rMean;
+            }
         }
 
-        const downGray = this.wasmDownGray;
+        const rawDownGray = new Float32Array(dW * dH);
+        const detDownGray = new Float32Array(dW * dH);
         for (let y = 0; y < dH; y++) {
             const y0 = y * 2;
             const y1 = Math.min(cH - 1, y0 + 1);
@@ -461,159 +443,325 @@ class LogoMatcher {
             for (let x = 0; x < dW; x++) {
                 const x0 = x * 2;
                 const x1 = Math.min(cW - 1, x0 + 1);
-                downGray[dstRow + x] = (
-                    cardGray[y0 * cW + x0] +
-                    cardGray[y0 * cW + x1] +
-                    cardGray[y1 * cW + x0] +
-                    cardGray[y1 * cW + x1]
+                rawDownGray[dstRow + x] = (
+                    rawCardGray[y0 * cW + x0] + rawCardGray[y0 * cW + x1] +
+                    rawCardGray[y1 * cW + x0] + rawCardGray[y1 * cW + x1]
+                ) * 0.25;
+                detDownGray[dstRow + x] = (
+                    detCardGray[y0 * cW + x0] + detCardGray[y0 * cW + x1] +
+                    detCardGray[y1 * cW + x0] + detCardGray[y1 * cW + x1]
                 ) * 0.25;
             }
         }
 
-        // Stage 1: Fast Coarse Screening in WASM across all templates
-        const coarseScores = [];
         const wasm = this.wasm;
+
+        // Stage 1A: Fast Coarse Screening on Raw Luminance
+        this.wasmDownGray.set(rawDownGray);
+        const rawCoarseScores = [];
         for (let i = 0; i < this.templates.length; i++) {
             const tpl = this.templates[i];
             const cw = tpl.cw, ch = tpl.ch;
             const expCY = Math.round(156 - ch);
             const minCY = Math.max(50, expCY - 36);
-            const maxCY = Math.min(dH - Math.round(ch * 0.60), expCY + 30);
+            const maxCY = Math.min(dH - Math.round(ch * 0.85), expCY + 24);
             const baseX1 = Math.round((dW - cw) / 2);
 
             let score1 = wasm.searchCoarse(
                 cw, ch, minCY, maxCY, baseX1,
                 tpl.cCount,
-                tpl.cOffsetsPtr,
-                tpl.cPointsXPtr,
-                tpl.cPointsYPtr,
-                tpl.cPointsValPtr,
-                tpl.cStd
+                tpl.cOffsetsPtr, tpl.cPointsXPtr, tpl.cPointsYPtr,
+                tpl.cPointsValPtr, tpl.cStd
             );
             let bestCX = wasm.getOutCX();
             let bestCY = wasm.getOutCY();
-
             let scaledCoarse = false;
             let coarseScale = 1.0;
-            if (score1 < 0.35 && tpl.cOffsets095Ptr) {
+
+            if (score1 < 0.45 && tpl.cOffsets095Ptr) {
                 const expCY095 = Math.round(156 - tpl.ch095);
                 const minCY095 = Math.max(50, expCY095 - 36);
-                const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.60), expCY095 + 30);
+                const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
                 const baseX095 = Math.round((dW - tpl.cw095) / 2);
-
                 const s095 = wasm.searchCoarse(
                     tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
                     tpl.cCount,
-                    tpl.cOffsets095Ptr,
-                    tpl.cPoints095XPtr,
-                    tpl.cPoints095YPtr,
-                    tpl.cPointsValPtr,
-                    tpl.cStd
+                    tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
+                    tpl.cPointsValPtr, tpl.cStd
                 );
                 if (s095 > score1) {
-                    score1 = s095;
-                    bestCX = wasm.getOutCX();
-                    bestCY = wasm.getOutCY();
-                    scaledCoarse = true;
-                    coarseScale = 0.95;
+                    score1 = s095; bestCX = wasm.getOutCX(); bestCY = wasm.getOutCY();
+                    scaledCoarse = true; coarseScale = 0.95;
                 }
             }
-
-            if (score1 < 0.35 && tpl.cOffsets105Ptr) {
+            if (score1 < 0.45 && tpl.cOffsets105Ptr) {
                 const expCY105 = Math.round(156 - tpl.ch105);
                 const minCY105 = Math.max(50, expCY105 - 36);
-                const maxCY105 = Math.min(dH - Math.round(tpl.ch105 * 0.60), expCY105 + 30);
+                const maxCY105 = Math.min(dH - Math.round(tpl.ch105 * 0.85), expCY105 + 24);
                 const baseX105 = Math.round((dW - tpl.cw105) / 2);
-
                 const s105 = wasm.searchCoarse(
                     tpl.cw105, tpl.ch105, minCY105, maxCY105, baseX105,
                     tpl.cCount,
-                    tpl.cOffsets105Ptr,
-                    tpl.cPoints105XPtr,
-                    tpl.cPoints105YPtr,
-                    tpl.cPointsValPtr,
-                    tpl.cStd
+                    tpl.cOffsets105Ptr, tpl.cPoints105XPtr, tpl.cPoints105YPtr,
+                    tpl.cPointsValPtr, tpl.cStd
                 );
                 if (s105 > score1) {
-                    score1 = s105;
-                    bestCX = wasm.getOutCX();
-                    bestCY = wasm.getOutCY();
-                    scaledCoarse = true;
-                    coarseScale = 1.05;
+                    score1 = s105; bestCX = wasm.getOutCX(); bestCY = wasm.getOutCY();
+                    scaledCoarse = true; coarseScale = 1.05;
                 }
             }
 
-            coarseScores.push({
-                tpl,
-                coarseZNCC: score1,
-                bestCX,
-                bestCY,
-                scaledCoarse,
-                coarseScale
-            });
+            rawCoarseScores.push({ tpl, coarseZNCC: score1, bestCX, bestCY, scaledCoarse, coarseScale, channel: 'raw' });
         }
 
-        coarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
-        const topCandidates = coarseScores.slice(0, 200);
+        // Stage 1B: Fast Coarse Screening on Row-Detrended Channel (catches low-contrast logos like Kraven/Mystique)
+        this.wasmDownGray.set(detDownGray);
+        const detCoarseScores = [];
+        for (let i = 0; i < this.templates.length; i++) {
+            const tpl = this.templates[i];
+            if (tpl.cDetStd < 10) continue;
+            const cw = tpl.cw, ch = tpl.ch;
+            const expCY = Math.round(156 - ch);
+            const minCY = Math.max(50, expCY - 36);
+            const maxCY = Math.min(dH - Math.round(ch * 0.85), expCY + 24);
+            const baseX1 = Math.round((dW - cw) / 2);
 
-        // Stage 2: Fine Refinement in WASM (Fixed natural 1.00x scale)
-        const fineResults = [];
+            let score1 = wasm.searchCoarse(
+                cw, ch, minCY, maxCY, baseX1,
+                tpl.cCount,
+                tpl.cOffsetsPtr, tpl.cPointsXPtr, tpl.cPointsYPtr,
+                tpl.cDetPointsValPtr, tpl.cDetStd
+            );
+            let bestCX = wasm.getOutCX();
+            let bestCY = wasm.getOutCY();
+            let scaledCoarse = false;
+            let coarseScale = 1.0;
+
+            if (score1 < 0.40 && tpl.cOffsets095Ptr) {
+                const expCY095 = Math.round(156 - tpl.ch095);
+                const minCY095 = Math.max(50, expCY095 - 36);
+                const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
+                const baseX095 = Math.round((dW - tpl.cw095) / 2);
+                const s095 = wasm.searchCoarse(
+                    tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
+                    tpl.cCount,
+                    tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
+                    tpl.cDetPointsValPtr, tpl.cDetStd
+                );
+                if (s095 > score1) {
+                    score1 = s095; bestCX = wasm.getOutCX(); bestCY = wasm.getOutCY();
+                    scaledCoarse = true; coarseScale = 0.95;
+                }
+            }
+
+            detCoarseScores.push({ tpl, coarseZNCC: score1, bestCX, bestCY, scaledCoarse, coarseScale, channel: 'det' });
+        }
+
+        rawCoarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
+        detCoarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
+
+        // Merge top candidates from both channels (preserving alternate alignment if coarse channels disagree)
+        const topRaw = rawCoarseScores.slice(0, 120);
+        const topDet = detCoarseScores.slice(0, 80);
+        const rawByDef = new Map();
+        const topCandidates = [];
+        for (const item of topRaw) {
+            rawByDef.set(item.tpl.defId, item);
+            topCandidates.push(item);
+        }
+        for (const item of topDet) {
+            const existing = rawByDef.get(item.tpl.defId);
+            if (!existing) {
+                topCandidates.push(item);
+            } else if (Math.abs(existing.bestCX - item.bestCX) > 3 || Math.abs(existing.bestCY - item.bestCY) > 3 || existing.coarseScale !== item.coarseScale) {
+                topCandidates.push(item);
+            }
+        }
+
+        // Stage 2: Fine Refinement in WASM + Dual-Channel (Raw x Row-Detrended) Geometric Verification
         const scratchOff = this.scratchOffsets;
         const scratchX = this.scratchX;
         const scratchY = this.scratchY;
         const scratchVal = this.scratchVal;
+        const scratchRawVal = this.scratchRawVal;
+        const scratchDetVal = this.scratchDetVal;
+        const scratchRowSum = this.scratchRowSum;
+        const scratchRowCnt = this.scratchRowCnt;
         const maxBaselineY = MARVEL_SNAP_LOGO_SPEC.LOGO_BASELINE_MAX_Y;
+
+        let loadedChannel = null;
+        const bestByDef = new Map();
+
+        const unpackFine = (tpl) => {
+            const maskBuf = tpl.maskBuf;
+            const sGray = tpl.sGray;
+            const sw = tpl.sw;
+            const sh = tpl.sh;
+            let sIdx = 0;
+            let sRawSum = 0;
+            for (let y = 0; y < sh; y++) {
+                const rowOff = y * sw;
+                const dstRowOff = y * 240;
+                for (let x = 0; x < sw; x++) {
+                    const idx = rowOff + x;
+                    if ((maskBuf[idx >> 3] >> (idx & 7)) & 1) {
+                        const val = sGray[idx];
+                        if (y >= sh - 8 && val <= -115) continue;
+                        scratchX[sIdx] = x;
+                        scratchY[sIdx] = y;
+                        scratchOff[sIdx] = dstRowOff + x;
+                        scratchRawVal[sIdx] = val;
+                        sRawSum += val;
+                        sIdx++;
+                    }
+                }
+            }
+            if (sIdx < 10) return null;
+            const finalMean = sRawSum / sIdx;
+            let finalStdSq = 0;
+            let sSumTpl = 0;
+            for (let y = 0; y < sh; y++) {
+                scratchRowSum[y] = 0;
+                scratchRowCnt[y] = 0;
+            }
+            for (let i = 0; i < sIdx; i++) {
+                const v = scratchRawVal[i] - finalMean;
+                scratchRawVal[i] = v;
+                finalStdSq += v * v;
+                sSumTpl += v;
+                const y = scratchY[i];
+                scratchRowSum[y] += v;
+                scratchRowCnt[y]++;
+            }
+            const sStd = Math.sqrt(finalStdSq);
+            let sDetSum = 0;
+            for (let i = 0; i < sIdx; i++) {
+                const y = scratchY[i];
+                const rm = scratchRowCnt[y] > 2 ? (scratchRowSum[y] / scratchRowCnt[y]) : 0;
+                const dv = scratchRawVal[i] - rm;
+                scratchDetVal[i] = dv;
+                sDetSum += dv;
+            }
+            const sDetMean = sDetSum / sIdx;
+            let sDetStdSq = 0;
+            for (let i = 0; i < sIdx; i++) {
+                const dv = scratchDetVal[i] - sDetMean;
+                scratchDetVal[i] = dv;
+                sDetStdSq += dv * dv;
+            }
+            const sDetStd = Math.sqrt(sDetStdSq);
+            return {
+                sCount: sIdx,
+                sStd,
+                sInvStd: sStd > 1e-3 ? (1.0 / sStd) : 0,
+                sSumTpl,
+                sDetStd,
+                sDetInvStd: sDetStd > 1e-3 ? (1.0 / sDetStd) : 0
+            };
+        };
+
+        const evalDualAt = (cnt, x, y, scale) => {
+            let sR = 0, sR2 = 0, dR = 0, tR = 0, tR2 = 0, n = 0;
+            let sD = 0, sD2 = 0, dD = 0, tD = 0, tD2 = 0;
+            if (scale === 1.0) {
+                for (let p = 0; p < cnt; p++) {
+                    const px = x + scratchX[p];
+                    const py = y + scratchY[p];
+                    if (px >= 0 && px < cW && py >= 0 && py < cH) {
+                        const idx = py * cW + px;
+                        const vr = rawCardGray[idx], tr = scratchRawVal[p];
+                        sR += vr; sR2 += vr * vr; dR += tr * vr; tR += tr; tR2 += tr * tr;
+                        const vd = detCardGray[idx], td = scratchDetVal[p];
+                        sD += vd; sD2 += vd * vd; dD += td * vd; tD += td; tD2 += td * td;
+                        n++;
+                    }
+                }
+            } else {
+                for (let p = 0; p < cnt; p++) {
+                    const px = x + Math.round(scratchX[p] * scale);
+                    const py = y + Math.round(scratchY[p] * scale);
+                    if (px >= 0 && px < cW && py >= 0 && py < cH) {
+                        const idx = py * cW + px;
+                        const vr = rawCardGray[idx], tr = scratchRawVal[p];
+                        sR += vr; sR2 += vr * vr; dR += tr * vr; tR += tr; tR2 += tr * tr;
+                        const vd = detCardGray[idx], td = scratchDetVal[p];
+                        sD += vd; sD2 += vd * vd; dD += td * vd; tD += td; tD2 += td * td;
+                        n++;
+                    }
+                }
+            }
+            if (n < cnt * 0.72) return { zRaw: 0, zDet: 0 };
+            const numR = dR - (sR / n) * tR;
+            const varIR = sR2 - (sR * sR) / n;
+            const varTR = tR2 - (tR * tR) / n;
+            const zRaw = (numR > 0 && varIR > 50 && varTR > 50) ? (numR / Math.sqrt(varIR * varTR)) : 0;
+
+            const numD = dD - (sD / n) * tD;
+            const varID = sD2 - (sD * sD) / n;
+            const varTD = tD2 - (tD * tD) / n;
+            const zDet = (numD > 0 && varID > 50 && varTD > 50) ? (numD / Math.sqrt(varID * varTD)) : 0;
+            return { zRaw, zDet };
+        };
 
         for (let i = 0; i < topCandidates.length; i++) {
             const item = topCandidates[i];
             const tpl = item.tpl;
+            const isDet = item.channel === 'det';
+            if (loadedChannel !== item.channel) {
+                this.wasmCardGray.set(isDet ? detCardGray : rawCardGray);
+                loadedChannel = item.channel;
+            }
+
+            const fine = unpackFine(tpl);
+            if (!fine) continue;
+            const sCount = fine.sCount;
+            scratchVal.set((isDet ? scratchDetVal : scratchRawVal).subarray(0, sCount));
+
+            const coarseScale = item.coarseScale || 1.0;
             const fineBaseX = item.bestCX * 2;
             const fineBaseY = item.bestCY * 2;
+            const fineBaseX1 = fineBaseX + Math.round(tpl.sw * (coarseScale - 1.0) * 0.5);
+            const fineBaseY1 = fineBaseY + Math.round(tpl.sh * (coarseScale - 1.0) * 0.5);
 
-            scratchOff.set(tpl.sOffsets);
-            scratchX.set(tpl.sPointsX);
-            scratchY.set(tpl.sPointsY);
-            scratchVal.set(tpl.sPointsVal);
-
-            let bestFineZNCC = wasm.searchFineScale1(
+            const base100ZNCC = wasm.searchFineScale1(
                 tpl.sw, tpl.sh,
-                fineBaseX, fineBaseY,
+                fineBaseX1, fineBaseY1,
                 maxBaselineY,
-                tpl.sCount,
+                sCount,
                 this.FINE_OFF_PTR,
                 this.FINE_X_PTR,
                 this.FINE_Y_PTR,
                 this.FINE_VAL_PTR,
-                tpl.sInvStd,
-                tpl.sSumTpl
+                isDet ? fine.sDetInvStd : fine.sInvStd,
+                isDet ? 0 : fine.sSumTpl
             );
+            let bestFineZNCC = base100ZNCC;
             let bestFineX = wasm.getOutCX();
             let bestFineY = wasm.getOutCY();
             let bestScale = 1.0;
 
-            // Aspect-ratio and layout scaling tolerance for wide logos (sw >= 180px):
-            // Only trigger alternate scale search when candidate is in top ranks and fine 1.00x is not already decisive
-            const needsScaleSearch = (i < 40) &&
-                (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) &&
-                (bestFineZNCC < 0.65) &&
-                (item.scaledCoarse || item.coarseZNCC >= 0.28 || bestFineZNCC >= 0.12);
+            const rankInChannel = isDet ? (i - topRaw.length) : i;
+            const needsScaleSearch = (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) &&
+                (bestFineZNCC < 0.72) &&
+                ((rankInChannel < 45 && (item.coarseZNCC >= 0.24 || bestFineZNCC >= 0.12)) || (rankInChannel < 90 && item.scaledCoarse));
 
             if (needsScaleSearch) {
+                const tplStd = isDet ? fine.sDetStd : fine.sStd;
                 for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
                     const sScore = wasm.searchFineScaleAuto(
                         tpl.sw, tpl.sh,
                         fineBaseX, fineBaseY,
                         maxBaselineY,
                         s,
-                        item.coarseScale || 1.0,
-                        tpl.sCount,
+                        coarseScale,
+                        sCount,
                         this.FINE_X_PTR, this.FINE_Y_PTR,
                         this.SCALED_X_PTR, this.SCALED_Y_PTR,
                         this.FINE_VAL_PTR,
-                        tpl.sStd
+                        tplStd
                     );
 
-                    if (sScore > bestFineZNCC && (sScore - bestFineZNCC >= 0.035)) {
+                    if (sScore > bestFineZNCC && (sScore - base100ZNCC >= 0.035)) {
                         bestFineZNCC = sScore;
                         bestFineX = wasm.getOutCX();
                         bestFineY = wasm.getOutCY();
@@ -621,6 +769,10 @@ class LogoMatcher {
                     }
                 }
             }
+
+            // Dual-channel geometric mean: requires BOTH raw luminance match AND horizontal letter detail
+            const { zRaw, zDet } = evalDualAt(sCount, bestFineX, bestFineY, bestScale);
+            const dualZNCC = Math.sqrt(Math.max(0, zRaw) * Math.max(0, zDet));
 
             // Natural bounds check: card logos reside in the lower card region
             const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
@@ -637,25 +789,29 @@ class LogoMatcher {
                 penalty += (dx - 18) * 0.005;
             }
 
-            const validZNCC = isFinite(bestFineZNCC) && bestFineZNCC > 0 ? bestFineZNCC : 0;
-            const finalScore = Math.max(0, validZNCC - penalty);
+            const finalScore = Math.max(0, (isFinite(dualZNCC) ? dualZNCC : 0) - penalty);
 
-            fineResults.push({
-                card: {
-                    cardDefId: tpl.defId,
-                    name: tpl.name,
-                    cost: tpl.cost,
-                    power: tpl.power
-                },
-                score: finalScore,
-                rawZNCC: bestFineZNCC,
-                bestScale,
-                coarseScore: item.coarseZNCC,
-                x: bestFineX,
-                y: bestFineY
-            });
+            const prev = bestByDef.get(tpl.defId);
+            if (!prev || finalScore > prev.score) {
+                bestByDef.set(tpl.defId, {
+                    card: {
+                        cardDefId: tpl.defId,
+                        name: tpl.name,
+                        cost: tpl.cost,
+                        power: tpl.power
+                    },
+                    score: finalScore,
+                    rawZNCC: zRaw,
+                    detZNCC: zDet,
+                    bestScale,
+                    coarseScore: item.coarseZNCC,
+                    x: bestFineX,
+                    y: bestFineY
+                });
+            }
         }
 
+        const fineResults = Array.from(bestByDef.values());
         fineResults.sort((a, b) => b.score - a.score);
         return fineResults;
     }

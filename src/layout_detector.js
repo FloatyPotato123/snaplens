@@ -360,9 +360,17 @@ class LayoutDetector {
             }
             gaps.sort((a, b) => a - b);
             const medianGap = gaps[Math.floor(gaps.length / 2)];
-            isTrackerGrid = (medianGap / pitchX) >= 0.14;
+            const medianD = validD.length > 0
+                ? validD.slice().sort((a, b) => a - b)[Math.floor(validD.length / 2)]
+                : 0;
+            const proposedTrackerW = Math.round(pitchX - medianGap);
+            // Physical invariant: Cost-to-Power badge span D is ~68-73% of a canonical Marvel Snap card width.
+            // If subtracting the mid-height gap shrinks cardW below ~1.28*D, the gap is the card's own
+            // transparent margin outside its narrow border (not a CSS gutter between tracker tiles).
+            const isOverShrunk = medianD > 0 && proposedTrackerW < medianD * 1.28;
+            isTrackerGrid = (medianGap / pitchX) >= 0.14 && !isOverShrunk;
             if (isTrackerGrid) {
-                cardW = Math.round(pitchX - medianGap);
+                cardW = proposedTrackerW;
                 cardH = Math.round(cardW * AR);
             } else {
                 cardH = (rows > 1)

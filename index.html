@@ -317,10 +317,10 @@
     </div>
 
     <!-- Scripts with Relative Paths for GitHub Pages -->
-    <script src="./src/deck_encoder.js?v=79"></script>
-    <script src="./src/layout_detector.js?v=79"></script>
-    <script src="./src/logo_matcher.js?v=79"></script>
-    <script src="./src/deck_scanner.js?v=79"></script>
+    <script src="./src/deck_encoder.js?v=82"></script>
+    <script src="./src/layout_detector.js?v=82"></script>
+    <script src="./src/logo_matcher.js?v=82"></script>
+    <script src="./src/deck_scanner.js?v=82"></script>
 
     <script>
         let scanner = null;
@@ -338,9 +338,9 @@
             try {
                 console.log('[SnapLens] Initializing database and WASM engine...');
                 const [dbRes, templatesRes, wasmRes] = await Promise.all([
-                    fetch('./data/cards_database.json?v=79'),
-                    fetch('./data/cards_templates.json?v=79'),
-                    fetch('./src/wasm/matcher.wasm?v=79')
+                    fetch('./data/cards_database.json?v=82'),
+                    fetch('./data/cards_templates.json?v=82'),
+                    fetch('./src/wasm/matcher.wasm?v=82')
                 ]);
 
                 if (!dbRes.ok) throw new Error(`Failed to fetch cards_database.json (HTTP ${dbRes.status})`);
@@ -356,11 +356,13 @@
                     }
                 }
 
-                const templates = await templatesRes.json();
+                // Keep templates as raw ArrayBuffer on main thread (no main-thread JSON.parse or structured-clone stall)
+                const templatesBuffer = await templatesRes.arrayBuffer();
                 const wasmBinary = wasmRes.ok ? await wasmRes.arrayBuffer() : null;
-                const collectibleSet = new Set(cardsDb.filter(c => c && c.obtainable === true).map(c => c.cardDefId));
-                const logoMatcher = new LogoMatcher(templates, wasmBinary, collectibleSet);
-                scanner = new DeckScanner(cardsDb, logoMatcher, templates);
+                const fallbackMatcher = (typeof Worker === 'undefined')
+                    ? new LogoMatcher(JSON.parse(new TextDecoder().decode(templatesBuffer)), wasmBinary)
+                    : null;
+                scanner = new DeckScanner(cardsDb, fallbackMatcher, templatesBuffer, wasmBinary);
 
                 console.log('✓ [SnapLens] Deck Scanner and Matcher successfully initialized');
                 renderRecentScans();

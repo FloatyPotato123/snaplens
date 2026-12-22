@@ -4,7 +4,7 @@
  * Offloads compute-heavy ZNCC template matching off the main browser UI thread.
  */
 
-importScripts('logo_matcher.js?v=79');
+importScripts('logo_matcher.js?v=82');
 
 let matcher = null;
 
@@ -13,7 +13,20 @@ self.onmessage = function(e) {
     if (!msg) return;
 
     if (msg.type === 'INIT') {
-        matcher = new LogoMatcher(msg.templates, msg.wasmBinary);
+        let templates = msg.templates;
+        if (!templates && msg.templatesBuffer) {
+            const raw = JSON.parse(new TextDecoder().decode(msg.templatesBuffer));
+            const exclude = msg.excludeTokens ? new Set(msg.excludeTokens) : null;
+            if (exclude) {
+                templates = {};
+                for (const [id, tpl] of Object.entries(raw)) {
+                    if (!exclude.has(id)) templates[id] = tpl;
+                }
+            } else {
+                templates = raw;
+            }
+        }
+        matcher = new LogoMatcher(templates, msg.wasmBinary);
         self.postMessage({ type: 'INIT_DONE' });
     } else if (msg.type === 'MATCH_CARD') {
         if (!matcher) {

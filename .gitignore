@@ -3,3 +3,4 @@
 node_modules/
 test/temp_bmp/
 assets/
+test/sweep_results.json

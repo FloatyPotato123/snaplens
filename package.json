@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "node test/benchmark_parallel.js",
-    "ingest": "node scripts/ingest_cards_cron.js",
+    "ingest": "python3 scripts/ingest_cards.py",
     "build:wasm": "asc src/wasm/matcher.ts -o src/wasm/matcher.wasm -O3 --enable simd --runtime stub --use abort= --initialMemory 256"
   },
   "keywords": [],

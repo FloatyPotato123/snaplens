@@ -10,7 +10,7 @@
  */
 
 const NON_COLLECTIBLE_TOKENS = new Set([
-  'vibranium', 'Rock', 'Ninja', 'Demon', 'DoomBot', 'DoomBot2099', 'Drone',
+  'vibranium', 'Vibranium', 'Rock', 'Ninja', 'Demon', 'DoomBot', 'DoomBot2099', 'Drone',
   'EbonyBlade', 'AcidArrow', 'BasicArrow', 'GrappleArrow', 'PymParticleArrow',
   'Mjolnir', 'Stormbreaker', 'MuramasaShard', 'SinisterClone', 'TheVoid',
   'TigerSpirit', 'WidowsBite', 'WidowsKiss', 'WinterSoldier', 'Pig', 'Ice', 'IceCube',
@@ -39,7 +39,7 @@ const getLayoutDetector = () => {
 };
 
 class DeckScanner {
-    constructor(cardsDatabase, logoMatcher, templatesData = null) {
+    constructor(cardsDatabase, logoMatcher, templatesData = null, wasmBinary = null) {
         this.cardsDatabase = cardsDatabase || [];
         this.cardsMap = new Map();
         for (const card of this.cardsDatabase) {
@@ -50,72 +50,101 @@ class DeckScanner {
         }
         this.logoMatcher = logoMatcher || null;
         this.templatesData = templatesData || null;
+        this.wasmBinary = wasmBinary || null;
         this.workers = [];
         this.workerReady = false;
+        this.workersReadyPromise = null;
         this.currentScanId = 0;
         this.isScanning = false;
 
         if (typeof window !== "undefined" && typeof Worker !== "undefined" && templatesData) {
-            this.initWorkers(templatesData);
+            this.workersReadyPromise = this.initWorkers(templatesData);
         }
     }
 
     async initWorkers(templatesData) {
         try {
-            const filteredTemplates = {};
-            for (const [id, tpl] of Object.entries(templatesData)) {
-                if (!NON_COLLECTIBLE_TOKENS.has(id)) {
-                    filteredTemplates[id] = tpl;
+            const isBuffer = (templatesData instanceof ArrayBuffer);
+            let filteredTemplates = null;
+            if (!isBuffer) {
+                filteredTemplates = {};
+                for (const [id, tpl] of Object.entries(templatesData)) {
+                    if (!NON_COLLECTIBLE_TOKENS.has(id)) {
+                        filteredTemplates[id] = tpl;
+                    }
                 }
             }
             const isMobile = (typeof navigator !== "undefined") && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-            const concurrency = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 8;
-            const numWorkers = isMobile ? Math.min(4, Math.max(2, concurrency)) : Math.min(concurrency, 12);
+            const concurrency = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 4;
+            // Cap pool at 4 workers (2 on mobile) so tab memory stays low (~150 MB total) while staying fast
+            const numWorkers = isMobile ? 2 : Math.min(4, Math.max(2, concurrency));
 
-            let wasmBinary = null;
-            try {
-                const wasmUrl = (typeof window !== "undefined" && window.location)
-                    ? new URL('src/wasm/matcher.wasm?v=79', window.location.href).href
-                    : 'src/wasm/matcher.wasm?v=79';
-                const wasmRes = await fetch(wasmUrl);
-                if (wasmRes.ok) {
-                    wasmBinary = await wasmRes.arrayBuffer();
+            let wasmBinary = this.wasmBinary;
+            if (!wasmBinary) {
+                try {
+                    const wasmUrl = (typeof window !== "undefined" && window.location)
+                        ? new URL('src/wasm/matcher.wasm?v=82', window.location.href).href
+                        : 'src/wasm/matcher.wasm?v=82';
+                    const wasmRes = await fetch(wasmUrl);
+                    if (wasmRes.ok) {
+                        wasmBinary = await wasmRes.arrayBuffer();
+                        this.wasmBinary = wasmBinary;
+                    }
+                } catch (err) {
+                    console.warn("[DeckScanner] Could not pre-fetch matcher.wasm:", err);
                 }
-            } catch (err) {
-                console.warn("[DeckScanner] Could not pre-fetch matcher.wasm:", err);
             }
 
             this.workers = [];
             this.workerInitPromises = [];
             const workerUrl = (typeof window !== "undefined" && window.location)
-                ? new URL('src/scanner_worker.js?v=79', window.location.href).href
-                : `src/scanner_worker.js?v=79`;
+                ? new URL('src/scanner_worker.js?v=82', window.location.href).href
+                : `src/scanner_worker.js?v=82`;
+            const excludeTokens = Array.from(NON_COLLECTIBLE_TOKENS);
+
+            // Launch all workers in parallel using zero-copy transferable ArrayBuffers (instant startup, low RAM)
             for (let i = 0; i < numWorkers; i++) {
                 const w = new Worker(workerUrl);
-                const p = new Promise(resolve => {
+                const p = new Promise((resolve, reject) => {
                     const initHandler = (e) => {
                         if (e.data && e.data.type === 'INIT_DONE') {
                             w.removeEventListener('message', initHandler);
+                            w.removeEventListener('error', errHandler);
                             resolve();
                         }
                     };
+                    const errHandler = (err) => {
+                        w.removeEventListener('message', initHandler);
+                        w.removeEventListener('error', errHandler);
+                        reject(err);
+                    };
                     w.addEventListener('message', initHandler);
+                    w.addEventListener('error', errHandler);
                 });
                 this.workerInitPromises.push(p);
-                w.postMessage({ type: "INIT", templates: filteredTemplates, wasmBinary });
+                if (isBuffer) {
+                    const tplCopy = templatesData.slice(0);
+                    const wasmCopy = wasmBinary ? wasmBinary.slice(0) : null;
+                    const transfers = wasmCopy ? [tplCopy, wasmCopy] : [tplCopy];
+                    w.postMessage({ type: "INIT", templatesBuffer: tplCopy, wasmBinary: wasmCopy, excludeTokens }, transfers);
+                } else {
+                    w.postMessage({ type: "INIT", templates: filteredTemplates, wasmBinary });
+                }
                 this.workers.push(w);
             }
-            Promise.all(this.workerInitPromises).then(() => {
-                this.workerReady = true;
-                console.log(`🚀 [DeckScanner] Initialized and verified ${numWorkers} parallel Web Workers (concurrency reported: ${concurrency})`);
-            }).catch(err => {
-                console.warn("[DeckScanner] Worker initialization failed:", err);
-                this.workerReady = false;
-            });
+            await Promise.all(this.workerInitPromises);
+            this.workerReady = true;
+            console.log(`🚀 [DeckScanner] Initialized and verified ${numWorkers} parallel Web Workers (concurrency reported: ${concurrency})`);
         } catch (err) {
             console.warn("[DeckScanner] Could not initialize Web Workers, falling back to main thread:", err);
             this.workers = [];
             this.workerReady = false;
+            if (!this.logoMatcher && this.templatesData && typeof LogoMatcher !== "undefined") {
+                const parsed = (this.templatesData instanceof ArrayBuffer)
+                    ? JSON.parse(new TextDecoder().decode(this.templatesData))
+                    : this.templatesData;
+                this.logoMatcher = new LogoMatcher(parsed, this.wasmBinary);
+            }
         }
     }
 
@@ -128,7 +157,7 @@ class DeckScanner {
         this.workers = [];
         this.workerReady = false;
         if (this.templatesData) {
-            this.initWorkers(this.templatesData);
+            this.workersReadyPromise = this.initWorkers(this.templatesData);
         }
     }
 
@@ -137,7 +166,7 @@ class DeckScanner {
         if (logoMatcher) this.logoMatcher = logoMatcher;
         if (templatesData && !this.workerReady) {
             this.templatesData = templatesData;
-            this.initWorkers(templatesData);
+            this.workersReadyPromise = this.initWorkers(templatesData);
         }
     }
 
@@ -188,8 +217,10 @@ class DeckScanner {
             cardCanvas: patch.canvas
         }));
 
-        // Ensure workers are initialized if a scan started immediately after instantiation
-        if (this.workerInitPromises && this.workerInitPromises.length > 0) {
+        // Ensure workers (including initial WASM fetch) are initialized before scanning
+        if (this.workersReadyPromise) {
+            await this.workersReadyPromise;
+        } else if (this.workerInitPromises && this.workerInitPromises.length > 0) {
             await Promise.all(this.workerInitPromises);
         }
 
@@ -302,19 +333,44 @@ class DeckScanner {
             console.log(`[DeckScanner] Sequential matching finished in ${((typeof performance !== 'undefined' ? performance.now() : Date.now()) - tSeq).toFixed(0)}ms`);
         }
 
-        // Stage 4: Greedy Maximum Weight Bipartite Assignment with Monotonic Cost Constraint
-        const minCost = new Array(slotResults.length).fill(0);
-        const maxCost = new Array(slotResults.length).fill(10);
+        // Stage 4: Greedy Maximum Weight Bipartite Assignment with Robust Monotonic Cost Constraint
+        // Compute longest non-decreasing subsequence (LNDS) of high-confidence anchors so a single
+        // rogue false positive can never poison the monotonic cost envelope of the remaining slots.
+        const anchors = [];
         for (let i = 0; i < slotResults.length; i++) {
             const top = slotCandidatePools[i]?.[0];
             if (top && top.score >= 0.65 && top.card && top.card.cost > 0) {
-                const c = top.card.cost;
-                for (let j = i; j < slotResults.length; j++) {
-                    if (c > minCost[j]) minCost[j] = c;
+                anchors.push({ slot: i, cost: top.card.cost, weight: top.score });
+            }
+        }
+        const dpWeight = anchors.map(a => a.weight);
+        const dpPrev = new Array(anchors.length).fill(-1);
+        for (let i = 0; i < anchors.length; i++) {
+            for (let j = 0; j < i; j++) {
+                if (anchors[j].cost <= anchors[i].cost && dpWeight[j] + anchors[i].weight > dpWeight[i]) {
+                    dpWeight[i] = dpWeight[j] + anchors[i].weight;
+                    dpPrev[i] = j;
                 }
-                for (let j = 0; j <= i; j++) {
-                    if (c < maxCost[j]) maxCost[j] = c;
-                }
+            }
+        }
+        let bestEnd = -1;
+        for (let i = 0; i < anchors.length; i++) {
+            if (bestEnd === -1 || dpWeight[i] > dpWeight[bestEnd]) bestEnd = i;
+        }
+        const validAnchors = [];
+        for (let k = bestEnd; k !== -1; k = dpPrev[k]) {
+            validAnchors.push(anchors[k]);
+        }
+        validAnchors.reverse();
+
+        const minCost = new Array(slotResults.length).fill(0);
+        const maxCost = new Array(slotResults.length).fill(10);
+        for (const a of validAnchors) {
+            for (let j = a.slot; j < slotResults.length; j++) {
+                if (a.cost > minCost[j]) minCost[j] = a.cost;
+            }
+            for (let j = 0; j <= a.slot; j++) {
+                if (a.cost < maxCost[j]) maxCost[j] = a.cost;
             }
         }
 
@@ -331,7 +387,7 @@ class DeckScanner {
                     const c = cand.card.cost;
                     const costViol = Math.max(0, minCost[sIdx] - c, c - maxCost[sIdx]);
                     if (costViol > 0) {
-                        adjustedScore -= costViol * 0.15;
+                        adjustedScore -= costViol * 0.08;
                     }
                 }
                 allPairs.push({

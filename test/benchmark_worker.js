@@ -126,19 +126,37 @@ parentPort.on('message', (suite) => {
             slotPools.push(ranked.slice(0, 20));
         }
 
-        // 2. Greedy Maximum Weight Bipartite Assignment with Monotonic Cost Constraint
-        const minCost = new Array(12).fill(0);
-        const maxCost = new Array(12).fill(10);
+        // 2. Greedy Maximum Weight Bipartite Assignment with Robust Monotonic Cost Constraint (LNDS)
+        const anchors = [];
         for (let i = 0; i < 12; i++) {
             const top = slotPools[i]?.[0];
             if (top && top.score >= 0.65 && top.card && top.card.cost > 0) {
-                const c = top.card.cost;
-                for (let j = i; j < 12; j++) {
-                    if (c > minCost[j]) minCost[j] = c;
+                anchors.push({ slot: i, cost: top.card.cost, weight: top.score });
+            }
+        }
+        const dpW = anchors.map(a => a.weight);
+        const dpP = new Array(anchors.length).fill(-1);
+        for (let i = 0; i < anchors.length; i++) {
+            for (let j = 0; j < i; j++) {
+                if (anchors[j].cost <= anchors[i].cost && dpW[j] + anchors[i].weight > dpW[i]) {
+                    dpW[i] = dpW[j] + anchors[i].weight;
+                    dpP[i] = j;
                 }
-                for (let j = 0; j <= i; j++) {
-                    if (c < maxCost[j]) maxCost[j] = c;
-                }
+            }
+        }
+        let bestEnd = -1;
+        for (let i = 0; i < anchors.length; i++) {
+            if (bestEnd === -1 || dpW[i] > dpW[bestEnd]) bestEnd = i;
+        }
+        const minCost = new Array(12).fill(0);
+        const maxCost = new Array(12).fill(10);
+        for (let k = bestEnd; k !== -1; k = dpP[k]) {
+            const a = anchors[k];
+            for (let j = a.slot; j < 12; j++) {
+                if (a.cost > minCost[j]) minCost[j] = a.cost;
+            }
+            for (let j = 0; j <= a.slot; j++) {
+                if (a.cost < maxCost[j]) maxCost[j] = a.cost;
             }
         }
 
@@ -152,7 +170,7 @@ parentPort.on('message', (suite) => {
                     const c = cand.card.cost;
                     const costViol = Math.max(0, minCost[sIdx] - c, c - maxCost[sIdx]);
                     if (costViol > 0) {
-                        adjustedScore -= costViol * 0.15;
+                        adjustedScore -= costViol * 0.08;
                     }
                 }
                 allPairs.push({

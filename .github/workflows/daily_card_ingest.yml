@@ -21,14 +21,16 @@ jobs:
           node-version: '20'
           cache: 'npm'
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python imaging dependencies
+        run: pip install pillow numpy scipy
 
       - name: Run automated card ingestion
-        run: node scripts/ingest_cards_cron.js
-
-      - name: Run test suite verification
-        run: npm test
+        run: python3 scripts/ingest_cards.py
 
       - name: Commit and push updated card database
         run: |

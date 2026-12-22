@@ -40,7 +40,7 @@ export function searchCoarse(
     const dW: i32 = 120;
     const dH: i32 = 168;
     const cCount4: i32 = cCount - (cCount & 3);
-    const minOverlap: f32 = <f32>cCount * 0.60;
+    const minOverlap: f32 = <f32>cCount * 0.78;
 
     let bestZNCC: f32 = -1.0;
     let bestCX: i32 = baseX1;
@@ -57,6 +57,9 @@ export function searchCoarse(
             let dotRaw: f32 = 0;
             let sumTpl: f32 = 0;
             let overlap: f32 = 0;
+
+            let sumTplSq: f32 = 0;
+            let clipped: bool = false;
 
             if (cyInside && cx >= 0 && cx + cw < dW) {
                 for (let p = 0; p < cCount4; p += 4) {
@@ -90,6 +93,7 @@ export function searchCoarse(
                 }
                 overlap = <f32>cCount;
             } else {
+                clipped = true;
                 for (let p = 0; p < cCount; p++) {
                     const px = cx + <i32>load<i16>(cPointsXPtr + (p << 1));
                     const py = cy + <i32>load<i16>(cPointsYPtr + (p << 1));
@@ -101,6 +105,7 @@ export function searchCoarse(
                         sumSq += v * v;
                         dotRaw += t * v;
                         sumTpl += t;
+                        sumTplSq += t * t;
                         overlap += 1.0;
                     }
                 }
@@ -113,7 +118,14 @@ export function searchCoarse(
             const iStd = sumSq - (sum * sum) / overlap;
             if (iStd < 25.0) continue;
 
-            const zncc = dot / (cStd * Mathf.sqrt(iStd));
+            let zncc: f32;
+            if (clipped) {
+                const tVar = sumTplSq - (sumTpl * sumTpl) / overlap;
+                if (tVar < 25.0) continue;
+                zncc = dot / Mathf.sqrt(tVar * iStd);
+            } else {
+                zncc = dot / (cStd * Mathf.sqrt(iStd));
+            }
             if (zncc > bestZNCC) {
                 bestZNCC = zncc;
                 bestCX = cx;
@@ -122,8 +134,8 @@ export function searchCoarse(
         }
     }
 
-    // Local 1px peak refinement around best candidate (recovers exact sub-pixel peak)
-    if (bestZNCC > 0.10) {
+    // Local 1px peak refinement around best candidate (skip pure noise below 0.20)
+    if (bestZNCC > 0.20) {
         const anchorCX = bestCX;
         const anchorCY = bestCY;
         for (let dcy = -1; dcy <= 1; dcy++) {
@@ -141,6 +153,9 @@ export function searchCoarse(
                 let dotRaw: f32 = 0;
                 let sumTpl: f32 = 0;
                 let overlap: f32 = 0;
+
+                let sumTplSq: f32 = 0;
+                let clipped: bool = false;
 
                 if (cyInside && cx >= 0 && cx + cw < dW) {
                     for (let p = 0; p < cCount4; p += 4) {
@@ -174,6 +189,7 @@ export function searchCoarse(
                     }
                     overlap = <f32>cCount;
                 } else {
+                    clipped = true;
                     for (let p = 0; p < cCount; p++) {
                         const px = cx + <i32>load<i16>(cPointsXPtr + (p << 1));
                         const py = cy + <i32>load<i16>(cPointsYPtr + (p << 1));
@@ -185,6 +201,7 @@ export function searchCoarse(
                             sumSq += v * v;
                             dotRaw += t * v;
                             sumTpl += t;
+                            sumTplSq += t * t;
                             overlap += 1.0;
                         }
                     }
@@ -197,7 +214,14 @@ export function searchCoarse(
                 const iStd = sumSq - (sum * sum) / overlap;
                 if (iStd < 25.0) continue;
 
-                const zncc = dot / (cStd * Mathf.sqrt(iStd));
+                let zncc: f32;
+                if (clipped) {
+                    const tVar = sumTplSq - (sumTpl * sumTpl) / overlap;
+                    if (tVar < 25.0) continue;
+                    zncc = dot / Mathf.sqrt(tVar * iStd);
+                } else {
+                    zncc = dot / (cStd * Mathf.sqrt(iStd));
+                }
                 if (zncc > bestZNCC) {
                     bestZNCC = zncc;
                     bestCX = cx;
@@ -216,7 +240,100 @@ export function searchCoarse(
 
 
 
-// 2. Stage 2: Fine Refinement at Scale 1.0
+// Helper: evaluate full-resolution scale-1.0 ZNCC at a single (cx, cy)
+@inline
+function evalFineScale1At(
+    cx: i32,
+    cy: i32,
+    sw: i32,
+    sh: i32,
+    sCount: i32,
+    sCount4: i32,
+    minFineOverlap: f32,
+    sOffsetsPtr: usize,
+    sPointsXPtr: usize,
+    sPointsYPtr: usize,
+    sPointsValPtr: usize,
+    sInvStd: f32,
+    sSumTpl: f32
+): f32 {
+    const cW: i32 = 240;
+    const cH: i32 = 336;
+    let sum: f32 = 0;
+    let sumSq: f32 = 0;
+    let dotRaw: f32 = 0;
+    let sumTpl: f32 = 0;
+    let overlap: f32 = 0;
+    let sumTplSq: f32 = 0;
+    let clipped: bool = false;
+
+    if (cy >= 0 && cy + sh < cH && cx >= 0 && cx + sw < cW) {
+        const baseIdx = cy * cW + cx;
+        for (let p = 0; p < sCount4; p += 4) {
+            const off0 = load<i32>(sOffsetsPtr + (p << 2));
+            const off1 = load<i32>(sOffsetsPtr + ((p + 1) << 2));
+            const off2 = load<i32>(sOffsetsPtr + ((p + 2) << 2));
+            const off3 = load<i32>(sOffsetsPtr + ((p + 3) << 2));
+
+            const v0 = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off0) << 2));
+            const v1 = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off1) << 2));
+            const v2 = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off2) << 2));
+            const v3 = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off3) << 2));
+
+            sum += v0 + v1 + v2 + v3;
+            sumSq += v0 * v0 + v1 * v1 + v2 * v2 + v3 * v3;
+
+            const t0 = load<f32>(sPointsValPtr + (p << 2));
+            const t1 = load<f32>(sPointsValPtr + ((p + 1) << 2));
+            const t2 = load<f32>(sPointsValPtr + ((p + 2) << 2));
+            const t3 = load<f32>(sPointsValPtr + ((p + 3) << 2));
+
+            dotRaw += t0 * v0 + t1 * v1 + t2 * v2 + t3 * v3;
+        }
+        for (let p = sCount4; p < sCount; p++) {
+            const off = load<i32>(sOffsetsPtr + (p << 2));
+            const v = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off) << 2));
+            const t = load<f32>(sPointsValPtr + (p << 2));
+            sum += v;
+            sumSq += v * v;
+            dotRaw += t * v;
+        }
+        sumTpl = sSumTpl;
+        overlap = <f32>sCount;
+    } else {
+        clipped = true;
+        for (let p = 0; p < sCount; p++) {
+            const px = cx + <i32>load<i16>(sPointsXPtr + (p << 1));
+            const py = cy + <i32>load<i16>(sPointsYPtr + (p << 1));
+            if (px >= 0 && px < cW && py >= 0 && py < cH) {
+                const v = load<f32>(CARD_GRAY_OFFSET + ((py * cW + px) << 2));
+                const t = load<f32>(sPointsValPtr + (p << 2));
+                sum += v;
+                sumSq += v * v;
+                dotRaw += t * v;
+                sumTpl += t;
+                sumTplSq += t * t;
+                overlap += 1.0;
+            }
+        }
+        if (overlap < minFineOverlap) return -1.0;
+    }
+
+    const dot = dotRaw - (sum / overlap) * sumTpl;
+    if (dot <= 0) return -1.0;
+
+    const iStd = sumSq - (sum * sum) / overlap;
+    if (iStd < 50.0) return -1.0;
+
+    if (clipped) {
+        const tVar = sumTplSq - (sumTpl * sumTpl) / overlap;
+        if (tVar < 50.0) return -1.0;
+        return dot / Mathf.sqrt(tVar * iStd);
+    }
+    return (dot * sInvStd) / Mathf.sqrt(iStd);
+}
+
+// 2. Stage 2: Fine Refinement at Scale 1.0 (stride-2 grid + exact 1px 8-neighbor peak refinement)
 export function searchFineScale1(
     sw: i32,
     sh: i32,
@@ -231,87 +348,49 @@ export function searchFineScale1(
     sInvStd: f32,
     sSumTpl: f32
 ): f32 {
-    const cW: i32 = 240;
-    const cH: i32 = 336;
     const sCount4: i32 = sCount - (sCount & 3);
-    const minFineOverlap: f32 = <f32>sCount * 0.65;
+    const minFineOverlap: f32 = <f32>sCount * 0.78;
 
     let bestFineZNCC: f32 = -1.0;
     let bestFineX: i32 = fineBaseX;
     let bestFineY: i32 = fineBaseY;
 
-    for (let cy = fineBaseY - 4; cy <= fineBaseY + 4; cy++) {
+    // Pass 1: stride-2 grid (35 positions vs 117)
+    for (let cy = fineBaseY - 4; cy <= fineBaseY + 4; cy += 2) {
         if (cy + sh > maxBaselineY) continue;
-        const cyInside = (cy >= 0 && cy + sh < cH);
-        const rowOffset = cy * cW;
-        for (let cx = fineBaseX - 6; cx <= fineBaseX + 6; cx++) {
-            let sum: f32 = 0;
-            let sumSq: f32 = 0;
-            let dotRaw: f32 = 0;
-            let sumTpl: f32 = 0;
-            let overlap: f32 = 0;
-
-            if (cyInside && cx >= 0 && cx + sw < cW) {
-                const baseIdx = rowOffset + cx;
-                for (let p = 0; p < sCount4; p += 4) {
-                    const off0 = load<i32>(sOffsetsPtr + (p << 2));
-                    const off1 = load<i32>(sOffsetsPtr + ((p + 1) << 2));
-                    const off2 = load<i32>(sOffsetsPtr + ((p + 2) << 2));
-                    const off3 = load<i32>(sOffsetsPtr + ((p + 3) << 2));
-
-                    const v0 = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off0) << 2));
-                    const v1 = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off1) << 2));
-                    const v2 = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off2) << 2));
-                    const v3 = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off3) << 2));
-
-                    sum += v0 + v1 + v2 + v3;
-                    sumSq += v0 * v0 + v1 * v1 + v2 * v2 + v3 * v3;
-
-                    const t0 = load<f32>(sPointsValPtr + (p << 2));
-                    const t1 = load<f32>(sPointsValPtr + ((p + 1) << 2));
-                    const t2 = load<f32>(sPointsValPtr + ((p + 2) << 2));
-                    const t3 = load<f32>(sPointsValPtr + ((p + 3) << 2));
-
-                    dotRaw += t0 * v0 + t1 * v1 + t2 * v2 + t3 * v3;
-                }
-                for (let p = sCount4; p < sCount; p++) {
-                    const off = load<i32>(sOffsetsPtr + (p << 2));
-                    const v = load<f32>(CARD_GRAY_OFFSET + ((baseIdx + off) << 2));
-                    const t = load<f32>(sPointsValPtr + (p << 2));
-                    sum += v;
-                    sumSq += v * v;
-                    dotRaw += t * v;
-                }
-                sumTpl = sSumTpl;
-                overlap = <f32>sCount;
-            } else {
-                for (let p = 0; p < sCount; p++) {
-                    const px = cx + <i32>load<i16>(sPointsXPtr + (p << 1));
-                    const py = cy + <i32>load<i16>(sPointsYPtr + (p << 1));
-                    if (px >= 0 && px < cW && py >= 0 && py < cH) {
-                        const v = load<f32>(CARD_GRAY_OFFSET + ((py * cW + px) << 2));
-                        const t = load<f32>(sPointsValPtr + (p << 2));
-                        sum += v;
-                        sumSq += v * v;
-                        dotRaw += t * v;
-                        sumTpl += t;
-                        overlap += 1.0;
-                    }
-                }
-                if (overlap < minFineOverlap) continue;
-            }
-
-            const dot = dotRaw - (sum / overlap) * sumTpl;
-            if (dot <= 0) continue;
-
-            const iStd = sumSq - (sum * sum) / overlap;
-            if (iStd < 50.0) continue;
-
-            const zncc = (dot * sInvStd) / Mathf.sqrt(iStd);
+        for (let cx = fineBaseX - 6; cx <= fineBaseX + 6; cx += 2) {
+            const zncc = evalFineScale1At(
+                cx, cy, sw, sh, sCount, sCount4, minFineOverlap,
+                sOffsetsPtr, sPointsXPtr, sPointsYPtr, sPointsValPtr, sInvStd, sSumTpl
+            );
             if (zncc > bestFineZNCC) {
                 bestFineZNCC = zncc;
                 bestFineX = cx;
                 bestFineY = cy;
+            }
+        }
+    }
+
+    // Pass 2: exact 1px peak refinement around best stride-2 candidate
+    if (bestFineZNCC > 0.08) {
+        const anchorX = bestFineX;
+        const anchorY = bestFineY;
+        for (let dy = -1; dy <= 1; dy++) {
+            const cy = anchorY + dy;
+            if (cy < fineBaseY - 4 || cy > fineBaseY + 4 || cy + sh > maxBaselineY) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+                if (dx == 0 && dy == 0) continue;
+                const cx = anchorX + dx;
+                if (cx < fineBaseX - 6 || cx > fineBaseX + 6) continue;
+                const zncc = evalFineScale1At(
+                    cx, cy, sw, sh, sCount, sCount4, minFineOverlap,
+                    sOffsetsPtr, sPointsXPtr, sPointsYPtr, sPointsValPtr, sInvStd, sSumTpl
+                );
+                if (zncc > bestFineZNCC) {
+                    bestFineZNCC = zncc;
+                    bestFineX = cx;
+                    bestFineY = cy;
+                }
             }
         }
     }
@@ -323,7 +402,57 @@ export function searchFineScale1(
     return bestFineZNCC;
 }
 
-// 3. Stage 3: Fine Search at Arbitrary Scale
+// Helper: evaluate arbitrary-scale ZNCC at (cx, cy) with configurable pixel stride
+@inline
+function evalFineScaleAt(
+    cx: i32,
+    cy: i32,
+    sCount: i32,
+    pStep: i32,
+    minFineOverlap: f32,
+    scaledXPtr: usize,
+    scaledYPtr: usize,
+    sPointsValPtr: usize
+): f32 {
+    const cW: i32 = 240;
+    const cH: i32 = 336;
+    let sum: f32 = 0;
+    let sumSq: f32 = 0;
+    let dotRaw: f32 = 0;
+    let sumTpl: f32 = 0;
+    let sumTplSq: f32 = 0;
+    let overlap: f32 = 0;
+
+    for (let p = 0; p < sCount; p += pStep) {
+        const px = cx + <i32>load<i16>(scaledXPtr + (p << 1));
+        const py = cy + <i32>load<i16>(scaledYPtr + (p << 1));
+        if (px >= 0 && px < cW && py >= 0 && py < cH) {
+            const v = load<f32>(CARD_GRAY_OFFSET + ((py * cW + px) << 2));
+            const t = load<f32>(sPointsValPtr + (p << 2));
+            sum += v;
+            sumSq += v * v;
+            dotRaw += t * v;
+            sumTpl += t;
+            sumTplSq += t * t;
+            overlap += 1.0;
+        }
+    }
+
+    if (overlap < minFineOverlap) return -1.0;
+
+    const dot = dotRaw - (sum / overlap) * sumTpl;
+    if (dot <= 0) return -1.0;
+
+    const iStd = sumSq - (sum * sum) / overlap;
+    if (iStd < 50.0) return -1.0;
+
+    const tVar = sumTplSq - (sumTpl * sumTpl) / overlap;
+    if (tVar < 50.0) return -1.0;
+
+    return dot / Mathf.sqrt(tVar * iStd);
+}
+
+// 3. Stage 3: Fine Search at Arbitrary Scale (stride-2 grid + exact 1px full-res peak refinement)
 export function searchFineScale(
     scaledW: i32,
     scaledH: i32,
@@ -337,50 +466,49 @@ export function searchFineScale(
     sPointsValPtr: usize,
     sStd: f32
 ): f32 {
-    const cW: i32 = 240;
-    const cH: i32 = 336;
-    const minFineOverlap: f32 = <f32>sCount * 0.65;
+    const minFineOverlap2: f32 = <f32>(sCount >> 1) * 0.78;
+    const minFineOverlap1: f32 = <f32>sCount * 0.78;
 
-    let bestZNCC: f32 = -1.0;
+    let bestCoarseZNCC: f32 = -1.0;
     let bestX: i32 = fineBaseX;
     let bestY: i32 = fineBaseY;
 
-    for (let cy = fineBaseY - 5; cy <= fineBaseY + 5; cy++) {
+    // Pass 1: stride-2 grid with pixel stride 2 (25 half-density evals vs 121 full-density evals)
+    for (let cy = fineBaseY - 4; cy <= fineBaseY + 4; cy += 2) {
         if (cy + scaledH > maxBaselineY) continue;
-        for (let cx = fineBaseX - 5; cx <= fineBaseX + 5; cx++) {
-            let sum: f32 = 0;
-            let sumSq: f32 = 0;
-            let dotRaw: f32 = 0;
-            let sumTpl: f32 = 0;
-            let overlap: f32 = 0;
-
-            for (let p = 0; p < sCount; p++) {
-                const px = cx + <i32>load<i16>(scaledXPtr + (p << 1));
-                const py = cy + <i32>load<i16>(scaledYPtr + (p << 1));
-                if (px >= 0 && px < cW && py >= 0 && py < cH) {
-                    const v = load<f32>(CARD_GRAY_OFFSET + ((py * cW + px) << 2));
-                    const t = load<f32>(sPointsValPtr + (p << 2));
-                    sum += v;
-                    sumSq += v * v;
-                    dotRaw += t * v;
-                    sumTpl += t;
-                    overlap += 1.0;
-                }
-            }
-
-            if (overlap < minFineOverlap) continue;
-
-            const dot = dotRaw - (sum / overlap) * sumTpl;
-            if (dot <= 0) continue;
-
-            const iStd = sumSq - (sum * sum) / overlap;
-            if (iStd < 50.0) continue;
-
-            const zncc = dot / (sStd * Mathf.sqrt(iStd));
-            if (zncc > bestZNCC) {
-                bestZNCC = zncc;
+        for (let cx = fineBaseX - 4; cx <= fineBaseX + 4; cx += 2) {
+            const zncc = evalFineScaleAt(
+                cx, cy, sCount, 2, minFineOverlap2,
+                scaledXPtr, scaledYPtr, sPointsValPtr
+            );
+            if (zncc > bestCoarseZNCC) {
+                bestCoarseZNCC = zncc;
                 bestX = cx;
                 bestY = cy;
+            }
+        }
+    }
+
+    // Pass 2: exact 1px full-density refinement in 3x3 neighborhood of Pass 1 peak
+    let bestZNCC: f32 = -1.0;
+    if (bestCoarseZNCC > 0.08) {
+        const anchorX = bestX;
+        const anchorY = bestY;
+        for (let dy = -1; dy <= 1; dy++) {
+            const cy = anchorY + dy;
+            if (cy < fineBaseY - 5 || cy > fineBaseY + 5 || cy + scaledH > maxBaselineY) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+                const cx = anchorX + dx;
+                if (cx < fineBaseX - 5 || cx > fineBaseX + 5) continue;
+                const zncc = evalFineScaleAt(
+                    cx, cy, sCount, 1, minFineOverlap1,
+                    scaledXPtr, scaledYPtr, sPointsValPtr
+                );
+                if (zncc > bestZNCC) {
+                    bestZNCC = zncc;
+                    bestX = cx;
+                    bestY = cy;
+                }
             }
         }
     }
