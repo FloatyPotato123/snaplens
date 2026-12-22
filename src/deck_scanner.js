@@ -98,8 +98,8 @@ class DeckScanner {
             this.workers = [];
             this.workerInitPromises = [];
             const workerUrl = (typeof window !== "undefined" && window.location)
-                ? new URL('src/scanner_worker.js?v=82', window.location.href).href
-                : `src/scanner_worker.js?v=82`;
+                ? new URL('src/scanner_worker.js?v=84', window.location.href).href
+                : `src/scanner_worker.js?v=84`;
             const excludeTokens = Array.from(NON_COLLECTIBLE_TOKENS);
 
             // Launch all workers in parallel using zero-copy transferable ArrayBuffers (instant startup, low RAM)

@@ -813,6 +813,159 @@ class LogoMatcher {
 
         const fineResults = Array.from(bestByDef.values());
         fineResults.sort((a, b) => b.score - a.score);
+
+        // Stage 3: Adaptive Low-Confidence Rescue Pass (ZERO cost on confident cards >= 40%).
+        // Only triggers on rare uncertain slots (< 40%) to recover:
+        //   (a) low-contrast logos whose detrended coarse peak ranked past top-80 (e.g. Kraven on dark art)
+        //   (b) narrower logos rendered +8..25% larger by web trackers (e.g. GalactusFirstSteps, Elektra)
+        if (fineResults.length === 0 || fineResults[0].score < 0.40) {
+            const recordCandidate = (tpl, bestFineX, bestFineY, bestScale, coarseScore, sCount) => {
+                const { zRaw, zDet } = evalDualAt(sCount, bestFineX, bestFineY, bestScale);
+                const dualZNCC = Math.sqrt(Math.max(0, zRaw) * Math.max(0, zDet));
+                const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
+                let penalty = 0;
+                if (actualBaseline < 250) penalty += (250 - actualBaseline) * 0.010;
+                else if (actualBaseline > 345) penalty += (actualBaseline - 345) * 0.010;
+                const expBaseX = Math.round((cW - tpl.sw * bestScale) / 2);
+                const dx = Math.abs(bestFineX - expBaseX);
+                if (dx > 18) penalty += (dx - 18) * 0.005;
+                const finalScore = Math.max(0, (isFinite(dualZNCC) ? dualZNCC : 0) - penalty);
+                const prev = bestByDef.get(tpl.defId);
+                if (!prev || finalScore > prev.score) {
+                    bestByDef.set(tpl.defId, {
+                        card: { cardDefId: tpl.defId, name: tpl.name, cost: tpl.cost, power: tpl.power },
+                        score: finalScore, rawZNCC: zRaw, detZNCC: zDet, bestScale, coarseScore, x: bestFineX, y: bestFineY
+                    });
+                }
+            };
+
+            // Rescue A: deeper detrended coarse candidates (ranks 80..180)
+            this.wasmCardGray.set(detCardGray);
+            const deepDet = detCoarseScores.slice(80, 180);
+            for (let i = 0; i < deepDet.length; i++) {
+                const item = deepDet[i];
+                const tpl = item.tpl;
+                const fine = unpackFine(tpl);
+                if (!fine) continue;
+                const sCount = fine.sCount;
+                scratchVal.set(scratchDetVal.subarray(0, sCount));
+                const coarseScale = item.coarseScale || 1.0;
+                const fineBaseX = item.bestCX * 2;
+                const fineBaseY = item.bestCY * 2;
+                const fineBaseX1 = fineBaseX + Math.round(tpl.sw * (coarseScale - 1.0) * 0.5);
+                const fineBaseY1 = fineBaseY + Math.round(tpl.sh * (coarseScale - 1.0) * 0.5);
+                const base100ZNCC = wasm.searchFineScale1(
+                    tpl.sw, tpl.sh, fineBaseX1, fineBaseY1, maxBaselineY, sCount,
+                    this.FINE_OFF_PTR, this.FINE_X_PTR, this.FINE_Y_PTR, this.FINE_VAL_PTR,
+                    fine.sDetInvStd, 0
+                );
+                let bestFineZNCC = base100ZNCC;
+                let bestFineX = wasm.getOutCX();
+                let bestFineY = wasm.getOutCY();
+                let bestScale = 1.0;
+                if (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH && bestFineZNCC < 0.72 && (item.coarseZNCC >= 0.22 || bestFineZNCC >= 0.12)) {
+                    for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
+                        const sScore = wasm.searchFineScaleAuto(
+                            tpl.sw, tpl.sh, fineBaseX, fineBaseY, maxBaselineY, s, coarseScale, sCount,
+                            this.FINE_X_PTR, this.FINE_Y_PTR, this.SCALED_X_PTR, this.SCALED_Y_PTR,
+                            this.FINE_VAL_PTR, fine.sDetStd
+                        );
+                        if (sScore > bestFineZNCC && (sScore - base100ZNCC >= 0.035)) {
+                            bestFineZNCC = sScore; bestFineX = wasm.getOutCX(); bestFineY = wasm.getOutCY(); bestScale = s;
+                        }
+                    }
+                }
+                recordCandidate(tpl, bestFineX, bestFineY, bestScale, item.coarseZNCC, sCount);
+            }
+
+            // Rescue B: extended up-scale coarse+fine pass on detrended channel:
+            //   - 1.05x (precomputed in WASM heap) for all wide logos (catches low-contrast +3-5% logos like Kraven)
+            //   - 1.08x & 1.22x for narrower templates (sw <= 215, catches web-tracker upscaled logos like GalactusFirstSteps, Elektra)
+            this.wasmDownGray.set(detDownGray);
+            const memI16 = new Int16Array(wasm.memory.buffer);
+            const extCoarse = [];
+            const extCoarseScales = [1.08, 1.22];
+            for (let i = 0; i < this.templates.length; i++) {
+                const tpl = this.templates[i];
+                if (tpl.cDetStd < 10) continue;
+                if (tpl.cOffsets105Ptr) {
+                    const expCY105 = Math.round(156 - tpl.ch105);
+                    const minCY105 = Math.max(45, expCY105 - 36);
+                    const maxCY105 = Math.min(dH - Math.round(tpl.ch105 * 0.85), expCY105 + 24);
+                    const baseX105 = Math.round((dW - tpl.cw105) / 2);
+                    const sc105 = wasm.searchCoarse(
+                        tpl.cw105, tpl.ch105, minCY105, maxCY105, baseX105,
+                        tpl.cCount, tpl.cOffsets105Ptr, tpl.cPoints105XPtr, tpl.cPoints105YPtr,
+                        tpl.cDetPointsValPtr, tpl.cDetStd
+                    );
+                    if (sc105 >= 0.22) {
+                        extCoarse.push({ tpl, coarseZNCC: sc105, bestCX: wasm.getOutCX(), bestCY: wasm.getOutCY(), coarseScale: 1.05 });
+                    }
+                }
+                if (tpl.sw > 215) continue;
+                const xBase = tpl.cPointsXPtr >> 1;
+                const yBase = tpl.cPointsYPtr >> 1;
+                const cnt = tpl.cCount;
+                for (const cs of extCoarseScales) {
+                    const cwS = Math.round(tpl.cw * cs);
+                    const chS = Math.round(tpl.ch * cs);
+                    if (cwS > 122 || chS > 96) continue;
+                    for (let p = 0; p < cnt; p++) {
+                        const sx = Math.round(memI16[xBase + p] * cs);
+                        const sy = Math.round(memI16[yBase + p] * cs);
+                        scratchX[p] = sx;
+                        scratchY[p] = sy;
+                        scratchOff[p] = sy * 120 + sx;
+                    }
+                    const expCY = Math.round(156 - chS);
+                    const minCY = Math.max(45, expCY - 36);
+                    const maxCY = Math.min(dH - Math.round(chS * 0.85), expCY + 24);
+                    const baseX = Math.round((dW - cwS) / 2);
+                    const sc = wasm.searchCoarse(
+                        cwS, chS, minCY, maxCY, baseX, cnt,
+                        this.FINE_OFF_PTR, this.FINE_X_PTR, this.FINE_Y_PTR,
+                        tpl.cDetPointsValPtr, tpl.cDetStd
+                    );
+                    if (sc >= 0.22) {
+                        extCoarse.push({ tpl, coarseZNCC: sc, bestCX: wasm.getOutCX(), bestCY: wasm.getOutCY(), coarseScale: cs });
+                    }
+                }
+            }
+            extCoarse.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
+            const topExt = extCoarse.slice(0, 30);
+            for (let i = 0; i < topExt.length; i++) {
+                const item = topExt[i];
+                const tpl = item.tpl;
+                const fine = unpackFine(tpl);
+                if (!fine) continue;
+                const sCount = fine.sCount;
+                scratchVal.set(scratchDetVal.subarray(0, sCount));
+                const fineBaseX = item.bestCX * 2;
+                const fineBaseY = item.bestCY * 2;
+                const fineScales = item.coarseScale <= 1.06
+                    ? [1.03, 1.06]
+                    : (item.coarseScale < 1.15 ? [1.06, 1.08, 1.10] : [1.18, 1.22, 1.25]);
+                let bestFineZNCC = -1, bestFineX = fineBaseX, bestFineY = fineBaseY, bestScale = fineScales[0];
+                for (const s of fineScales) {
+                    const sScore = wasm.searchFineScaleAuto(
+                        tpl.sw, tpl.sh, fineBaseX, fineBaseY, maxBaselineY, s, item.coarseScale, sCount,
+                        this.FINE_X_PTR, this.FINE_Y_PTR, this.SCALED_X_PTR, this.SCALED_Y_PTR,
+                        this.FINE_VAL_PTR, fine.sDetStd
+                    );
+                    if (sScore > bestFineZNCC) {
+                        bestFineZNCC = sScore; bestFineX = wasm.getOutCX(); bestFineY = wasm.getOutCY(); bestScale = s;
+                    }
+                }
+                if (bestFineZNCC > 0.20) {
+                    recordCandidate(tpl, bestFineX, bestFineY, bestScale, item.coarseZNCC, sCount);
+                }
+            }
+
+            const rescued = Array.from(bestByDef.values());
+            rescued.sort((a, b) => b.score - a.score);
+            return rescued;
+        }
+
         return fineResults;
     }
 }
