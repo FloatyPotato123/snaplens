@@ -4,8 +4,12 @@
  */
 
 class DeckEncoder {
+    static toShortName(cardDefId) {
+        return cardDefId.replace(/[aeiouy]/g, '') + cardDefId.length.toString(16).toUpperCase();
+    }
+
     /**
-     * Encodes 12 cards into the official Marvel Snap Base64 format
+     * Encodes 12 cards into the official Marvel Snap short Base64 deck code format
      * @param {Array<string>} cardDefIds 
      * @param {string} deckName 
      * @param {Array<object>} cardDatabase 
@@ -18,13 +22,12 @@ class DeckEncoder {
             Cards: cardsArray
         };
 
-        const jsonString = JSON.stringify(jsonObj);
-        
+        const shortPayload = cardDefIds.map(id => this.toShortName(id)).join(',');
         let base64String = "";
         if (typeof btoa === 'function') {
-            base64String = btoa(jsonString);
+            base64String = btoa(shortPayload);
         } else if (typeof Buffer !== 'undefined') {
-            base64String = Buffer.from(jsonString).toString('base64');
+            base64String = Buffer.from(shortPayload, 'utf8').toString('base64');
         }
 
         const dbMap = {};
@@ -62,31 +65,52 @@ class DeckEncoder {
     }
 
     /**
-     * Decodes a Marvel Snap Base64 deck string back into an array of CardDefIds
+     * Decodes a Marvel Snap Base64 deck string (both short comma format and legacy JSON format)
+     * back into an array of CardDefIds.
      * @param {string} deckCode 
+     * @param {Array<object>} cardDatabase
      * @returns {Array<string>}
      */
-    static decode(deckCode) {
+    static decode(deckCode, cardDatabase = []) {
         try {
-            const clean = deckCode.trim().split('\n').filter(l => !l.startsWith('#')).join('').trim();
-            let jsonStr = "";
+            let clean = deckCode.trim().split('\n').filter(l => !l.startsWith('#')).join('').trim();
+            clean = clean.replace(/-/g, '+').replace(/_/g, '/');
+            while (clean.length % 4 !== 0) clean += '=';
+
+            let decoded = "";
             if (typeof atob === 'function') {
-                jsonStr = atob(clean);
+                decoded = atob(clean);
             } else if (typeof Buffer !== 'undefined') {
-                jsonStr = Buffer.from(clean, 'base64').toString('utf8');
+                decoded = Buffer.from(clean, 'base64').toString('utf8');
             }
-            const data = JSON.parse(jsonStr);
-            if (data.Cards && Array.isArray(data.Cards)) {
-                return data.Cards.map(c => c.CardDefId);
+
+            if (decoded.trim().startsWith('{')) {
+                const data = JSON.parse(decoded);
+                if (data.Cards && Array.isArray(data.Cards)) {
+                    return data.Cards.map(c => c.CardDefId || c.cardDefId);
+                }
+                return [];
             }
+
+            // Short format: comma-separated shortNames (e.g. "Qnjt7,MrlnfAvlnF,...")
+            const shortMap = new Map();
+            for (const c of cardDatabase) {
+                if (c && c.cardDefId) {
+                    shortMap.set(this.toShortName(c.cardDefId), c.cardDefId);
+                }
+            }
+            return decoded.split(',').map(tok => {
+                const t = tok.trim();
+                return shortMap.get(t) || t;
+            }).filter(Boolean);
         } catch (e) {
             console.warn('Decode error:', e.message);
         }
         return [];
     }
 
-    static decodeDeck(deckCode) {
-        return this.decode(deckCode);
+    static decodeDeck(deckCode, cardDatabase = []) {
+        return this.decode(deckCode, cardDatabase);
     }
 }
 
