@@ -945,13 +945,11 @@
             const entry = recents.find(r => r.id === id);
             if (!entry) return;
 
-            document.getElementById('deckCodeInput').value = entry.deckCode;
-            document.getElementById('layoutBadge').innerText = entry.layout || 'Loaded';
-            const scanTimeEl = document.getElementById('scanTime');
-            if (scanTimeEl) scanTimeEl.innerText = 'Loaded from history';
+            // Cancel any in-flight scan so it cannot overwrite the loaded deck
+            activeScanToken++;
 
             // Construct hydrated card slots with cached slices
-            const hydratedCards = entry.cards.map((c, i) => {
+            const hydratedCards = (entry.cards || []).map((c, i) => {
                 const dbCard = cardsDbMap.get(c.cardDefId) || cardsDbMap.get((c.cardDefId || '').toLowerCase());
                 return {
                     slotIndex: i,
@@ -962,8 +960,28 @@
                 };
             });
 
+            const cardDefIds = hydratedCards.map(s => s.selectedCard ? s.selectedCard.cardDefId : 'Unknown');
+            const deckCode = entry.deckCode || (typeof DeckEncoder !== 'undefined' ? DeckEncoder.encodeDeck(cardDefIds, 'Scanned Deck') : '');
+
+            const codeInput = document.getElementById('deckCodeInput');
+            codeInput.value = deckCode;
+            codeInput.scrollLeft = codeInput.scrollWidth;
+            codeInput.classList.add('text-emerald-300');
+            setTimeout(() => codeInput.classList.remove('text-emerald-300'), 600);
+
+            document.getElementById('layoutBadge').innerText = entry.layout || 'Loaded';
+            if (entry.deckThumb) {
+                document.getElementById('previewContainer').classList.remove('hidden');
+                document.getElementById('sourcePreview').src = entry.deckThumb;
+            }
+            const scanTimeEl = document.getElementById('scanTime');
+            if (scanTimeEl) {
+                const previewNames = hydratedCards.slice(0, 3).map(s => getCardDisplayName(s.selectedCard)).join(', ');
+                scanTimeEl.innerText = `Loaded (${previewNames}...)`;
+            }
+
             currentScanResult = {
-                deckCode: entry.deckCode,
+                deckCode,
                 layout: entry.layout || 'Unknown',
                 confidence: 1.0,
                 cards: hydratedCards
