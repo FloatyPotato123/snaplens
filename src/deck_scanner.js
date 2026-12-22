@@ -76,15 +76,15 @@ class DeckScanner {
             }
             const isMobile = (typeof navigator !== "undefined") && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
             const concurrency = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 4;
-            // Cap pool at 4 workers (2 on mobile) so tab memory stays low (~150 MB total) while staying fast
-            const numWorkers = isMobile ? 2 : Math.min(4, Math.max(2, concurrency));
+            // Cap pool at 6 workers on desktop (2 rounds for 12 cards, ~190 MB total) and 2 on mobile
+            const numWorkers = isMobile ? 2 : Math.min(6, Math.max(2, concurrency));
 
             let wasmBinary = this.wasmBinary;
             if (!wasmBinary) {
                 try {
                     const wasmUrl = (typeof window !== "undefined" && window.location)
-                        ? new URL('src/wasm/matcher.wasm?v=82', window.location.href).href
-                        : 'src/wasm/matcher.wasm?v=82';
+                        ? new URL('src/wasm/matcher.wasm?v=86', window.location.href).href
+                        : 'src/wasm/matcher.wasm?v=86';
                     const wasmRes = await fetch(wasmUrl);
                     if (wasmRes.ok) {
                         wasmBinary = await wasmRes.arrayBuffer();
@@ -98,8 +98,8 @@ class DeckScanner {
             this.workers = [];
             this.workerInitPromises = [];
             const workerUrl = (typeof window !== "undefined" && window.location)
-                ? new URL('src/scanner_worker.js?v=84', window.location.href).href
-                : `src/scanner_worker.js?v=84`;
+                ? new URL('src/scanner_worker.js?v=86', window.location.href).href
+                : `src/scanner_worker.js?v=86`;
             const excludeTokens = Array.from(NON_COLLECTIBLE_TOKENS);
 
             // Launch all workers in parallel using zero-copy transferable ArrayBuffers (instant startup, low RAM)

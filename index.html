@@ -319,8 +319,8 @@
     <!-- Scripts with Relative Paths for GitHub Pages -->
     <script src="./src/deck_encoder.js?v=84"></script>
     <script src="./src/layout_detector.js?v=84"></script>
-    <script src="./src/logo_matcher.js?v=84"></script>
-    <script src="./src/deck_scanner.js?v=84"></script>
+    <script src="./src/logo_matcher.js?v=86"></script>
+    <script src="./src/deck_scanner.js?v=86"></script>
 
     <script>
         let scanner = null;
@@ -340,7 +340,7 @@
                 const [dbRes, templatesRes, wasmRes] = await Promise.all([
                     fetch('./data/cards_database.json?v=85'),
                     fetch('./data/cards_templates.json?v=85'),
-                    fetch('./src/wasm/matcher.wasm?v=82')
+                    fetch('./src/wasm/matcher.wasm?v=86')
                 ]);
 
                 if (!dbRes.ok) throw new Error(`Failed to fetch cards_database.json (HTTP ${dbRes.status})`);
