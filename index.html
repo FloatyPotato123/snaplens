@@ -618,11 +618,11 @@
 
                 if (slot.cardCanvas) {
                     const previewCanvas = document.createElement('canvas');
-                    previewCanvas.width = 100;
-                    previewCanvas.height = 140;
+                    previewCanvas.width = 240;
+                    previewCanvas.height = 336;
                     previewCanvas.className = 'w-full h-full object-contain';
                     const pCtx = previewCanvas.getContext('2d');
-                    pCtx.drawImage(slot.cardCanvas, 0, 0, 100, 140);
+                    pCtx.drawImage(slot.cardCanvas, 0, 0, 240, 336);
                     imgContainer.appendChild(previewCanvas);
                 } else if (slot.thumbnailDataUrl) {
                     const img = document.createElement('img');
@@ -824,11 +824,11 @@
                     if (!thumb && s.cardCanvas && s.cardCanvas.toDataURL) {
                         try {
                             const c = document.createElement('canvas');
-                            c.width = 100;
-                            c.height = 140;
+                            c.width = 160;
+                            c.height = 224;
                             const ctx = c.getContext('2d');
-                            ctx.drawImage(s.cardCanvas, 0, 0, 100, 140);
-                            thumb = c.toDataURL('image/jpeg', 0.5);
+                            ctx.drawImage(s.cardCanvas, 0, 0, 160, 224);
+                            thumb = c.toDataURL('image/jpeg', 0.7);
                             s.thumbnailDataUrl = thumb;
                         } catch (_) { }
                     }
