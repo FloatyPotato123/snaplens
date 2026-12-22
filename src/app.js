@@ -31,6 +31,9 @@ async function init() {
             }
         }
 
+        // Render shared ?deck= URL immediately (no need to wait for WebGPU/WASM init)
+        loadDeckFromUrl();
+
         // Keep templates as raw ArrayBuffer on main thread (no main-thread JSON.parse or structured-clone stall)
         const templatesBuffer = await templatesRes.arrayBuffer();
         const wasmBinary = wasmRes.ok ? await wasmRes.arrayBuffer() : null;
@@ -305,12 +308,18 @@ function renderCardsGrid(cards) {
             img.alt = displayName;
             imgContainer.appendChild(img);
         } else {
-            // Fallback to official card art if slice missing
+            // Official card art (used for ?deck= shared links or when slice is absent)
             const defId = card ? card.cardDefId : null;
             if (defId) {
                 const img = document.createElement('img');
-                img.src = `https://static.marvelsnap.pro/cards/${defId}.webp`;
-                img.className = 'w-full h-full object-contain';
+                img.src = `https://snapjson.untapped.gg/art/render/framebreak/common/512/${defId}.webp`;
+                img.onerror = () => {
+                    if (!img.dataset.fallback) {
+                        img.dataset.fallback = '1';
+                        img.src = `https://static.marvelsnap.pro/cards/${defId}.webp`;
+                    }
+                };
+                img.className = 'w-full h-full object-contain scale-[1.32]';
                 img.alt = displayName;
                 imgContainer.appendChild(img);
             }
@@ -692,17 +701,25 @@ function formatTimeAgo(ts) {
 }
 
 // 7. Copy Actions
+const CHECK_ICON_SVG = '<polyline points="20 6 9 17 4 12"></polyline>';
+
+function flashIconCheck(iconEl, duration = 1500) {
+    if (!iconEl) return;
+    if (!iconEl.dataset.origHtml) iconEl.dataset.origHtml = iconEl.innerHTML;
+    iconEl.innerHTML = CHECK_ICON_SVG;
+    clearTimeout(iconEl._resetTimer);
+    iconEl._resetTimer = setTimeout(() => {
+        iconEl.innerHTML = iconEl.dataset.origHtml;
+    }, duration);
+}
+
 function copyDeckCode() {
     const codeInput = document.getElementById('deckCodeInput');
     if (!codeInput.value || codeInput.value.includes('Scanning')) return;
 
     codeInput.select();
     navigator.clipboard.writeText(codeInput.value).then(() => {
-        const btnText = document.getElementById('copyText');
-        btnText.innerText = 'Copied!';
-        setTimeout(() => {
-            btnText.innerText = 'Copy Code';
-        }, 2000);
+        flashIconCheck(document.getElementById('copyIcon'), 1800);
     });
 }
 
@@ -713,6 +730,62 @@ function copySpecificDeckCode(code, btn) {
         btn.innerHTML = `<span class="text-emerald-400 font-bold">✓ Copied</span>`;
         setTimeout(() => { btn.innerHTML = origHtml; }, 1500);
     });
+}
+
+function copyShareUrl() {
+    const codeInput = document.getElementById('deckCodeInput');
+    const code = codeInput ? codeInput.value.trim() : '';
+    if (!code || code.includes('Scanning')) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('deck', code);
+    const shareUrl = url.toString();
+    try { history.replaceState(null, '', shareUrl); } catch (_) {}
+
+    navigator.clipboard.writeText(shareUrl).then(() => {
+        flashIconCheck(document.getElementById('shareIcon'), 1800);
+    });
+}
+
+function loadDeckFromUrl() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const rawCode = params.get('deck');
+        if (!rawCode) return false;
+
+        const cardDefIds = DeckEncoder.decode(rawCode, cardsDb);
+        if (!cardDefIds || cardDefIds.length === 0) return false;
+
+        const hydratedCards = cardDefIds.slice(0, 12).map((defId, i) => {
+            const dbCard = cardsDbMap.get(defId) || cardsDbMap.get((defId || '').toLowerCase());
+            return {
+                slotIndex: i,
+                selectedCard: dbCard || { cardDefId: defId, name: defId },
+                matchConfidence: 1.0,
+                candidateMatches: []
+            };
+        });
+
+        const shortCode = DeckEncoder.encodeDeck(hydratedCards.map(s => s.selectedCard.cardDefId), 'Shared Deck', cardsDb);
+        const codeInput = document.getElementById('deckCodeInput');
+        if (codeInput) codeInput.value = shortCode;
+        const previewContainer = document.getElementById('previewContainer');
+        if (previewContainer) previewContainer.classList.add('hidden');
+        const scanTimeEl = document.getElementById('scanTime');
+        if (scanTimeEl) scanTimeEl.innerText = 'Shared Deck';
+
+        currentScanResult = {
+            deckCode: shortCode,
+            layout: 'Shared',
+            confidence: 1.0,
+            cards: hydratedCards
+        };
+        renderCardsGrid(hydratedCards);
+        return true;
+    } catch (err) {
+        console.warn('[SnapLens] Invalid ?deck= URL parameter:', err);
+        return false;
+    }
 }
 
 initPromise = init();

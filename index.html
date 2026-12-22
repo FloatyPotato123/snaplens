@@ -191,7 +191,18 @@
                     <h2 class="text-base font-bold text-white flex items-center">
                         <span>Detected Deck</span>
                     </h2>
-                    <span id="scanTime" class="text-xs text-nexus-muted"></span>
+                    <div class="flex items-center space-x-3">
+                        <span id="scanTime" class="text-xs text-nexus-muted"></span>
+                        <button id="shareBtn" onclick="copyShareUrl()" title="Copy shareable link" aria-label="Copy shareable link"
+                            class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-nexus-border text-slate-300 hover:text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors active:scale-95">
+                            <svg id="shareIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                            </svg>
+                            <span>Share</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Unified Sleek Deck Code Box with Integrated Button -->
@@ -200,14 +211,14 @@
                     <input type="text" id="deckCodeInput" readonly
                         class="flex-1 bg-transparent px-3.5 py-2.5 text-xs font-mono text-nexus-gold placeholder-nexus-muted select-all focus:outline-none"
                         placeholder="Upload or paste an image to generate deck code..." />
-                    <button id="copyBtn" onclick="copyDeckCode()"
+                    <button id="copyBtn" onclick="copyDeckCode()" title="Copy deck code" aria-label="Copy deck code"
                         class="mr-1.5 px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all shrink-0 active:scale-95">
-                        <svg class="w-3.5 h-3.5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <svg id="copyIcon" class="w-3.5 h-3.5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                         </svg>
-                        <span id="copyText">Copy Code</span>
+                        <span>Copy Code</span>
                     </button>
                 </div>
             </div>
@@ -318,12 +329,12 @@
 
     <!-- Scripts with Relative Paths for GitHub Pages -->
     <script src="./src/template_utils.js?v=92"></script>
-    <script src="./src/deck_encoder.js?v=92"></script>
+    <script src="./src/deck_encoder.js?v=94"></script>
     <script src="./src/layout_detector.js?v=92"></script>
     <script src="./src/logo_matcher.js?v=92"></script>
     <script src="./src/webgpu_matcher.js?v=92"></script>
     <script src="./src/deck_scanner.js?v=92"></script>
-    <script src="./src/app.js?v=92"></script>
+    <script src="./src/app.js?v=94"></script>
 </body>
 
 </html>
