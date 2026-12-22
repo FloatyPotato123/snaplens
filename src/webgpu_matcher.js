@@ -10,7 +10,7 @@
  * Browsers without WebGPU fall back cleanly to the existing WASM SIMD workers.
  */
 
-class WebGPUCoarseMatcher {
+class WebGPUMatcher {
     constructor() {
         this.device = null;
         this.coarsePipeline = null;
@@ -58,7 +58,7 @@ class WebGPUCoarseMatcher {
     }
 
     async init(templatesData) {
-        if (!WebGPUCoarseMatcher.isSupported() || !templatesData) return false;
+        if (!WebGPUMatcher.isSupported() || !templatesData) return false;
         const t0 = performance.now();
 
         try {
@@ -90,12 +90,15 @@ class WebGPUCoarseMatcher {
             let totalFinePts = 0;
 
             const MAX_FINE = 32768;
-            const tmpX = new Int16Array(MAX_FINE);
-            const tmpY = new Int16Array(MAX_FINE);
-            const tmpRaw = new Float32Array(MAX_FINE);
-            const tmpDet = new Float32Array(MAX_FINE);
-            const rowSum = new Float32Array(512);
-            const rowCnt = new Int32Array(512);
+            const scratch = {
+                scratchX: new Int16Array(MAX_FINE),
+                scratchY: new Int16Array(MAX_FINE),
+                scratchOff: null,
+                scratchRawVal: new Float32Array(MAX_FINE),
+                scratchDetVal: new Float32Array(MAX_FINE),
+                scratchRowSum: new Float32Array(512),
+                scratchRowCnt: new Int32Array(512)
+            };
 
             this.templates = [];
 
@@ -105,116 +108,13 @@ class WebGPUCoarseMatcher {
                 const sh = entry.sh;
                 if (!sw || !sh || !entry.mask || !entry.gray) continue;
 
-                const binMask = atob(entry.mask);
-                const maskBuf = new Uint8Array(binMask.length);
-                for (let i = 0; i < binMask.length; i++) maskBuf[i] = binMask.charCodeAt(i);
-
-                const binGray = atob(entry.gray);
-                const grayBuf = new Uint8Array(binGray.length);
-                for (let i = 0; i < binGray.length; i++) grayBuf[i] = binGray.charCodeAt(i);
+                const maskBuf = TemplateUtils.decodeBase64Bytes(entry.mask);
+                const grayBuf = TemplateUtils.decodeBase64Bytes(entry.gray);
                 const sGray = new Int8Array(grayBuf.buffer, grayBuf.byteOffset, grayBuf.length);
 
-                // --- Coarse 2x2 box downsample ---
-                const cw = Math.round(sw / 2);
-                const ch = Math.round(sh / 2);
-                const cMask = new Uint8Array(cw * ch);
-                const cGray = new Float32Array(cw * ch);
-                let cCount = 0;
-                let cSum = 0;
-
-                for (let cy = 0; cy < ch; cy++) {
-                    const sy0 = cy * 2;
-                    const sy1 = Math.min(sh - 1, sy0 + 1);
-                    const cRow = cy * cw;
-                    for (let cx = 0; cx < cw; cx++) {
-                        const sx0 = cx * 2;
-                        const sx1 = Math.min(sw - 1, sx0 + 1);
-                        let boxSum = 0, boxCount = 0;
-                        for (let sy = sy0; sy <= sy1; sy++) {
-                            const sRow = sy * sw;
-                            for (let sx = sx0; sx <= sx1; sx++) {
-                                const pIdx = sRow + sx;
-                                if ((maskBuf[pIdx >> 3] >> (pIdx & 7)) & 1) {
-                                    if (sy >= sh - 8 && sGray[pIdx] <= -115) continue;
-                                    boxSum += sGray[pIdx];
-                                    boxCount++;
-                                }
-                            }
-                        }
-                        if (boxCount > 0) {
-                            const val = boxSum / boxCount;
-                            cGray[cRow + cx] = val;
-                            cMask[cRow + cx] = 1;
-                            cSum += val;
-                            cCount++;
-                        }
-                    }
-                }
-                if (cCount < 10) continue;
-
-                const cMean = cSum / cCount;
-                const cPointsX = new Int16Array(cCount);
-                const cPointsY = new Int16Array(cCount);
-                const cPointsVal = new Float32Array(cCount);
-                let ptIdx = 0;
-                for (let cy = 0; cy < ch; cy++) {
-                    const cRow = cy * cw;
-                    for (let cx = 0; cx < cw; cx++) {
-                        const idx = cRow + cx;
-                        if (cMask[idx]) {
-                            cPointsX[ptIdx] = cx;
-                            cPointsY[ptIdx] = cy;
-                            cPointsVal[ptIdx] = cGray[idx] - cMean;
-                            ptIdx++;
-                        }
-                    }
-                }
-
-                const stride = 5;
-                const subCount = Math.floor(ptIdx / stride);
-                if (subCount < 10) continue;
-
-                const subPointsX = new Int16Array(subCount);
-                const subPointsY = new Int16Array(subCount);
-                const subPointsVal = new Float32Array(subCount);
-                let subSum = 0;
-                for (let i = 0; i < subCount; i++) {
-                    const src = i * stride;
-                    subPointsX[i] = cPointsX[src];
-                    subPointsY[i] = cPointsY[src];
-                    subPointsVal[i] = cPointsVal[src];
-                    subSum += subPointsVal[i];
-                }
-                const subMean = subSum / subCount;
-                let subStdSq = 0;
-                for (let i = 0; i < subCount; i++) {
-                    subPointsVal[i] -= subMean;
-                    subStdSq += subPointsVal[i] * subPointsVal[i];
-                }
-                const cStd = Math.sqrt(subStdSq);
-
-                const cRowSum = new Float32Array(ch);
-                const cRowCnt = new Int32Array(ch);
-                for (let i = 0; i < subCount; i++) {
-                    const y = subPointsY[i];
-                    cRowSum[y] += subPointsVal[i];
-                    cRowCnt[y]++;
-                }
-                const cDetPointsVal = new Float32Array(subCount);
-                let cDetSum = 0;
-                for (let i = 0; i < subCount; i++) {
-                    const y = subPointsY[i];
-                    const rm = cRowCnt[y] > 2 ? (cRowSum[y] / cRowCnt[y]) : 0;
-                    cDetPointsVal[i] = subPointsVal[i] - rm;
-                    cDetSum += cDetPointsVal[i];
-                }
-                const cDetMean = cDetSum / subCount;
-                let cDetStdSq = 0;
-                for (let i = 0; i < subCount; i++) {
-                    cDetPointsVal[i] -= cDetMean;
-                    cDetStdSq += cDetPointsVal[i] * cDetPointsVal[i];
-                }
-                const cDetStd = Math.sqrt(cDetStdSq);
+                const coarse = TemplateUtils.buildCoarseTemplate(sw, sh, maskBuf, sGray);
+                if (!coarse) continue;
+                const { cw, ch, cCount: subCount, cStd, cPointsX: subPointsX, cPointsY: subPointsY, cPointsVal: subPointsVal, cDetPointsVal, cDetStd } = coarse;
                 const hasDet = cDetStd >= 10.0;
 
                 const valOffset = totalVals;
@@ -269,68 +169,19 @@ class WebGPUCoarseMatcher {
                     task105 = pushScaleTask(1.05, false);
                 }
 
-                // --- Full-resolution Fine point cloud ---
-                let sIdx = 0;
-                let sRawSum = 0;
-                for (let y = 0; y < sh; y++) {
-                    const rowOff = y * sw;
-                    for (let x = 0; x < sw; x++) {
-                        const idx = rowOff + x;
-                        if ((maskBuf[idx >> 3] >> (idx & 7)) & 1) {
-                            const val = sGray[idx];
-                            if (y >= sh - 8 && val <= -115) continue;
-                            tmpX[sIdx] = x;
-                            tmpY[sIdx] = y;
-                            tmpRaw[sIdx] = val;
-                            sRawSum += val;
-                            sIdx++;
-                        }
-                    }
-                }
-
+                const fine = TemplateUtils.unpackFineTemplate(sw, sh, maskBuf, sGray, scratch);
                 let finePtOffset = totalFinePts;
                 let finePtCount = 0;
                 let sStd = 0, sInvStd = 0, sSumTpl = 0, sDetStd = 0, sDetInvStd = 0;
-                if (sIdx >= 10) {
-                    const finalMean = sRawSum / sIdx;
-                    let finalStdSq = 0;
-                    for (let y = 0; y < sh; y++) { rowSum[y] = 0; rowCnt[y] = 0; }
-                    for (let i = 0; i < sIdx; i++) {
-                        const v = tmpRaw[i] - finalMean;
-                        tmpRaw[i] = v;
-                        finalStdSq += v * v;
-                        sSumTpl += v;
-                        const y = tmpY[i];
-                        rowSum[y] += v;
-                        rowCnt[y]++;
-                    }
-                    sStd = Math.sqrt(finalStdSq);
-                    sInvStd = sStd > 1e-3 ? (1.0 / sStd) : 0;
-
-                    let sDetSum = 0;
-                    for (let i = 0; i < sIdx; i++) {
-                        const y = tmpY[i];
-                        const rm = rowCnt[y] > 2 ? (rowSum[y] / rowCnt[y]) : 0;
-                        const dv = tmpRaw[i] - rm;
-                        tmpDet[i] = dv;
-                        sDetSum += dv;
-                    }
-                    const sDetMean = sDetSum / sIdx;
-                    let sDetStdSq = 0;
-                    for (let i = 0; i < sIdx; i++) {
-                        const dv = tmpDet[i] - sDetMean;
-                        tmpDet[i] = dv;
-                        sDetStdSq += dv * dv;
-                    }
-                    sDetStd = Math.sqrt(sDetStdSq);
-                    sDetInvStd = sDetStd > 1e-3 ? (1.0 / sDetStd) : 0;
-
+                if (fine) {
+                    const sIdx = fine.sCount;
+                    ({ sStd, sInvStd, sSumTpl, sDetStd, sDetInvStd } = fine);
                     const fCoords = new Uint32Array(sIdx);
                     const fVals = new Float32Array(sIdx * 2);
                     for (let i = 0; i < sIdx; i++) {
-                        fCoords[i] = (tmpX[i] & 0xFFFF) | ((tmpY[i] & 0xFFFF) << 16);
-                        fVals[i << 1] = tmpRaw[i];
-                        fVals[(i << 1) + 1] = tmpDet[i];
+                        fCoords[i] = (scratch.scratchX[i] & 0xFFFF) | ((scratch.scratchY[i] & 0xFFFF) << 16);
+                        fVals[i << 1] = scratch.scratchRawVal[i];
+                        fVals[(i << 1) + 1] = scratch.scratchDetVal[i];
                     }
                     fineCoordChunks.push(fCoords);
                     fineValChunks.push(fVals);
@@ -421,8 +272,8 @@ class WebGPUCoarseMatcher {
             this.fineImgsBuf = device.createBuffer({ size: this.maxCards * 240 * 336 * 2 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
 
             // Compile shaders
-            const coarseMod = device.createShaderModule({ code: WebGPUCoarseMatcher.WGSL_COARSE });
-            const fineMod = device.createShaderModule({ code: WebGPUCoarseMatcher.WGSL_FINE });
+            const coarseMod = device.createShaderModule({ code: WebGPUMatcher.WGSL_COARSE });
+            const fineMod = device.createShaderModule({ code: WebGPUMatcher.WGSL_FINE });
             const [cInfo, fInfo] = await Promise.all([coarseMod.getCompilationInfo(), fineMod.getCompilationInfo()]);
             const cErrs = cInfo.messages.filter(m => m.type === 'error');
             const fErrs = fInfo.messages.filter(m => m.type === 'error');
@@ -809,7 +660,7 @@ class WebGPUCoarseMatcher {
     }
 }
 
-WebGPUCoarseMatcher.WGSL_COARSE = /* wgsl */`
+WebGPUMatcher.WGSL_COARSE = /* wgsl */`
 struct Task {
     cw: i32, ch: i32, minCY: i32, maxCY: i32, baseX1: i32,
     cCount: u32, coordOffset: u32, valOffset: u32,
@@ -964,7 +815,7 @@ fn main(@builtin(workgroup_id) wgId: vec3<u32>, @builtin(local_invocation_id) lo
 }
 `;
 
-WebGPUCoarseMatcher.WGSL_FINE = /* wgsl */`
+WebGPUMatcher.WGSL_FINE = /* wgsl */`
 struct FineTplMeta {
     sw: i32, sh: i32, ptOffset: u32, ptCount: u32,
     sInvStd: f32, sSumTpl: f32, sDetInvStd: f32, sStd: f32, sDetStd: f32,
@@ -1354,8 +1205,8 @@ fn fineEvalDualMain(@builtin(workgroup_id) wgId: vec3<u32>, @builtin(local_invoc
 `;
 
 if (typeof window !== 'undefined') {
-    window.WebGPUCoarseMatcher = WebGPUCoarseMatcher;
+    window.WebGPUMatcher = WebGPUMatcher;
 }
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { WebGPUCoarseMatcher };
+    module.exports = { WebGPUMatcher };
 }

@@ -1,24 +1,23 @@
 /**
  * Marvel Snap Production Deck Scanner
- * 
+ *
  * Pipeline:
- * 1. Mathematical Layout Slicer (dynamic gradient energy & lattice geometry)
- * 2. Stat Feature Extraction (Cost & Power badges)
- * 3. Fast Native Logo Point Cloud Matcher (direct Euclidean color distance)
- * 4. Global 1-to-1 Uniqueness Assignment (Maximum Weight Bipartite Matching)
- * 5. Official Base64 Marvel Snap Deck Code Generation
+ * 1. LayoutDetector: badge-span lattice geometry slicing (6x2, 4x3, 3x4)
+ * 2. WebGPUMatcher (Stage 1+2 on GPU) with WASM SIMD Web Worker fallback + Stage 3 Rescue
+ * 3. Global 1-to-1 Uniqueness Assignment with monotonic Cost anchors (LNDS)
+ * 4. Official Base64 Marvel Snap Deck Code Generation
  */
 
-const NON_COLLECTIBLE_TOKENS = new Set([
-  'vibranium', 'Vibranium', 'Rock', 'Ninja', 'Demon', 'DoomBot', 'DoomBot2099', 'Drone',
-  'EbonyBlade', 'AcidArrow', 'BasicArrow', 'GrappleArrow', 'PymParticleArrow',
-  'Mjolnir', 'Stormbreaker', 'MuramasaShard', 'SinisterClone', 'TheVoid',
-  'TigerSpirit', 'WidowsBite', 'WidowsKiss', 'WinterSoldier', 'Pig', 'Ice', 'IceCube',
-  'MindStone', 'PowerStone', 'RealityStone', 'SoulStone', 'SpaceStone', 'TimeStone',
-  'Raptor', 'Monster', 'Chimichanga', 'CapsShield', 'Spell01Agamotto', 'Spell02Agamotto',
-  'Spell03Agamotto', 'Spell04Agamotto', 'Spell05Agamotto', 'TenRings', 'TheTenRings',
-  'ZombieHorde'
-]);
+const _getScannerTemplateUtils = () => {
+    if (typeof TemplateUtils !== 'undefined') return TemplateUtils;
+    if (typeof window !== 'undefined' && window.TemplateUtils) return window.TemplateUtils;
+    if (typeof require !== 'undefined') {
+        try { return require('./template_utils.js'); } catch (_) {}
+    }
+    return null;
+};
+
+const _SCANNER_EXCLUDE_TOKENS = (_getScannerTemplateUtils() && _getScannerTemplateUtils().NON_COLLECTIBLE_TOKENS) || new Set();
 
 const getDeckEncoder = () => {
     if (typeof DeckEncoder !== 'undefined') return DeckEncoder;
@@ -54,7 +53,7 @@ class DeckScanner {
         this.workers = [];
         this.workerReady = false;
         this.workersReadyPromise = null;
-        this.webgpuCoarse = null;
+        this.webgpuMatcher = null;
         this.currentScanId = 0;
         this.isScanning = false;
 
@@ -70,92 +69,33 @@ class DeckScanner {
             if (!isBuffer) {
                 filteredTemplates = {};
                 for (const [id, tpl] of Object.entries(templatesData)) {
-                    if (!NON_COLLECTIBLE_TOKENS.has(id)) {
-                        filteredTemplates[id] = tpl;
-                    }
-                }
-            }
-            const isMobile = (typeof navigator !== "undefined") && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-            const concurrency = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 4;
-            // Cap pool at 6 workers on desktop (2 rounds for 12 cards) and 4 on mobile (3 rounds, ~125 MB total)
-            const numWorkers = isMobile ? Math.min(4, Math.max(2, concurrency)) : Math.min(6, Math.max(2, concurrency));
-
-            let wasmBinary = this.wasmBinary;
-            if (!wasmBinary) {
-                try {
-                    const wasmUrl = (typeof window !== "undefined" && window.location)
-                        ? new URL('src/wasm/matcher.wasm?v=86', window.location.href).href
-                        : 'src/wasm/matcher.wasm?v=86';
-                    const wasmRes = await fetch(wasmUrl);
-                    if (wasmRes.ok) {
-                        wasmBinary = await wasmRes.arrayBuffer();
-                        this.wasmBinary = wasmBinary;
-                    }
-                } catch (err) {
-                    console.warn("[DeckScanner] Could not pre-fetch matcher.wasm:", err);
+                    if (!_SCANNER_EXCLUDE_TOKENS.has(id)) filteredTemplates[id] = tpl;
                 }
             }
 
-            this.workers = [];
-            this.workerInitPromises = [];
-            const workerUrl = (typeof window !== "undefined" && window.location)
-                ? new URL('src/scanner_worker.js?v=88', window.location.href).href
-                : `src/scanner_worker.js?v=88`;
-            const excludeTokens = Array.from(NON_COLLECTIBLE_TOKENS);
-
-            // Launch all workers in parallel using zero-copy transferable ArrayBuffers (instant startup, low RAM)
-            for (let i = 0; i < numWorkers; i++) {
-                const w = new Worker(workerUrl);
-                const p = new Promise((resolve, reject) => {
-                    const initHandler = (e) => {
-                        if (e.data && e.data.type === 'INIT_DONE') {
-                            w.removeEventListener('message', initHandler);
-                            w.removeEventListener('error', errHandler);
-                            resolve();
-                        }
-                    };
-                    const errHandler = (err) => {
-                        w.removeEventListener('message', initHandler);
-                        w.removeEventListener('error', errHandler);
-                        reject(err);
-                    };
-                    w.addEventListener('message', initHandler);
-                    w.addEventListener('error', errHandler);
-                });
-                this.workerInitPromises.push(p);
-                if (isBuffer) {
-                    const tplCopy = templatesData.slice(0);
-                    const wasmCopy = wasmBinary ? wasmBinary.slice(0) : null;
-                    const transfers = wasmCopy ? [tplCopy, wasmCopy] : [tplCopy];
-                    w.postMessage({ type: "INIT", templatesBuffer: tplCopy, wasmBinary: wasmCopy, excludeTokens }, transfers);
-                } else {
-                    w.postMessage({ type: "INIT", templates: filteredTemplates, wasmBinary });
-                }
-                this.workers.push(w);
-            }
-            // Optional WebGPU Stage 1 accelerator (initializes in parallel with workers; falls back to WASM if unsupported)
-            let webgpuPromise = Promise.resolve(false);
-            if (typeof WebGPUCoarseMatcher !== 'undefined' && WebGPUCoarseMatcher.isSupported()) {
-                const gpuMatcher = new WebGPUCoarseMatcher();
-                this.webgpuCoarse = gpuMatcher;
-                webgpuPromise = (async () => {
-                    let gpuTemplates = filteredTemplates;
-                    if (!gpuTemplates && isBuffer) {
-                        const raw = JSON.parse(new TextDecoder().decode(templatesData));
-                        gpuTemplates = {};
-                        for (const [id, tpl] of Object.entries(raw)) {
-                            if (!NON_COLLECTIBLE_TOKENS.has(id)) gpuTemplates[id] = tpl;
-                        }
+            // Try WebGPU Stage 1+2 first: when available, skip eager WASM worker pool (~125-185 MB saved on startup)
+            if (typeof WebGPUMatcher !== 'undefined' && WebGPUMatcher.isSupported()) {
+                const gpuMatcher = new WebGPUMatcher();
+                let gpuTemplates = filteredTemplates;
+                if (!gpuTemplates && isBuffer) {
+                    const raw = JSON.parse(new TextDecoder().decode(templatesData));
+                    gpuTemplates = {};
+                    for (const [id, tpl] of Object.entries(raw)) {
+                        if (!_SCANNER_EXCLUDE_TOKENS.has(id)) gpuTemplates[id] = tpl;
                     }
-                    return gpuMatcher.init(gpuTemplates);
-                })();
+                }
+                const ok = await gpuMatcher.init(gpuTemplates);
+                if (ok) {
+                    this.webgpuMatcher = gpuMatcher;
+                    console.log('[DeckScanner] WebGPU Stage 1+2 active (WASM worker deferred until needed for Stage 3 Rescue)');
+                    return;
+                }
             }
 
-            await Promise.all([...this.workerInitPromises, webgpuPromise]);
-            this.workerReady = true;
-            console.log(`🚀 [DeckScanner] Initialized and verified ${numWorkers} parallel Web Workers (concurrency: ${concurrency}, WebGPU Stage 1: ${this.webgpuCoarse?.isReady ? 'ON' : 'OFF/WASM'})`);
+            // WebGPU unavailable — initialize full WASM SIMD worker pool
+            await this._spawnWasmWorkers(templatesData, filteredTemplates);
         } catch (err) {
-            console.warn("[DeckScanner] Could not initialize Web Workers, falling back to main thread:", err);
+            console.warn("[DeckScanner] Engine init failed, falling back to main thread:", err);
             this.workers = [];
             this.workerReady = false;
             if (!this.logoMatcher && this.templatesData && typeof LogoMatcher !== "undefined") {
@@ -165,6 +105,72 @@ class DeckScanner {
                 this.logoMatcher = new LogoMatcher(parsed, this.wasmBinary);
             }
         }
+    }
+
+    async _spawnWasmWorkers(templatesData, filteredTemplates = null, forcedCount = null) {
+        if (this.workerReady && this.workers.length > 0) return;
+        const isBuffer = (templatesData instanceof ArrayBuffer);
+        const isMobile = (typeof navigator !== "undefined") && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const concurrency = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 4;
+        const numWorkers = forcedCount || (isMobile ? Math.min(4, Math.max(2, concurrency)) : Math.min(6, Math.max(2, concurrency)));
+        const ver = (_getScannerTemplateUtils() && _getScannerTemplateUtils().ASSET_VERSION) || '92';
+
+        let wasmBinary = this.wasmBinary;
+        if (!wasmBinary) {
+            try {
+                const wasmUrl = (typeof window !== "undefined" && window.location)
+                    ? new URL(`src/wasm/matcher.wasm?v=${ver}`, window.location.href).href
+                    : `src/wasm/matcher.wasm?v=${ver}`;
+                const wasmRes = await fetch(wasmUrl);
+                if (wasmRes.ok) {
+                    wasmBinary = await wasmRes.arrayBuffer();
+                    this.wasmBinary = wasmBinary;
+                }
+            } catch (err) {
+                console.warn("[DeckScanner] Could not pre-fetch matcher.wasm:", err);
+            }
+        }
+
+        this.workers = [];
+        this.workerInitPromises = [];
+        const workerUrl = (typeof window !== "undefined" && window.location)
+            ? new URL(`src/scanner_worker.js?v=${ver}`, window.location.href).href
+            : `src/scanner_worker.js?v=${ver}`;
+        const excludeTokens = Array.from(_SCANNER_EXCLUDE_TOKENS);
+
+        for (let i = 0; i < numWorkers; i++) {
+            const w = new Worker(workerUrl);
+            const p = new Promise((resolve, reject) => {
+                const initHandler = (e) => {
+                    if (e.data && e.data.type === 'INIT_DONE') {
+                        w.removeEventListener('message', initHandler);
+                        w.removeEventListener('error', errHandler);
+                        resolve();
+                    }
+                };
+                const errHandler = (err) => {
+                    w.removeEventListener('message', initHandler);
+                    w.removeEventListener('error', errHandler);
+                    reject(err);
+                };
+                w.addEventListener('message', initHandler);
+                w.addEventListener('error', errHandler);
+            });
+            this.workerInitPromises.push(p);
+            if (isBuffer) {
+                const tplCopy = templatesData.slice(0);
+                const wasmCopy = wasmBinary ? wasmBinary.slice(0) : null;
+                const transfers = wasmCopy ? [tplCopy, wasmCopy] : [tplCopy];
+                w.postMessage({ type: "INIT", templatesBuffer: tplCopy, wasmBinary: wasmCopy, excludeTokens }, transfers);
+            } else {
+                const filtered = filteredTemplates || templatesData;
+                w.postMessage({ type: "INIT", templates: filtered, wasmBinary });
+            }
+            this.workers.push(w);
+        }
+        await Promise.all(this.workerInitPromises);
+        this.workerReady = true;
+        console.log(`[DeckScanner] Initialized ${numWorkers} WASM Web Worker(s) (concurrency: ${concurrency})`);
     }
 
     resetWorkers() {
@@ -264,7 +270,8 @@ class DeckScanner {
             return candCard;
         };
 
-        if (this.workerReady && this.workers.length > 0) {
+        const hasGpu = !!(this.webgpuMatcher && this.webgpuMatcher.isReady);
+        if (hasGpu || (this.workerReady && this.workers.length > 0)) {
             slotCandidatePools = new Array(slotResults.length);
             let completedCount = 0;
             const tStage3 = (typeof performance !== 'undefined') ? performance.now() : Date.now();
@@ -276,8 +283,8 @@ class DeckScanner {
 
             // Fast path: run full Stage 1 + Stage 2 on GPU for all 12 cards; only rare <40% slots run WASM Stage 3 Rescue
             let gpuFullResults = null;
-            if (this.webgpuCoarse && this.webgpuCoarse.isReady) {
-                gpuFullResults = await this.webgpuCoarse.matchDeckFull(slotImageDatas);
+            if (hasGpu) {
+                gpuFullResults = await this.webgpuMatcher.matchDeckFull(slotImageDatas);
             }
 
             const workerQueue = [];
@@ -304,8 +311,12 @@ class DeckScanner {
             }
 
             if (workerQueue.length > 0) {
+                // Lazily spawn 1 worker for rare Stage 3 Rescue (or full pool if GPU dispatch failed)
+                if (!this.workerReady || this.workers.length === 0) {
+                    await this._spawnWasmWorkers(this.templatesData, null, gpuFullResults ? 1 : null);
+                }
                 let nextQueuePos = 0;
-                console.log(`[DeckScanner] Dispatching ${workerQueue.length} card(s) to ${this.workers.length} Web Workers (${gpuFullResults ? 'Stage 3 Rescue' : 'WASM fallback'})...`);
+                console.log(`[DeckScanner] Dispatching ${workerQueue.length} card(s) to ${this.workers.length} WASM worker(s) (${gpuFullResults ? 'Stage 3 Rescue' : 'WASM fallback'})...`);
 
                 const runWorker = (worker, workerId) => {
                     return new Promise((resolveWorker, rejectWorker) => {
@@ -358,7 +369,7 @@ class DeckScanner {
             }
 
             const stage3Elapsed = (typeof performance !== 'undefined') ? (performance.now() - tStage3) : (Date.now() - tStage3);
-            console.log(`🚀 [DeckScanner] Matching complete in ${stage3Elapsed.toFixed(0)}ms (WebGPU: ${gpuFullResults ? (slotResults.length - workerQueue.length) : 0}/${slotResults.length} cards, WASM: ${workerQueue.length})`);
+            console.log(`[DeckScanner] Matching complete in ${stage3Elapsed.toFixed(0)}ms (WebGPU: ${gpuFullResults ? (slotResults.length - workerQueue.length) : 0}/${slotResults.length} cards, WASM: ${workerQueue.length})`);
         } else {
             console.warn(`⚠️ [DeckScanner] Falling back to sequential main thread matching (workerReady: ${this.workerReady}, workers: ${this.workers.length})`);
             const tSeq = (typeof performance !== 'undefined') ? performance.now() : Date.now();

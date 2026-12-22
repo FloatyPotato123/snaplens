@@ -8,16 +8,7 @@ const { LogoMatcher } = require('../src/logo_matcher.js');
 
 // Load templates once per worker, excluding non-collectible tokens (Rock, Ninja, etc.)
 const rawTemplates = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/cards_templates.json'), 'utf8'));
-const NON_COLLECTIBLE_TOKENS = new Set([
-  'vibranium', 'Vibranium', 'Rock', 'Ninja', 'Demon', 'DoomBot', 'DoomBot2099', 'Drone',
-  'EbonyBlade', 'AcidArrow', 'BasicArrow', 'GrappleArrow', 'PymParticleArrow',
-  'Mjolnir', 'Stormbreaker', 'MuramasaShard', 'SinisterClone', 'TheVoid',
-  'TigerSpirit', 'WidowsBite', 'WidowsKiss', 'WinterSoldier', 'Pig', 'Ice', 'IceCube',
-  'MindStone', 'PowerStone', 'RealityStone', 'SoulStone', 'SpaceStone', 'TimeStone',
-  'Raptor', 'Monster', 'Chimichanga', 'CapsShield', 'Spell01Agamotto', 'Spell02Agamotto',
-  'Spell03Agamotto', 'Spell04Agamotto', 'Spell05Agamotto', 'TenRings', 'TheTenRings',
-  'ZombieHorde'
-]);
+const { NON_COLLECTIBLE_TOKENS } = require('../src/template_utils.js');
 const templates = {};
 for (const [id, tpl] of Object.entries(rawTemplates)) {
     if (!NON_COLLECTIBLE_TOKENS.has(id)) {
