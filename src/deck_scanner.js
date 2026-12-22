@@ -266,71 +266,99 @@ class DeckScanner {
 
         if (this.workerReady && this.workers.length > 0) {
             slotCandidatePools = new Array(slotResults.length);
-            let nextSlotIdx = 0;
             let completedCount = 0;
             const tStage3 = (typeof performance !== 'undefined') ? performance.now() : Date.now();
 
-            // Pre-extract ImageData once; if WebGPU is ready, run Stage 1 coarse search for all 12 cards on GPU
             const slotImageDatas = slotResults.map(s => {
                 const ctx = s.cardCanvas.getContext("2d");
                 return ctx.getImageData(0, 0, s.cardCanvas.width, s.cardCanvas.height);
             });
-            let gpuCoarseResults = null;
+
+            // Fast path: run full Stage 1 + Stage 2 on GPU for all 12 cards; only rare <40% slots run WASM Stage 3 Rescue
+            let gpuFullResults = null;
             if (this.webgpuCoarse && this.webgpuCoarse.isReady) {
-                gpuCoarseResults = await this.webgpuCoarse.searchDeckCoarse(slotImageDatas);
+                gpuFullResults = await this.webgpuCoarse.matchDeckFull(slotImageDatas);
             }
-            console.log(`[DeckScanner] Starting parallel scan across ${this.workers.length} Web Workers (Stage 1: ${gpuCoarseResults ? 'WebGPU' : 'WASM'})...`);
 
-            const runWorker = (worker, workerId) => {
-                return new Promise((resolveWorker, rejectWorker) => {
-                    const processNext = () => {
-                        if (nextSlotIdx >= slotResults.length) {
-                            resolveWorker();
-                            return;
+            const workerQueue = [];
+            if (gpuFullResults) {
+                for (let idx = 0; idx < slotResults.length; idx++) {
+                    const res = gpuFullResults[idx];
+                    if (res && !res.needsRescue) {
+                        slotCandidatePools[idx] = (res.ranked || []).slice(0, 20).map(c => ({
+                            ...c,
+                            card: resolveCard(c.card)
+                        }));
+                        completedCount++;
+                        if (typeof onProgress === "function") {
+                            onProgress(completedCount, slotResults.length);
                         }
-                        const idx = nextSlotIdx++;
-                        const slot = slotResults[idx];
-                        const imgData = slotImageDatas[idx].data;
+                    } else {
+                        workerQueue.push({ idx, precomputedCoarse: res ? res.coarse : null });
+                    }
+                }
+            } else {
+                for (let idx = 0; idx < slotResults.length; idx++) {
+                    workerQueue.push({ idx, precomputedCoarse: null });
+                }
+            }
 
-                        const handler = (e) => {
-                            const res = e.data;
-                            if (res.type === "CARD_MATCHED" && res.scanId === scanId && res.slotIndex === idx) {
-                                worker.removeEventListener("message", handler);
-                                slotCandidatePools[idx] = (res.candidates || []).map(c => ({
-                                    ...c,
-                                    card: resolveCard(c.card)
-                                }));
-                                cardDurations.push(res.durationMs || 0);
-                                completedCount++;
-                                console.log(`[DeckScanner] Card #${idx + 1} (${slotCandidatePools[idx][0]?.card?.name || '?'}) matched in ${(res.durationMs || 0).toFixed(0)}ms by Worker #${workerId} (${completedCount}/${slotResults.length} done)`);
-                                if (typeof onProgress === "function") {
-                                    onProgress(completedCount, slotResults.length);
-                                }
-                                processNext();
-                            } else if (res.type === "CARD_MATCH_ERROR" && res.scanId === scanId && res.slotIndex === idx) {
-                                worker.removeEventListener("message", handler);
-                                rejectWorker(new Error(res.error));
+            if (workerQueue.length > 0) {
+                let nextQueuePos = 0;
+                console.log(`[DeckScanner] Dispatching ${workerQueue.length} card(s) to ${this.workers.length} Web Workers (${gpuFullResults ? 'Stage 3 Rescue' : 'WASM fallback'})...`);
+
+                const runWorker = (worker, workerId) => {
+                    return new Promise((resolveWorker, rejectWorker) => {
+                        const processNext = () => {
+                            if (nextQueuePos >= workerQueue.length) {
+                                resolveWorker();
+                                return;
                             }
-                        };
-                        worker.addEventListener("message", handler);
-                        worker.postMessage({
-                            type: "MATCH_CARD",
-                            scanId,
-                            slotIndex: idx,
-                            imgData,
-                            width: slot.cardCanvas.width,
-                            height: slot.cardCanvas.height,
-                            precomputedCoarse: gpuCoarseResults ? gpuCoarseResults[idx] : null
-                        }, [imgData.buffer]);
-                    };
-                    processNext();
-                });
-            };
+                            const job = workerQueue[nextQueuePos++];
+                            const idx = job.idx;
+                            const slot = slotResults[idx];
+                            const imgData = slotImageDatas[idx].data;
 
-            await Promise.all(this.workers.map((w, i) => runWorker(w, i)));
+                            const handler = (e) => {
+                                const res = e.data;
+                                if (res.type === "CARD_MATCHED" && res.scanId === scanId && res.slotIndex === idx) {
+                                    worker.removeEventListener("message", handler);
+                                    slotCandidatePools[idx] = (res.candidates || []).map(c => ({
+                                        ...c,
+                                        card: resolveCard(c.card)
+                                    }));
+                                    cardDurations.push(res.durationMs || 0);
+                                    completedCount++;
+                                    console.log(`[DeckScanner] Card #${idx + 1} (${slotCandidatePools[idx][0]?.card?.name || '?'}) matched in ${(res.durationMs || 0).toFixed(0)}ms by Worker #${workerId} (${completedCount}/${slotResults.length} done)`);
+                                    if (typeof onProgress === "function") {
+                                        onProgress(completedCount, slotResults.length);
+                                    }
+                                    processNext();
+                                } else if (res.type === "CARD_MATCH_ERROR" && res.scanId === scanId && res.slotIndex === idx) {
+                                    worker.removeEventListener("message", handler);
+                                    rejectWorker(new Error(res.error));
+                                }
+                            };
+                            worker.addEventListener("message", handler);
+                            worker.postMessage({
+                                type: "MATCH_CARD",
+                                scanId,
+                                slotIndex: idx,
+                                imgData,
+                                width: slot.cardCanvas.width,
+                                height: slot.cardCanvas.height,
+                                precomputedCoarse: job.precomputedCoarse
+                            }, [imgData.buffer]);
+                        };
+                        processNext();
+                    });
+                };
+
+                await Promise.all(this.workers.map((w, i) => runWorker(w, i)));
+            }
+
             const stage3Elapsed = (typeof performance !== 'undefined') ? (performance.now() - tStage3) : (Date.now() - tStage3);
-            const avgCard = cardDurations.length ? (cardDurations.reduce((a, b) => a + b, 0) / cardDurations.length) : 0;
-            console.log(`🚀 [DeckScanner] Parallel matching complete in ${stage3Elapsed.toFixed(0)}ms (avg ${avgCard.toFixed(0)}ms/card across ${this.workers.length} workers)`);
+            console.log(`🚀 [DeckScanner] Matching complete in ${stage3Elapsed.toFixed(0)}ms (WebGPU: ${gpuFullResults ? (slotResults.length - workerQueue.length) : 0}/${slotResults.length} cards, WASM: ${workerQueue.length})`);
         } else {
             console.warn(`⚠️ [DeckScanner] Falling back to sequential main thread matching (workerReady: ${this.workerReady}, workers: ${this.workers.length})`);
             const tSeq = (typeof performance !== 'undefined') ? performance.now() : Date.now();
