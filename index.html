@@ -794,14 +794,19 @@
             }
         }
 
-        function createMiniThumbnail(img, maxW = 80, maxH = 50) {
+        function createMiniThumbnail(img, maxW = 480, maxH = 360) {
             try {
+                const srcW = img.naturalWidth || img.width || maxW;
+                const srcH = img.naturalHeight || img.height || maxH;
+                const scale = Math.min(1, maxW / srcW, maxH / srcH);
+                const w = Math.max(1, Math.round(srcW * scale));
+                const h = Math.max(1, Math.round(srcH * scale));
                 const canvas = document.createElement('canvas');
-                canvas.width = maxW;
-                canvas.height = maxH;
+                canvas.width = w;
+                canvas.height = h;
                 const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, maxW, maxH);
-                return canvas.toDataURL('image/jpeg', 0.6);
+                ctx.drawImage(img, 0, 0, w, h);
+                return canvas.toDataURL('image/jpeg', 0.72);
             } catch (_) {
                 return '';
             }
@@ -970,9 +975,12 @@
             setTimeout(() => codeInput.classList.remove('text-emerald-300'), 600);
 
             document.getElementById('layoutBadge').innerText = entry.layout || 'Loaded';
+            const previewContainer = document.getElementById('previewContainer');
             if (entry.deckThumb) {
-                document.getElementById('previewContainer').classList.remove('hidden');
+                previewContainer.classList.remove('hidden');
                 document.getElementById('sourcePreview').src = entry.deckThumb;
+            } else {
+                previewContainer.classList.add('hidden');
             }
             const scanTimeEl = document.getElementById('scanTime');
             if (scanTimeEl) {
