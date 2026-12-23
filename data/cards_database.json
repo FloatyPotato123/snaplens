@@ -5261,5 +5261,13 @@
     "power": 2,
     "description": "On Reveal: Add Mjolnir Doomsday here. Start of Turn: Return it to your hand.",
     "obtainable": true
+  },
+  {
+    "cardDefId": "CyclopsDoomsday",
+    "name": "Cyclops Doomsday",
+    "cost": 2,
+    "power": 2,
+    "description": "Start of Turn: If you have 6 or more Energy, add an Optic Blast to hand.",
+    "obtainable": true
   }
 ]
