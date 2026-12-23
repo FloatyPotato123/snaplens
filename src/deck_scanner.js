@@ -271,7 +271,19 @@ class DeckScanner {
         };
 
         const hasGpu = !!(this.webgpuMatcher && this.webgpuMatcher.isReady);
-        if (hasGpu || (this.workerReady && this.workers.length > 0)) {
+        if (typeof this.externalBatchMatcher === 'function') {
+            const externalPools = await this.externalBatchMatcher(slotResults);
+            if (Array.isArray(externalPools) && externalPools.length === slotResults.length) {
+                slotCandidatePools = externalPools.map(pool => (pool || []).map(c => ({
+                    ...c,
+                    card: resolveCard(c.card)
+                })));
+            }
+        }
+
+        if (slotCandidatePools.length > 0) {
+            // Completed via externalBatchMatcher (e.g. Vercel serverless fan-out)
+        } else if (hasGpu || (this.workerReady && this.workers.length > 0)) {
             slotCandidatePools = new Array(slotResults.length);
             let completedCount = 0;
             const tStage3 = (typeof performance !== 'undefined') ? performance.now() : Date.now();

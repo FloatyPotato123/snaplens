@@ -3,6 +3,10 @@
     "api/discord.js": {
       "maxDuration": 60,
       "includeFiles": "{data/cards_database.json,data/cards_templates.json,src/**}"
+    },
+    "api/scan-batch.js": {
+      "maxDuration": 60,
+      "includeFiles": "{data/cards_templates.json,src/**}"
     }
   }
 }

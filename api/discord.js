@@ -12,12 +12,19 @@ const SNAPLENS_URL = 'https://floatypotato123.github.io/snaplens/';
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const EPHEMERAL_FLAG = 64;
 
-let cachedEngine = null;
+let cachedCardsDb = null;
+let cachedLocalMatcher = null;
 
-function getEngine() {
-    if (cachedEngine) return cachedEngine;
+function getCardsDb() {
+    if (cachedCardsDb) return cachedCardsDb;
     const rootDir = path.join(__dirname, '..');
-    const cardsDb = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/cards_database.json'), 'utf8'));
+    cachedCardsDb = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/cards_database.json'), 'utf8'));
+    return cachedCardsDb;
+}
+
+function getLocalMatcher() {
+    if (cachedLocalMatcher) return cachedLocalMatcher;
+    const rootDir = path.join(__dirname, '..');
     const rawTemplates = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/cards_templates.json'), 'utf8'));
     const wasmBinary = fs.readFileSync(path.join(rootDir, 'src/wasm/matcher.wasm'));
 
@@ -28,10 +35,69 @@ function getEngine() {
         }
     }
 
-    const matcher = new LogoMatcher(templates, wasmBinary);
-    const scanner = new DeckScanner(cardsDb, matcher);
-    cachedEngine = { scanner, cardsDb };
-    return cachedEngine;
+    cachedLocalMatcher = new LogoMatcher(templates, wasmBinary);
+    return cachedLocalMatcher;
+}
+
+function getInternalToken() {
+    const key = process.env.DISCORD_PUBLIC_KEY || '';
+    return crypto.createHash('sha256').update('snaplens-batch:' + key).digest('hex');
+}
+
+function canvasToRgbBase64(cardCanvas) {
+    const { data } = cardCanvas.getContext('2d').getImageData(0, 0, cardCanvas.width, cardCanvas.height);
+    const rgb = Buffer.allocUnsafe((data.length >> 2) * 3);
+    for (let i = 0, j = 0; i < data.length; i += 4, j += 3) {
+        rgb[j] = data[i];
+        rgb[j + 1] = data[i + 1];
+        rgb[j + 2] = data[i + 2];
+    }
+    return rgb.toString('base64');
+}
+
+async function fanOutBatches(slotResults, batchUrl) {
+    const BATCH_SIZE = 1; // 12 cards -> 12 parallel Vercel containers (1 card each)
+    const token = getInternalToken();
+    const batches = [];
+    for (let i = 0; i < slotResults.length; i += BATCH_SIZE) {
+        batches.push(slotResults.slice(i, i + BATCH_SIZE).map((s, offset) => ({
+            idx: i + offset,
+            width: s.cardCanvas.width,
+            height: s.cardCanvas.height,
+            rgbBase64: canvasToRgbBase64(s.cardCanvas)
+        })));
+    }
+
+    const pools = new Array(slotResults.length);
+    const batchResults = await Promise.all(batches.map(async (cards) => {
+        try {
+            const res = await fetch(batchUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-internal-token': token
+                },
+                body: JSON.stringify({ cards })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            return json.results;
+        } catch (err) {
+            console.warn('[Discord] Batch fan-out failed, falling back locally for batch:', err.message);
+            const localMatcher = getLocalMatcher();
+            return cards.map((c) => ({
+                idx: c.idx,
+                candidates: localMatcher.matchCard(slotResults[c.idx].cardCanvas).slice(0, 20)
+            }));
+        }
+    }));
+
+    for (const group of batchResults) {
+        for (const item of group) {
+            pools[item.idx] = item.candidates;
+        }
+    }
+    return pools;
 }
 
 function verifyDiscordSignature(rawBody, signatureHex, timestamp, publicKeyHex) {
@@ -80,13 +146,18 @@ function extractImageUrl(message) {
     return null;
 }
 
-async function scanImageBuffer(imageBuffer) {
+async function scanImageBuffer(imageBuffer, batchUrl = null) {
     const { data, info } = await sharp(imageBuffer)
         .ensureAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
 
-    const { scanner } = getEngine();
+    const cardsDb = getCardsDb();
+    const scanner = new DeckScanner(cardsDb, batchUrl ? null : getLocalMatcher());
+    if (batchUrl) {
+        scanner.externalBatchMatcher = (slotResults) => fanOutBatches(slotResults, batchUrl);
+    }
+
     const rgbaSource = {
         data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength),
         width: info.width,
@@ -124,7 +195,7 @@ async function patchOriginalResponse(applicationId, token, payload) {
     }
 }
 
-async function processScanAndFollowUp(interaction, imageUrl) {
+async function processScanAndFollowUp(interaction, imageUrl, batchUrl = null) {
     const t0 = Date.now();
     try {
         const imgRes = await fetch(imageUrl);
@@ -135,7 +206,7 @@ async function processScanAndFollowUp(interaction, imageUrl) {
         const buf = Buffer.from(await imgRes.arrayBuffer());
         if (buf.byteLength > MAX_IMAGE_BYTES) throw new Error('Image is too large (max 15 MB).');
 
-        const result = await scanImageBuffer(buf);
+        const result = await scanImageBuffer(buf, batchUrl);
         if (!result || !result.deckCode) {
             throw new Error('Could not detect a 12-card Marvel Snap deck in this image.');
         }
@@ -208,8 +279,10 @@ async function handler(req, res) {
             });
         }
 
-        // Immediately ACK within Discord's 3s window (ephemeral), then run WASM scan in background
-        waitUntil(processScanAndFollowUp(interaction, imageUrl));
+        // Immediately ACK within Discord's 3s window (ephemeral), then fan out 6 parallel batch workers on Vercel
+        const host = req.headers['x-forwarded-host'] || req.headers.host || process.env.VERCEL_URL;
+        const batchUrl = host ? (host.startsWith('http') ? `${host}/api/scan-batch` : `https://${host}/api/scan-batch`) : null;
+        waitUntil(processScanAndFollowUp(interaction, imageUrl, batchUrl));
         return res.status(200).json({
             type: 5,
             data: { flags: EPHEMERAL_FLAG }
