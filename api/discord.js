@@ -192,7 +192,8 @@ function formatDeckPayload(result, { authorName, messageUrl, imageUrl }) {
         title,
         fields: [
             { name: '\u200b', value: leftCol, inline: true },
-            { name: '\u200b', value: rightCol, inline: true }
+            { name: '\u200b', value: rightCol, inline: true },
+            { name: 'Deck Code', value: `\`${result.deckCode}\``, inline: false }
         ]
     };
     if (messageUrl) embed.url = messageUrl;
@@ -201,7 +202,6 @@ function formatDeckPayload(result, { authorName, messageUrl, imageUrl }) {
     const editUrl = `${SNAPLENS_URL}?deck=${encodeURIComponent(result.deckCode)}`;
 
     return {
-        content: `\`${result.deckCode}\``,
         embeds: [embed],
         components: [
             {
@@ -225,6 +225,28 @@ async function patchOriginalResponse(applicationId, token, payload) {
     if (!res.ok) {
         const txt = await res.text().catch(() => '');
         console.error(`[Discord] Webhook PATCH failed (${res.status}):`, txt);
+    }
+}
+
+async function postChannelMessage(channelId, payload) {
+    const botToken = process.env.DISCORD_BOT_TOKEN;
+    if (!botToken || !channelId) return false;
+    try {
+        const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bot ${botToken}`
+            },
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) return true;
+        const txt = await res.text().catch(() => '');
+        console.warn(`[Discord] Bot channel POST fell back to webhook (${res.status}):`, txt);
+        return false;
+    } catch (err) {
+        console.warn('[Discord] Bot channel POST error, falling back to webhook:', err.message);
+        return false;
     }
 }
 
@@ -352,17 +374,22 @@ async function handler(req, res) {
             }
         ];
 
-        // ACK by updating the ephemeral message (disabling the button), then send a standalone
-        // public followup so Discord does not draw a broken reply header to the ephemeral message.
+        const publicPayload = { embeds, components: publicComponents };
+        if (content) publicPayload.content = content;
+
+        // ACK by updating the ephemeral message (disabling the button), then post publicly.
+        // If the bot is installed in the server (DISCORD_BOT_TOKEN), post directly to the channel
+        // with no reply header; otherwise fall back to the interaction webhook for personal installs.
         const responseSent = new Promise(resolve => res.once('finish', resolve));
         waitUntil(
             responseSent
                 .then(() => new Promise(r => setTimeout(r, 100)))
-                .then(() => postFollowUp(interaction.application_id, interaction.token, {
-                    content,
-                    embeds,
-                    components: publicComponents
-                }))
+                .then(async () => {
+                    const posted = await postChannelMessage(interaction.channel_id, publicPayload);
+                    if (!posted) {
+                        await postFollowUp(interaction.application_id, interaction.token, publicPayload);
+                    }
+                })
         );
 
         return res.status(200).json({
