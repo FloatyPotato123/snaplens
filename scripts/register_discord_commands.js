@@ -22,6 +22,21 @@ const commands = [
         type: 3,                   // MESSAGE context menu (right-click / long-press a message)
         integration_types: [0, 1], // 0 = Guild Install (server), 1 = User Install (personal)
         contexts: [0, 1, 2]        // 0 = Guild, 1 = Bot DM, 2 = Private channel / Group DM
+    },
+    {
+        name: 'deck',
+        description: 'Scan a Marvel Snap deck screenshot and post the deck code',
+        type: 1,                   // CHAT_INPUT slash command
+        options: [
+            {
+                name: 'image',
+                description: 'Marvel Snap deck screenshot',
+                type: 11,          // ATTACHMENT
+                required: true
+            }
+        ],
+        integration_types: [0, 1],
+        contexts: [0, 1, 2]
     }
 ];
 

@@ -172,7 +172,7 @@ function buildMessageUrl(interaction, targetId) {
     return `https://discord.com/channels/${guildPart}/${interaction.channel_id}/${targetId}`;
 }
 
-function formatDeckPayload(result, { authorName, messageUrl, imageUrl }) {
+function formatDeckPayload(result, { authorName, messageUrl, imageUrl, isPublic = false, fullImage = false }) {
     const cards = (result.cards || []).map(s => s.selectedCard).filter(Boolean);
     const sorted = [...cards].sort((a, b) => {
         const ca = a.cost ?? 0;
@@ -197,21 +197,23 @@ function formatDeckPayload(result, { authorName, messageUrl, imageUrl }) {
         ]
     };
     if (messageUrl) embed.url = messageUrl;
-    if (imageUrl) embed.thumbnail = { url: imageUrl };
+    if (imageUrl) {
+        if (fullImage) {
+            embed.image = { url: imageUrl };
+        } else {
+            embed.thumbnail = { url: imageUrl };
+        }
+    }
 
     const editUrl = `${SNAPLENS_URL}?deck=${encodeURIComponent(result.deckCode)}`;
+    const buttons = [{ type: 2, style: 5, label: 'Edit in SnapLens', url: editUrl }];
+    if (!isPublic) {
+        buttons.push({ type: 2, style: 2, label: 'Post to Channel', custom_id: 'post_public' });
+    }
 
     return {
         embeds: [embed],
-        components: [
-            {
-                type: 1,
-                components: [
-                    { type: 2, style: 5, label: 'Edit in SnapLens', url: editUrl },
-                    { type: 2, style: 2, label: 'Post to Channel', custom_id: 'post_public' }
-                ]
-            }
-        ]
+        components: [{ type: 1, components: buttons }]
     };
 }
 
@@ -267,6 +269,15 @@ async function postFollowUp(applicationId, token, payload) {
     }
 }
 
+async function deleteOriginalResponse(applicationId, token) {
+    const url = `https://discord.com/api/v10/webhooks/${applicationId}/${token}/messages/@original`;
+    const res = await fetch(url, { method: 'DELETE' });
+    if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        console.error(`[Discord] Webhook DELETE failed (${res.status}):`, txt);
+    }
+}
+
 async function processScanAndFollowUp(interaction, imageUrl, batchUrl = null, meta = {}) {
     try {
         const imgRes = await fetch(imageUrl);
@@ -286,9 +297,18 @@ async function processScanAndFollowUp(interaction, imageUrl, batchUrl = null, me
         await patchOriginalResponse(interaction.application_id, interaction.token, payload);
     } catch (err) {
         console.error('[Discord] Scan failed:', err);
-        await patchOriginalResponse(interaction.application_id, interaction.token, {
-            content: `Could not scan deck: ${err.message || 'Unknown error'}`
-        });
+        const errContent = `Could not scan deck: ${err.message || 'Unknown error'}`;
+        if (meta.isPublic) {
+            await deleteOriginalResponse(interaction.application_id, interaction.token);
+            await postFollowUp(interaction.application_id, interaction.token, {
+                flags: EPHEMERAL_FLAG,
+                content: errContent
+            });
+        } else {
+            await patchOriginalResponse(interaction.application_id, interaction.token, {
+                content: errContent
+            });
+        }
     }
 }
 
@@ -320,8 +340,41 @@ async function handler(req, res) {
         return res.status(200).json({ type: 1 });
     }
 
-    // 2. Message Context Menu ("Get Deck Code")
+    // 2. Application Commands: Slash Command ("/deck") & Message Context Menu ("Get Deck Code")
     if (interaction.type === 2) {
+        const host = req.headers['x-forwarded-host'] || req.headers.host || process.env.VERCEL_URL;
+        const batchUrl = host ? (host.startsWith('http') ? `${host}/api/scan-batch` : `https://${host}/api/scan-batch`) : null;
+
+        // 2a. Slash command: /deck image:<attachment> (public post with full-width screenshot)
+        if (interaction.data && (interaction.data.type === 1 || interaction.data.name === 'deck')) {
+            const imgOpt = (interaction.data.options || []).find(o => o.name === 'image');
+            const attId = imgOpt && imgOpt.value;
+            const resolvedAtts = interaction.data.resolved && interaction.data.resolved.attachments;
+            const att = attId && resolvedAtts ? resolvedAtts[attId] : null;
+            const isImgType = att && att.content_type && att.content_type.startsWith('image/');
+            const isImgExt = att && att.filename && /\.(png|jpe?g|webp)$/i.test(att.filename);
+
+            if (!att || !att.url || (!isImgType && !isImgExt)) {
+                return res.status(200).json({
+                    type: 4,
+                    data: {
+                        flags: EPHEMERAL_FLAG,
+                        content: 'Please attach a valid PNG, JPG, or WebP deck screenshot.'
+                    }
+                });
+            }
+
+            const invoker = (interaction.member && interaction.member.user) || interaction.user;
+            const authorName = invoker ? (invoker.global_name || invoker.username) : null;
+            waitUntil(processScanAndFollowUp(interaction, att.url, batchUrl, {
+                authorName,
+                isPublic: true,
+                fullImage: true
+            }));
+            return res.status(200).json({ type: 5 });
+        }
+
+        // 2b. Message Context Menu: "Get Deck Code" (ephemeral with "Post to Channel" button)
         const targetId = interaction.data && interaction.data.target_id;
         const resolvedMsgs = interaction.data && interaction.data.resolved && interaction.data.resolved.messages;
         const targetMsg = targetId && resolvedMsgs ? resolvedMsgs[targetId] : null;
@@ -337,9 +390,6 @@ async function handler(req, res) {
             });
         }
 
-        // Immediately ACK within Discord's 3s window (ephemeral), then fan out 12 parallel batch workers on Vercel
-        const host = req.headers['x-forwarded-host'] || req.headers.host || process.env.VERCEL_URL;
-        const batchUrl = host ? (host.startsWith('http') ? `${host}/api/scan-batch` : `https://${host}/api/scan-batch`) : null;
         const author = targetMsg && targetMsg.author;
         const authorName = author ? (author.global_name || author.username) : null;
         const messageUrl = buildMessageUrl(interaction, targetId);
