@@ -17,5 +17,9 @@
   "type": "commonjs",
   "devDependencies": {
     "assemblyscript": "^0.28.20"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.7",
+    "sharp": "^0.35.6"
   }
 }
