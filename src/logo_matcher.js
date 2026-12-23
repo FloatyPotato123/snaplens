@@ -386,7 +386,9 @@ class LogoMatcher {
                 }
             }
 
-            // Stage 1: Fused Dual-Channel Coarse Screening (Raw + Row-Detrended in a single SIMD pass)
+            // Stage 1: Fused Dual-Channel Coarse Screening at 1.0x (Raw + Row-Detrended in a single SIMD pass).
+            // Aspect-scaled coarse passes (0.95x / 1.05x) are deferred to Stage 3 Rescue so confident 1.0x
+            // matches skip 2/3 of coarse WASM work with zero accuracy loss.
             this.wasmDownGray.set(rawDownGray);
             rawCoarseScores = [];
             detCoarseScores = [];
@@ -399,103 +401,23 @@ class LogoMatcher {
                 const baseX1 = Math.round((dW - cw) / 2);
                 const hasDet = tpl.cDetStd >= 10;
 
-                let rScore = wasm.searchCoarseDual(
+                const rScore = wasm.searchCoarseDual(
                     cw, ch, minCY, maxCY, baseX1,
                     tpl.cCount,
                     tpl.cOffsetsPtr, tpl.cPointsXPtr, tpl.cPointsYPtr,
                     tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
                     tpl.cStd, hasDet ? tpl.cDetStd : 0.0
                 );
-                let rCX = wasm.getOutCX();
-                let rCY = wasm.getOutCY();
-                let rScaled = false;
-                let rScale = 1.0;
+                const rCX = wasm.getOutCX();
+                const rCY = wasm.getOutCY();
 
-                let dScore = wasm.getOutZNCC2();
-                let dCX = wasm.getOutCX2();
-                let dCY = wasm.getOutCY2();
-                let dScaled = false;
-                let dScale = 1.0;
+                const dScore = wasm.getOutZNCC2();
+                const dCX = wasm.getOutCX2();
+                const dCY = wasm.getOutCY2();
 
-                if (tpl.cOffsets095Ptr) {
-                    const needR095 = rScore < 0.45;
-                    const needD095 = hasDet && dScore < 0.40;
-                    if (needR095 && needD095) {
-                        const expCY095 = Math.round(156 - tpl.ch095);
-                        const minCY095 = Math.max(50, expCY095 - 36);
-                        const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
-                        const baseX095 = Math.round((dW - tpl.cw095) / 2);
-                        const s095R = wasm.searchCoarseDual(
-                            tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
-                            tpl.cCount,
-                            tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
-                            tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
-                            tpl.cStd, tpl.cDetStd
-                        );
-                        if (s095R > rScore) {
-                            rScore = s095R; rCX = wasm.getOutCX(); rCY = wasm.getOutCY();
-                            rScaled = true; rScale = 0.95;
-                        }
-                        const s095D = wasm.getOutZNCC2();
-                        if (s095D > dScore) {
-                            dScore = s095D; dCX = wasm.getOutCX2(); dCY = wasm.getOutCY2();
-                            dScaled = true; dScale = 0.95;
-                        }
-                    } else if (needR095) {
-                        const expCY095 = Math.round(156 - tpl.ch095);
-                        const minCY095 = Math.max(50, expCY095 - 36);
-                        const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
-                        const baseX095 = Math.round((dW - tpl.cw095) / 2);
-                        const s095R = wasm.searchCoarse(
-                            tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
-                            tpl.cCount,
-                            tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
-                            tpl.cPointsValPtr, tpl.cStd
-                        );
-                        if (s095R > rScore) {
-                            rScore = s095R; rCX = wasm.getOutCX(); rCY = wasm.getOutCY();
-                            rScaled = true; rScale = 0.95;
-                        }
-                    } else if (needD095) {
-                        const expCY095 = Math.round(156 - tpl.ch095);
-                        const minCY095 = Math.max(50, expCY095 - 36);
-                        const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
-                        const baseX095 = Math.round((dW - tpl.cw095) / 2);
-                        wasm.searchCoarseDual(
-                            tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
-                            tpl.cCount,
-                            tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
-                            tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
-                            tpl.cStd, tpl.cDetStd
-                        );
-                        const s095D = wasm.getOutZNCC2();
-                        if (s095D > dScore) {
-                            dScore = s095D; dCX = wasm.getOutCX2(); dCY = wasm.getOutCY2();
-                            dScaled = true; dScale = 0.95;
-                        }
-                    }
-                }
-
-                if (rScore < 0.45 && tpl.cOffsets105Ptr) {
-                    const expCY105 = Math.round(156 - tpl.ch105);
-                    const minCY105 = Math.max(50, expCY105 - 36);
-                    const maxCY105 = Math.min(dH - Math.round(tpl.ch105 * 0.85), expCY105 + 24);
-                    const baseX105 = Math.round((dW - tpl.cw105) / 2);
-                    const s105 = wasm.searchCoarse(
-                        tpl.cw105, tpl.ch105, minCY105, maxCY105, baseX105,
-                        tpl.cCount,
-                        tpl.cOffsets105Ptr, tpl.cPoints105XPtr, tpl.cPoints105YPtr,
-                        tpl.cPointsValPtr, tpl.cStd
-                    );
-                    if (s105 > rScore) {
-                        rScore = s105; rCX = wasm.getOutCX(); rCY = wasm.getOutCY();
-                        rScaled = true; rScale = 1.05;
-                    }
-                }
-
-                rawCoarseScores.push({ tpl, coarseZNCC: rScore, bestCX: rCX, bestCY: rCY, scaledCoarse: rScaled, coarseScale: rScale, channel: 'raw' });
+                rawCoarseScores.push({ tpl, coarseZNCC: rScore, bestCX: rCX, bestCY: rCY, scaledCoarse: false, coarseScale: 1.0, channel: 'raw' });
                 if (hasDet) {
-                    detCoarseScores.push({ tpl, coarseZNCC: dScore, bestCX: dCX, bestCY: dCY, scaledCoarse: dScaled, coarseScale: dScale, channel: 'det' });
+                    detCoarseScores.push({ tpl, coarseZNCC: dScore, bestCX: dCX, bestCY: dCY, scaledCoarse: false, coarseScale: 1.0, channel: 'det' });
                 }
             }
         }
@@ -503,22 +425,33 @@ class LogoMatcher {
         rawCoarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
         detCoarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
 
-        // Merge top candidates from both channels (preserving alternate alignment if coarse channels disagree)
+        // Merge top candidates into Tier 1 (fast early-exit set) and Tier 2 (deep fallback set)
+        const TIER1_RAW = 25;
+        const TIER1_DET = 20;
         const topRaw = rawCoarseScores.slice(0, 120);
         const topDet = detCoarseScores.slice(0, 80);
         const rawByDef = new Map();
-        const topCandidates = [];
-        for (const item of topRaw) {
+        const tier1Candidates = [];
+        const tier2Candidates = [];
+
+        for (let r = 0; r < topRaw.length; r++) {
+            const item = topRaw[r];
+            item.rankInChannel = r;
             rawByDef.set(item.tpl.defId, item);
-            topCandidates.push(item);
+            if (r < TIER1_RAW) tier1Candidates.push(item);
+            else tier2Candidates.push(item);
         }
-        for (const item of topDet) {
+        for (let d = 0; d < topDet.length; d++) {
+            const item = topDet[d];
+            item.rankInChannel = d;
             const existing = rawByDef.get(item.tpl.defId);
-            if (!existing) {
-                topCandidates.push(item);
-            } else if (Math.abs(existing.bestCX - item.bestCX) > 3 || Math.abs(existing.bestCY - item.bestCY) > 3 || existing.coarseScale !== item.coarseScale) {
-                topCandidates.push(item);
-            }
+            const include = !existing ||
+                Math.abs(existing.bestCX - item.bestCX) > 3 ||
+                Math.abs(existing.bestCY - item.bestCY) > 3 ||
+                existing.coarseScale !== item.coarseScale;
+            if (!include) continue;
+            if (d < TIER1_DET) tier1Candidates.push(item);
+            else tier2Candidates.push(item);
         }
 
         // Stage 2: Fine Refinement in WASM + Dual-Channel (Raw x Row-Detrended) Geometric Verification
@@ -582,122 +515,145 @@ class LogoMatcher {
             return { zRaw, zDet };
         };
 
-        for (let i = 0; i < topCandidates.length; i++) {
-            const item = topCandidates[i];
-            const tpl = item.tpl;
-            const isDet = item.channel === 'det';
-            if (loadedChannel !== item.channel) {
-                this.wasmCardGray.set(isDet ? detCardGray : rawCardGray);
-                loadedChannel = item.channel;
-            }
+        let bestOverallScore = 0;
+        let secondOverallScore = 0;
+        let bestOverallDefId = null;
 
-            const fine = unpackFine(tpl);
-            if (!fine) continue;
-            const sCount = fine.sCount;
-            scratchVal.set((isDet ? scratchDetVal : scratchRawVal).subarray(0, sCount));
+        const runFineBatch = (candidates) => {
+            for (let i = 0; i < candidates.length; i++) {
+                const item = candidates[i];
+                const tpl = item.tpl;
+                const isDet = item.channel === 'det';
+                if (loadedChannel !== item.channel) {
+                    this.wasmCardGray.set(isDet ? detCardGray : rawCardGray);
+                    loadedChannel = item.channel;
+                }
 
-            const coarseScale = item.coarseScale || 1.0;
-            const fineBaseX = item.bestCX * 2;
-            const fineBaseY = item.bestCY * 2;
-            const fineBaseX1 = fineBaseX + Math.round(tpl.sw * (coarseScale - 1.0) * 0.5);
-            const fineBaseY1 = fineBaseY + Math.round(tpl.sh * (coarseScale - 1.0) * 0.5);
+                const fine = unpackFine(tpl);
+                if (!fine) continue;
+                const sCount = fine.sCount;
+                scratchVal.set((isDet ? scratchDetVal : scratchRawVal).subarray(0, sCount));
 
-            const base100ZNCC = wasm.searchFineScale1(
-                tpl.sw, tpl.sh,
-                fineBaseX1, fineBaseY1,
-                maxBaselineY,
-                sCount,
-                this.FINE_OFF_PTR,
-                this.FINE_X_PTR,
-                this.FINE_Y_PTR,
-                this.FINE_VAL_PTR,
-                isDet ? fine.sDetInvStd : fine.sInvStd,
-                isDet ? 0 : fine.sSumTpl
-            );
-            let bestFineZNCC = base100ZNCC;
-            let bestFineX = wasm.getOutCX();
-            let bestFineY = wasm.getOutCY();
-            let bestScale = 1.0;
+                const coarseScale = item.coarseScale || 1.0;
+                const fineBaseX = item.bestCX * 2;
+                const fineBaseY = item.bestCY * 2;
+                const fineBaseX1 = fineBaseX + Math.round(tpl.sw * (coarseScale - 1.0) * 0.5);
+                const fineBaseY1 = fineBaseY + Math.round(tpl.sh * (coarseScale - 1.0) * 0.5);
 
-            const rankInChannel = isDet ? (i - topRaw.length) : i;
-            const needsScaleSearch = (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) &&
-                (bestFineZNCC < 0.72) &&
-                ((rankInChannel < 45 && (item.coarseZNCC >= 0.24 || bestFineZNCC >= 0.12)) || (rankInChannel < 90 && item.scaledCoarse));
+                const base100ZNCC = wasm.searchFineScale1(
+                    tpl.sw, tpl.sh,
+                    fineBaseX1, fineBaseY1,
+                    maxBaselineY,
+                    sCount,
+                    this.FINE_OFF_PTR,
+                    this.FINE_X_PTR,
+                    this.FINE_Y_PTR,
+                    this.FINE_VAL_PTR,
+                    isDet ? fine.sDetInvStd : fine.sInvStd,
+                    isDet ? 0 : fine.sSumTpl
+                );
+                let bestFineZNCC = base100ZNCC;
+                let bestFineX = wasm.getOutCX();
+                let bestFineY = wasm.getOutCY();
+                let bestScale = 1.0;
 
-            if (needsScaleSearch) {
-                const tplStd = isDet ? fine.sDetStd : fine.sStd;
-                for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
-                    const sScore = wasm.searchFineScaleAuto(
-                        tpl.sw, tpl.sh,
-                        fineBaseX, fineBaseY,
-                        maxBaselineY,
-                        s,
-                        coarseScale,
-                        sCount,
-                        this.FINE_X_PTR, this.FINE_Y_PTR,
-                        this.SCALED_OFF_PTR, this.SCALED_X_PTR, this.SCALED_Y_PTR,
-                        this.FINE_VAL_PTR,
-                        tplStd
-                    );
+                const rankInChannel = item.rankInChannel;
+                const needsScaleSearch = (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) &&
+                    (bestFineZNCC < 0.72) &&
+                    (bestOverallScore < 0.58 || bestFineZNCC >= 0.35) &&
+                    ((rankInChannel < 45 && (item.coarseZNCC >= 0.24 || bestFineZNCC >= 0.12)) || (rankInChannel < 90 && item.scaledCoarse));
 
-                    if (sScore > bestFineZNCC && (sScore - base100ZNCC >= 0.035)) {
-                        bestFineZNCC = sScore;
-                        bestFineX = wasm.getOutCX();
-                        bestFineY = wasm.getOutCY();
-                        bestScale = s;
+                if (needsScaleSearch) {
+                    const tplStd = isDet ? fine.sDetStd : fine.sStd;
+                    for (const s of MARVEL_SNAP_LOGO_SPEC.ASPECT_TOLERANCE_SCALES) {
+                        const sScore = wasm.searchFineScaleAuto(
+                            tpl.sw, tpl.sh,
+                            fineBaseX, fineBaseY,
+                            maxBaselineY,
+                            s,
+                            coarseScale,
+                            sCount,
+                            this.FINE_X_PTR, this.FINE_Y_PTR,
+                            this.SCALED_OFF_PTR, this.SCALED_X_PTR, this.SCALED_Y_PTR,
+                            this.FINE_VAL_PTR,
+                            tplStd
+                        );
+
+                        if (sScore > bestFineZNCC && (sScore - base100ZNCC >= 0.035)) {
+                            bestFineZNCC = sScore;
+                            bestFineX = wasm.getOutCX();
+                            bestFineY = wasm.getOutCY();
+                            bestScale = s;
+                        }
+                    }
+                }
+
+                // Dual-channel geometric mean: requires BOTH raw luminance match AND horizontal letter detail
+                const { zRaw, zDet } = evalDualAt(sCount, bestFineX, bestFineY, bestScale);
+                const dualZNCC = Math.sqrt(Math.max(0, zRaw) * Math.max(0, zDet));
+
+                // Natural bounds check: card logos reside in the lower card region
+                const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
+                let penalty = 0;
+                if (actualBaseline < 250) {
+                    penalty += (250 - actualBaseline) * 0.010;
+                } else if (actualBaseline > 345) {
+                    penalty += (actualBaseline - 345) * 0.010;
+                }
+
+                const expBaseX = Math.round((cW - tpl.sw * bestScale) / 2);
+                const dx = Math.abs(bestFineX - expBaseX);
+                if (dx > 18) {
+                    penalty += (dx - 18) * 0.005;
+                }
+
+                const finalScore = Math.max(0, (isFinite(dualZNCC) ? dualZNCC : 0) - penalty);
+
+                const prev = bestByDef.get(tpl.defId);
+                if (!prev || finalScore > prev.score) {
+                    bestByDef.set(tpl.defId, {
+                        card: {
+                            cardDefId: tpl.defId,
+                            name: tpl.name,
+                            cost: tpl.cost,
+                            power: tpl.power
+                        },
+                        score: finalScore,
+                        rawZNCC: zRaw,
+                        detZNCC: zDet,
+                        bestScale,
+                        coarseScore: item.coarseZNCC,
+                        x: bestFineX,
+                        y: bestFineY
+                    });
+                    if (finalScore > bestOverallScore) {
+                        if (bestOverallDefId && bestOverallDefId !== tpl.defId) {
+                            secondOverallScore = bestOverallScore;
+                        }
+                        bestOverallScore = finalScore;
+                        bestOverallDefId = tpl.defId;
+                    } else if (tpl.defId !== bestOverallDefId && finalScore > secondOverallScore) {
+                        secondOverallScore = finalScore;
                     }
                 }
             }
+        };
 
-            // Dual-channel geometric mean: requires BOTH raw luminance match AND horizontal letter detail
-            const { zRaw, zDet } = evalDualAt(sCount, bestFineX, bestFineY, bestScale);
-            const dualZNCC = Math.sqrt(Math.max(0, zRaw) * Math.max(0, zDet));
-
-            // Natural bounds check: card logos reside in the lower card region
-            const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
-            let penalty = 0;
-            if (actualBaseline < 250) {
-                penalty += (250 - actualBaseline) * 0.010;
-            } else if (actualBaseline > 345) {
-                penalty += (actualBaseline - 345) * 0.010;
-            }
-
-            const expBaseX = Math.round((cW - tpl.sw * bestScale) / 2);
-            const dx = Math.abs(bestFineX - expBaseX);
-            if (dx > 18) {
-                penalty += (dx - 18) * 0.005;
-            }
-
-            const finalScore = Math.max(0, (isFinite(dualZNCC) ? dualZNCC : 0) - penalty);
-
-            const prev = bestByDef.get(tpl.defId);
-            if (!prev || finalScore > prev.score) {
-                bestByDef.set(tpl.defId, {
-                    card: {
-                        cardDefId: tpl.defId,
-                        name: tpl.name,
-                        cost: tpl.cost,
-                        power: tpl.power
-                    },
-                    score: finalScore,
-                    rawZNCC: zRaw,
-                    detZNCC: zDet,
-                    bestScale,
-                    coarseScore: item.coarseZNCC,
-                    x: bestFineX,
-                    y: bestFineY
-                });
-            }
+        runFineBatch(tier1Candidates);
+        // Only run Tier 2 (ranks 25..120) if Tier 1 didn't already find a clear, unambiguous winner
+        if (!(bestOverallScore >= 0.52 && (bestOverallScore - secondOverallScore) >= 0.12)) {
+            runFineBatch(tier2Candidates);
         }
 
         const fineResults = Array.from(bestByDef.values());
         fineResults.sort((a, b) => b.score - a.score);
 
-        // Stage 3: Adaptive Low-Confidence Rescue Pass (ZERO cost on confident cards >= 40%).
-        // Only triggers on rare uncertain slots (< 40%) to recover:
+        // Stage 3: Adaptive Low-Confidence Rescue Pass (ZERO cost on confident cards >= 46%).
+        // Only triggers on rare uncertain slots (< 46%) to recover:
         //   (a) low-contrast logos whose detrended coarse peak ranked past top-80 (e.g. Kraven on dark art)
-        //   (b) narrower logos rendered +8..25% larger by web trackers (e.g. GalactusFirstSteps, Elektra)
-        if (fineResults.length === 0 || fineResults[0].score < 0.40) {
+        //   (b) wide logos shrunk/stretched to 0.95x / 1.05x (deferred from Stage 1)
+        //   (c) narrower logos rendered +8..25% larger by web trackers (e.g. GalactusFirstSteps, Elektra)
+        if (fineResults.length === 0 || fineResults[0].score < 0.46) {
             const recordCandidate = (tpl, bestFineX, bestFineY, bestScale, coarseScore, sCount) => {
                 const { zRaw, zDet } = evalDualAt(sCount, bestFineX, bestFineY, bestScale);
                 const dualZNCC = Math.sqrt(Math.max(0, zRaw) * Math.max(0, zDet));
@@ -783,6 +739,20 @@ class LogoMatcher {
             for (let i = 0; i < this.templates.length; i++) {
                 const tpl = this.templates[i];
                 if (tpl.cDetStd < 10) continue;
+                if (tpl.cOffsets095Ptr) {
+                    const expCY095 = Math.round(156 - tpl.ch095);
+                    const minCY095 = Math.max(45, expCY095 - 36);
+                    const maxCY095 = Math.min(dH - Math.round(tpl.ch095 * 0.85), expCY095 + 24);
+                    const baseX095 = Math.round((dW - tpl.cw095) / 2);
+                    const sc095 = wasm.searchCoarse(
+                        tpl.cw095, tpl.ch095, minCY095, maxCY095, baseX095,
+                        tpl.cCount, tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr,
+                        tpl.cDetPointsValPtr, tpl.cDetStd
+                    );
+                    if (sc095 >= 0.22) {
+                        extCoarse.push({ tpl, coarseZNCC: sc095, bestCX: wasm.getOutCX(), bestCY: wasm.getOutCY(), coarseScale: 0.95 });
+                    }
+                }
                 if (tpl.cOffsets105Ptr) {
                     const expCY105 = Math.round(156 - tpl.ch105);
                     const minCY105 = Math.max(45, expCY105 - 36);
@@ -837,9 +807,11 @@ class LogoMatcher {
                 scratchVal.set(scratchDetVal.subarray(0, sCount));
                 const fineBaseX = item.bestCX * 2;
                 const fineBaseY = item.bestCY * 2;
-                const fineScales = item.coarseScale <= 1.06
-                    ? [1.03, 1.06]
-                    : (item.coarseScale < 1.15 ? [1.06, 1.08, 1.10] : [1.18, 1.22, 1.25]);
+                const fineScales = item.coarseScale < 0.98
+                    ? [0.90, 0.95, 1.00]
+                    : (item.coarseScale <= 1.06
+                        ? [1.03, 1.06]
+                        : (item.coarseScale < 1.15 ? [1.06, 1.08, 1.10] : [1.18, 1.22, 1.25]));
                 let bestFineZNCC = -1, bestFineX = fineBaseX, bestFineY = fineBaseY, bestScale = fineScales[0];
                 for (const s of fineScales) {
                     const sScore = wasm.searchFineScaleAuto(

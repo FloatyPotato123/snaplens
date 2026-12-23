@@ -56,7 +56,7 @@ function canvasToRgbBase64(cardCanvas) {
 }
 
 async function fanOutBatches(slotResults, batchUrl) {
-    const BATCH_SIZE = 1; // 12 cards -> 12 parallel Vercel containers (1 card each)
+    const BATCH_SIZE = 3; // 12 cards -> 4 parallel Vercel containers (3 cards each)
     const token = getInternalToken();
     const batches = [];
     for (let i = 0; i < slotResults.length; i += BATCH_SIZE) {
