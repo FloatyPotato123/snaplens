@@ -166,7 +166,13 @@ async function scanImageBuffer(imageBuffer, batchUrl = null) {
     return scanner.scanDeck(rgbaSource);
 }
 
-function formatDeckMessage(result, elapsedMs) {
+function buildMessageUrl(interaction, targetId) {
+    if (!targetId || !interaction.channel_id) return null;
+    const guildPart = interaction.guild_id || '@me';
+    return `https://discord.com/channels/${guildPart}/${interaction.channel_id}/${targetId}`;
+}
+
+function formatDeckPayload(result, { authorName, messageUrl, imageUrl }) {
     const cards = (result.cards || []).map(s => s.selectedCard).filter(Boolean);
     const sorted = [...cards].sort((a, b) => {
         const ca = a.cost ?? 0;
@@ -176,10 +182,37 @@ function formatDeckMessage(result, elapsedMs) {
     });
 
     const lines = sorted.map(c => `\`(${c.cost ?? '?'})\` ${c.name || c.cardDefId}`);
-    const avgConf = Math.round((result.confidence || 0) * 100);
-    const header = `**SnapLens Deck** (${avgConf}% avg confidence · ${(elapsedMs / 1000).toFixed(1)}s)`;
+    const mid = Math.ceil(lines.length / 2);
+    const leftCol = lines.slice(0, mid).join('\n') || '\u200b';
+    const rightCol = lines.slice(mid).join('\n') || '\u200b';
 
-    return `${header}\n${lines.join(' · ')}\n\`\`\`\n${result.deckCode}\n\`\`\``;
+    const title = authorName ? `${authorName}'s Deck` : 'Marvel Snap Deck';
+    const embed = {
+        color: 0xfbbf24,
+        title,
+        fields: [
+            { name: '\u200b', value: leftCol, inline: true },
+            { name: '\u200b', value: rightCol, inline: true }
+        ]
+    };
+    if (messageUrl) embed.url = messageUrl;
+    if (imageUrl) embed.thumbnail = { url: imageUrl };
+
+    const editUrl = `${SNAPLENS_URL}?deck=${encodeURIComponent(result.deckCode)}`;
+
+    return {
+        content: `\`${result.deckCode}\``,
+        embeds: [embed],
+        components: [
+            {
+                type: 1,
+                components: [
+                    { type: 2, style: 5, label: 'Edit in SnapLens', url: editUrl },
+                    { type: 2, style: 2, label: 'Post to Channel', custom_id: 'post_public' }
+                ]
+            }
+        ]
+    };
 }
 
 async function patchOriginalResponse(applicationId, token, payload) {
@@ -195,8 +228,24 @@ async function patchOriginalResponse(applicationId, token, payload) {
     }
 }
 
-async function processScanAndFollowUp(interaction, imageUrl, batchUrl = null) {
-    const t0 = Date.now();
+async function postFollowUp(applicationId, token, payload) {
+    const url = `https://discord.com/api/v10/webhooks/${applicationId}/${token}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt > 0) await new Promise(r => setTimeout(r, 300));
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) return;
+        const txt = await res.text().catch(() => '');
+        if (res.status === 404 && attempt === 0) continue;
+        console.error(`[Discord] Webhook followup POST failed (${res.status}):`, txt);
+        return;
+    }
+}
+
+async function processScanAndFollowUp(interaction, imageUrl, batchUrl = null, meta = {}) {
     try {
         const imgRes = await fetch(imageUrl);
         if (!imgRes.ok) throw new Error(`Could not download image (HTTP ${imgRes.status})`);
@@ -211,21 +260,8 @@ async function processScanAndFollowUp(interaction, imageUrl, batchUrl = null) {
             throw new Error('Could not detect a 12-card Marvel Snap deck in this image.');
         }
 
-        const content = formatDeckMessage(result, Date.now() - t0);
-        const editUrl = `${SNAPLENS_URL}?deck=${encodeURIComponent(result.deckCode)}`;
-
-        await patchOriginalResponse(interaction.application_id, interaction.token, {
-            content,
-            components: [
-                {
-                    type: 1,
-                    components: [
-                        { type: 2, style: 5, label: 'Edit in SnapLens', url: editUrl },
-                        { type: 2, style: 2, label: 'Post to Channel', custom_id: 'post_public' }
-                    ]
-                }
-            ]
-        });
+        const payload = formatDeckPayload(result, { ...meta, imageUrl });
+        await patchOriginalResponse(interaction.application_id, interaction.token, payload);
     } catch (err) {
         console.error('[Discord] Scan failed:', err);
         await patchOriginalResponse(interaction.application_id, interaction.token, {
@@ -279,10 +315,13 @@ async function handler(req, res) {
             });
         }
 
-        // Immediately ACK within Discord's 3s window (ephemeral), then fan out 6 parallel batch workers on Vercel
+        // Immediately ACK within Discord's 3s window (ephemeral), then fan out 12 parallel batch workers on Vercel
         const host = req.headers['x-forwarded-host'] || req.headers.host || process.env.VERCEL_URL;
         const batchUrl = host ? (host.startsWith('http') ? `${host}/api/scan-batch` : `https://${host}/api/scan-batch`) : null;
-        waitUntil(processScanAndFollowUp(interaction, imageUrl, batchUrl));
+        const author = targetMsg && targetMsg.author;
+        const authorName = author ? (author.global_name || author.username) : null;
+        const messageUrl = buildMessageUrl(interaction, targetId);
+        waitUntil(processScanAndFollowUp(interaction, imageUrl, batchUrl, { authorName, messageUrl }));
         return res.status(200).json({
             type: 5,
             data: { flags: EPHEMERAL_FLAG }
@@ -291,8 +330,9 @@ async function handler(req, res) {
 
     // 3. "Post to Channel" button click
     if (interaction.type === 3 && interaction.data && interaction.data.custom_id === 'post_public') {
-        const content = interaction.message && interaction.message.content;
-        if (!content) {
+        const content = (interaction.message && interaction.message.content) || '';
+        const embeds = (interaction.message && interaction.message.embeds) || [];
+        if (!content && embeds.length === 0) {
             return res.status(200).json({
                 type: 4,
                 data: { flags: EPHEMERAL_FLAG, content: 'Nothing to post.' }
@@ -301,11 +341,33 @@ async function handler(req, res) {
 
         // Preserve only the "Edit in SnapLens" link button on the public post
         const linkBtn = interaction.message.components?.[0]?.components?.find(c => c.style === 5);
-        const components = linkBtn ? [{ type: 1, components: [linkBtn] }] : [];
+        const publicComponents = linkBtn ? [{ type: 1, components: [linkBtn] }] : [];
+        const updatedComponents = [
+            {
+                type: 1,
+                components: [
+                    ...(linkBtn ? [linkBtn] : []),
+                    { type: 2, style: 2, label: 'Posted', custom_id: 'post_public', disabled: true }
+                ]
+            }
+        ];
+
+        // ACK by updating the ephemeral message (disabling the button), then send a standalone
+        // public followup so Discord does not draw a broken reply header to the ephemeral message.
+        const responseSent = new Promise(resolve => res.once('finish', resolve));
+        waitUntil(
+            responseSent
+                .then(() => new Promise(r => setTimeout(r, 100)))
+                .then(() => postFollowUp(interaction.application_id, interaction.token, {
+                    content,
+                    embeds,
+                    components: publicComponents
+                }))
+        );
 
         return res.status(200).json({
-            type: 4,
-            data: { content, components }
+            type: 7,
+            data: { components: updatedComponents }
         });
     }
 
@@ -313,6 +375,6 @@ async function handler(req, res) {
 }
 
 handler.config = { api: { bodyParser: false } };
-handler._internal = { verifyDiscordSignature, extractImageUrl, scanImageBuffer, formatDeckMessage };
+handler._internal = { verifyDiscordSignature, extractImageUrl, scanImageBuffer, formatDeckPayload };
 
 module.exports = handler;
