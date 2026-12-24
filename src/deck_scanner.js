@@ -25,8 +25,6 @@ const _getScannerTemplateUtils = () => {
     return null;
 };
 
-const _SCANNER_EXCLUDE_TOKENS = (_getScannerTemplateUtils() && _getScannerTemplateUtils().NON_COLLECTIBLE_TOKENS) || new Set();
-
 const getDeckEncoder = () => {
     if (typeof DeckEncoder !== 'undefined') return DeckEncoder;
     if (typeof window !== 'undefined' && window.DeckEncoder) return window.DeckEncoder;
@@ -73,25 +71,12 @@ class DeckScanner {
     async initWorkers(templatesData) {
         try {
             const isBuffer = (templatesData instanceof ArrayBuffer);
-            let filteredTemplates = null;
-            if (!isBuffer) {
-                filteredTemplates = {};
-                for (const [id, tpl] of Object.entries(templatesData)) {
-                    if (!_SCANNER_EXCLUDE_TOKENS.has(id)) filteredTemplates[id] = tpl;
-                }
-            }
+            const parsedTemplates = isBuffer ? null : templatesData;
 
             // Try WebGPU Stage 1+2 first: when available, skip eager WASM worker pool (~125-185 MB saved on startup)
             if (typeof WebGPUMatcher !== 'undefined' && WebGPUMatcher.isSupported()) {
                 const gpuMatcher = new WebGPUMatcher();
-                let gpuTemplates = filteredTemplates;
-                if (!gpuTemplates && isBuffer) {
-                    const raw = JSON.parse(new TextDecoder().decode(templatesData));
-                    gpuTemplates = {};
-                    for (const [id, tpl] of Object.entries(raw)) {
-                        if (!_SCANNER_EXCLUDE_TOKENS.has(id)) gpuTemplates[id] = tpl;
-                    }
-                }
+                const gpuTemplates = parsedTemplates || JSON.parse(new TextDecoder().decode(templatesData));
                 const ok = await gpuMatcher.init(gpuTemplates);
                 if (ok) {
                     this.webgpuMatcher = gpuMatcher;
@@ -101,7 +86,7 @@ class DeckScanner {
             }
 
             // WebGPU unavailable — initialize full WASM SIMD worker pool
-            await this._spawnWasmWorkers(templatesData, filteredTemplates);
+            await this._spawnWasmWorkers(templatesData, parsedTemplates);
         } catch (err) {
             console.warn("[DeckScanner] Engine init failed, falling back to main thread:", err);
             this.workers = [];
@@ -144,7 +129,6 @@ class DeckScanner {
         const workerUrl = (typeof window !== "undefined" && window.location)
             ? new URL(`src/scanner_worker.js?v=${ver}`, window.location.href).href
             : `src/scanner_worker.js?v=${ver}`;
-        const excludeTokens = Array.from(_SCANNER_EXCLUDE_TOKENS);
 
         for (let i = 0; i < numWorkers; i++) {
             const w = new Worker(workerUrl);
@@ -169,7 +153,7 @@ class DeckScanner {
                 const tplCopy = templatesData.slice(0);
                 const wasmCopy = wasmBinary ? wasmBinary.slice(0) : null;
                 const transfers = wasmCopy ? [tplCopy, wasmCopy] : [tplCopy];
-                w.postMessage({ type: "INIT", templatesBuffer: tplCopy, wasmBinary: wasmCopy, excludeTokens }, transfers);
+                w.postMessage({ type: "INIT", templatesBuffer: tplCopy, wasmBinary: wasmCopy }, transfers);
             } else {
                 const filtered = filteredTemplates || templatesData;
                 w.postMessage({ type: "INIT", templates: filtered, wasmBinary });

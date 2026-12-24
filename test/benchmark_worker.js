@@ -6,15 +6,8 @@ const { execSync } = require('child_process');
 const { LayoutDetector } = require('../src/layout_detector.js');
 const { LogoMatcher } = require('../src/logo_matcher.js');
 
-// Load templates once per worker, excluding non-collectible tokens (Rock, Ninja, etc.)
-const rawTemplates = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/cards_templates.json'), 'utf8'));
-const { NON_COLLECTIBLE_TOKENS } = require('../src/template_utils.js');
-const templates = {};
-for (const [id, tpl] of Object.entries(rawTemplates)) {
-    if (!NON_COLLECTIBLE_TOKENS.has(id)) {
-        templates[id] = tpl;
-    }
-}
+// Load collectible card templates once per worker
+const templates = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/cards_templates.json'), 'utf8'));
 const matcher = new LogoMatcher(templates);
 
 function loadRgba(imgPath) {

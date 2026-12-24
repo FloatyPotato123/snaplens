@@ -3,18 +3,7 @@
  * Single source of truth used by LogoMatcher (WASM), WebGPUMatcher, DeckScanner, and benchmarks.
  */
 
-const ASSET_VERSION = '95';
-
-const NON_COLLECTIBLE_TOKENS = new Set([
-    'vibranium', 'Vibranium', 'Rock', 'Ninja', 'Demon', 'DoomBot', 'DoomBot2099', 'Drone',
-    'EbonyBlade', 'AcidArrow', 'BasicArrow', 'GrappleArrow', 'PymParticleArrow',
-    'Mjolnir', 'Stormbreaker', 'MuramasaShard', 'SinisterClone', 'TheVoid',
-    'TigerSpirit', 'WidowsBite', 'WidowsKiss', 'WinterSoldier', 'Pig', 'Ice', 'IceCube',
-    'MindStone', 'PowerStone', 'RealityStone', 'SoulStone', 'SpaceStone', 'TimeStone',
-    'Raptor', 'Monster', 'Chimichanga', 'CapsShield', 'Spell01Agamotto', 'Spell02Agamotto',
-    'Spell03Agamotto', 'Spell04Agamotto', 'Spell05Agamotto', 'TenRings', 'TheTenRings',
-    'ZombieHorde'
-]);
+const ASSET_VERSION = '96';
 
 function decodeBase64Bytes(b64) {
     if (typeof Buffer !== 'undefined') {
@@ -231,7 +220,6 @@ function unpackFineTemplate(sw, sh, maskBuf, sGray, scratch) {
 
 const TemplateUtils = {
     ASSET_VERSION,
-    NON_COLLECTIBLE_TOKENS,
     decodeBase64Bytes,
     buildCoarseTemplate,
     unpackFineTemplate

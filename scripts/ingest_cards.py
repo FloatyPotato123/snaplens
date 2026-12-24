@@ -35,18 +35,6 @@ SNAPCOMPLETE_CDN = "https://art.snapcomplete.com"
 # Native 1024x512 Unity logo sprite -> canonical 240x336 card canvas scale
 LOGO_SCALE = 0.3055
 
-# Non-collectible token/spell IDs that can never appear in a 12-card deck list
-NON_COLLECTIBLE_TOKENS = {
-    "vibranium", "Vibranium", "Rock", "Ninja", "Demon", "DoomBot", "DoomBot2099", "Drone",
-    "EbonyBlade", "AcidArrow", "BasicArrow", "GrappleArrow", "PymParticleArrow",
-    "Mjolnir", "Stormbreaker", "MuramasaShard", "SinisterClone", "TheVoid",
-    "TigerSpirit", "WidowsBite", "WidowsKiss", "WinterSoldier", "Pig", "Ice", "IceCube",
-    "MindStone", "PowerStone", "RealityStone", "SoulStone", "SpaceStone", "TimeStone",
-    "Raptor", "Monster", "Chimichanga", "CapsShield", "Spell01Agamotto", "Spell02Agamotto",
-    "Spell03Agamotto", "Spell04Agamotto", "Spell05Agamotto", "TenRings", "TheTenRings",
-    "ZombieHorde", "Squirrel", "Limbo",
-}
-
 os.makedirs(CACHE_DIR, exist_ok=True)
 
 
@@ -191,7 +179,7 @@ def main():
 
     for u in untapped:
         def_id = u.get("defId")
-        if not def_id or def_id in NON_COLLECTIBLE_TOKENS:
+        if not def_id:
             continue
         is_collectible = bool(u.get("collectible")) or bool(u.get("isSeasonPass"))
         if not is_collectible:
@@ -268,6 +256,11 @@ def main():
                     print(f"  [skip] {cid}: {e}")
                     tpl_failed += 1
 
+    # Keep cards_templates.json strictly aligned with collectible cards (including alternate-logo aliases)
+    is_valid_tpl = lambda k, v: (k in db_by_id) or (isinstance(v, dict) and v.get("cardDefId") in db_by_id)
+    pruned = len([k for k, v in tpls.items() if not is_valid_tpl(k, v)])
+    tpls = {k: v for k, v in tpls.items() if is_valid_tpl(k, v)}
+
     with open(DB_PATH, "w", encoding="utf-8") as f:
         json.dump(db, f, indent=2)
     with open(TPL_PATH, "w", encoding="utf-8") as f:
@@ -275,7 +268,7 @@ def main():
 
     print(
         f"Sync complete: {len(db)} cards in DB (+{cards_added} new, {stats_updated} OTA updates) | "
-        f"{len(tpls)} templates (+{tpl_updated} native SnapComplete logos, {tpl_failed} skipped)"
+        f"{len(tpls)} templates (+{tpl_updated} native SnapComplete logos, {pruned} pruned, {tpl_failed} skipped)"
     )
 
 
