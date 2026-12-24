@@ -173,6 +173,25 @@ function processImageFile(file) {
 
 let activeScanToken = 0;
 
+function cloneTemplate(templateId) {
+    return document.getElementById(templateId).content.cloneNode(true);
+}
+
+function renderGridError(grid, templateId, err) {
+    const frag = cloneTemplate(templateId);
+    frag.querySelector('[data-field="message"]').textContent = (err && err.message) || String(err);
+    grid.replaceChildren(frag);
+}
+
+function renderGridLoading(grid, statusText, showProgress = false) {
+    const frag = cloneTemplate('tpl-loading-state');
+    frag.querySelector('#progressStatus').textContent = statusText;
+    if (showProgress) {
+        frag.querySelector('[data-field="progressWrap"]').classList.remove('hidden');
+    }
+    grid.replaceChildren(frag);
+}
+
 // 3. Run Deck Scan
 async function runScan(img) {
     document.getElementById('previewContainer').classList.remove('hidden');
@@ -182,33 +201,16 @@ async function runScan(img) {
 
     if (!scanner) {
         if (initError) {
-            grid.innerHTML = `
-                <div class="col-span-full p-6 text-center text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl">
-                    <p class="font-bold text-sm mb-1">Database Initialization Failed</p>
-                    <p class="text-xs font-mono text-slate-400 mb-3">${initError.message || initError}</p>
-                    <p class="text-xs text-amber-300">If opening directly from disk (file://), run with a local server:<br><code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">node serve.js</code> or <code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">python3 -m http.server 8080</code></p>
-                </div>
-            `;
+            renderGridError(grid, 'tpl-init-error', initError);
             return;
         }
 
-        grid.innerHTML = `
-            <div class="col-span-full py-12 flex flex-col items-center justify-center text-center">
-                <div class="inline-block animate-spin w-8 h-8 border-3 border-nexus-gold border-t-transparent rounded-full mb-3"></div>
-                <p id="progressStatus" class="text-sm font-bold text-nexus-gold">Loading database & AI engine...</p>
-            </div>
-        `;
+        renderGridLoading(grid, 'Loading card database & scanner...', false);
 
         try {
             await initPromise;
         } catch (err) {
-            grid.innerHTML = `
-                <div class="col-span-full p-6 text-center text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl">
-                    <p class="font-bold text-sm mb-1">Database Initialization Failed</p>
-                    <p class="text-xs font-mono text-slate-400 mb-3">${err.message || err}</p>
-                    <p class="text-xs text-amber-300">If opening directly from disk (file://), run with a local server:<br><code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">node serve.js</code> or <code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">python3 -m http.server 8080</code></p>
-                </div>
-            `;
+            renderGridError(grid, 'tpl-init-error', err);
             return;
         }
     }
@@ -216,18 +218,10 @@ async function runScan(img) {
     if (!scanner) return;
     const scanToken = ++activeScanToken;
 
-    grid.innerHTML = `
-        <div class="col-span-full py-12 flex flex-col items-center justify-center text-center">
-            <div class="inline-block animate-spin w-8 h-8 border-3 border-nexus-gold border-t-transparent rounded-full mb-3"></div>
-            <p id="progressStatus" class="text-sm font-bold text-nexus-gold">Scanning 12 Cards...</p>
-            <div class="w-64 bg-slate-900 rounded-full h-2 mt-3 overflow-hidden border border-nexus-border">
-                <div id="progressBar" class="bg-nexus-gold h-2 rounded-full transition-all duration-300" style="width: 5%"></div>
-            </div>
-        </div>
-    `;
+    renderGridLoading(grid, 'Scanning 12 Cards...', true);
     document.getElementById('deckCodeInput').value = 'Scanning deck...';
     const scanTimeEl = document.getElementById('scanTime');
-    if (scanTimeEl) scanTimeEl.innerText = '';
+    if (scanTimeEl) scanTimeEl.textContent = '';
 
     const t0 = (typeof performance !== 'undefined') ? performance.now() : Date.now();
     try {
@@ -236,7 +230,7 @@ async function runScan(img) {
             const statusEl = document.getElementById('progressStatus');
             const barEl = document.getElementById('progressBar');
             const pct = Math.round((current / total) * 100);
-            if (statusEl) statusEl.innerText = `Scanning Card ${current} of ${total} (${pct}%)...`;
+            if (statusEl) statusEl.textContent = `Scanning Card ${current} of ${total} (${pct}%)...`;
             if (barEl) barEl.style.width = `${pct}%`;
         });
 
@@ -245,10 +239,10 @@ async function runScan(img) {
         const elapsed = Math.round((typeof performance !== 'undefined') ? (performance.now() - t0) : (Date.now() - t0));
         currentScanResult = result;
 
-        document.getElementById('layoutBadge').innerText = result.layout;
+        document.getElementById('layoutBadge').textContent = result.layout;
         document.getElementById('deckCodeInput').value = result.deckCode;
         if (scanTimeEl) {
-            scanTimeEl.innerText = `Scanned in ${elapsed}ms`;
+            scanTimeEl.textContent = `Scanned in ${elapsed}ms`;
         }
 
         renderCardsGrid(result.cards);
@@ -256,50 +250,36 @@ async function runScan(img) {
     } catch (err) {
         if (scanToken !== activeScanToken) return;
         console.error('Scan failed:', err);
-        grid.innerHTML = `
-            <div class="col-span-full p-6 text-center text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl">
-                <p class="font-bold text-sm mb-1">Scan Encountered an Error</p>
-                <p class="text-xs font-mono text-slate-400">${err.message || err}</p>
-            </div>
-        `;
+        renderGridError(grid, 'tpl-scan-error', err);
     }
 }
 
 // 4. Render Cards Grid
 function renderCardsGrid(cards) {
     const grid = document.getElementById('cardsGrid');
-    grid.innerHTML = '';
+    const fragment = document.createDocumentFragment();
 
     cards.forEach((slot, idx) => {
         const card = slot.selectedCard;
         const displayName = getCardDisplayName(card);
         const confidence = Math.round((slot.matchConfidence || 0) * 100);
 
-        const slotEl = document.createElement('div');
-        slotEl.className = 'card-slot bg-[#0d121a] border border-nexus-border hover:border-nexus-gold/50 rounded-xl p-1.5 sm:p-2.5 flex flex-col items-center relative overflow-hidden transition-all duration-150';
+        const slotFrag = cloneTemplate('tpl-card-slot');
+        slotFrag.querySelector('[data-field="slotNum"]').textContent = `#${idx + 1}`;
 
-        // Slot Header: Slot Number & Confidence
-        const headerEl = document.createElement('div');
-        headerEl.className = 'w-full flex items-center justify-between mb-1 sm:mb-1.5 px-0.5';
-        headerEl.innerHTML = `
-            <span class="text-[10px] sm:text-[11px] font-bold text-slate-400 font-mono">#${idx + 1}</span>
-            <span class="text-[9px] sm:text-[10px] font-bold font-mono px-1 sm:px-1.5 py-0.2 rounded ${confidence >= 70 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">
-                ${confidence}%
-            </span>
-        `;
-        slotEl.appendChild(headerEl);
+        const confEl = slotFrag.querySelector('[data-field="confidence"]');
+        confEl.textContent = `${confidence}%`;
+        confEl.className += confidence >= 70
+            ? ' bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+            : ' bg-amber-500/10 text-amber-400 border border-amber-500/20';
 
-        // Thumbnail Container (Canvas or Cached Slice)
-        const imgContainer = document.createElement('div');
-        imgContainer.className = 'w-full aspect-[5/7] rounded-lg mb-1.5 sm:mb-2 overflow-hidden border border-nexus-border bg-black/60 shadow-inner flex items-center justify-center';
-
+        const imgContainer = slotFrag.querySelector('[data-field="imgContainer"]');
         if (slot.cardCanvas) {
             const previewCanvas = document.createElement('canvas');
             previewCanvas.width = 240;
             previewCanvas.height = 336;
             previewCanvas.className = 'w-full h-full object-contain';
-            const pCtx = previewCanvas.getContext('2d');
-            pCtx.drawImage(slot.cardCanvas, 0, 0, 240, 336);
+            previewCanvas.getContext('2d').drawImage(slot.cardCanvas, 0, 0, 240, 336);
             imgContainer.appendChild(previewCanvas);
         } else if (slot.thumbnailDataUrl) {
             const img = document.createElement('img');
@@ -324,27 +304,13 @@ function renderCardsGrid(cards) {
                 imgContainer.appendChild(img);
             }
         }
-        slotEl.appendChild(imgContainer);
 
-        // Card Name Swap Button
-        const btnEl = document.createElement('button');
-        btnEl.type = 'button';
-        btnEl.className = 'w-full py-1 px-1.5 sm:py-1.5 sm:px-2 rounded-lg bg-nexus-surface hover:bg-nexus-surfaceHover border border-nexus-border hover:border-nexus-gold/40 text-[11px] sm:text-xs font-semibold text-slate-200 hover:text-nexus-gold flex items-center justify-between transition-colors group';
-        btnEl.title = 'Click to swap card';
-        btnEl.innerHTML = `
-            <span class="truncate pr-1">${displayName}</span>
-            <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-nexus-muted group-hover:text-nexus-gold shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="17 1 21 5 17 9"></polyline>
-                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
-                <polyline points="7 23 3 19 7 15"></polyline>
-                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-            </svg>
-        `;
-        btnEl.addEventListener('click', () => openCardPicker(idx));
-        slotEl.appendChild(btnEl);
-
-        grid.appendChild(slotEl);
+        slotFrag.querySelector('[data-field="name"]').textContent = displayName;
+        slotFrag.querySelector('[data-action="swap"]').addEventListener('click', () => openCardPicker(idx));
+        fragment.appendChild(slotFrag);
     });
+
+    grid.replaceChildren(fragment);
 }
 
 // 5. Searchable Card Picker Modal Logic
@@ -353,15 +319,13 @@ function openCardPicker(slotIdx) {
     const slot = currentScanResult.cards[slotIdx];
     const currentCard = slot.selectedCard;
 
-    document.getElementById('modalTitle').innerText = `Swap Card — Slot #${slotIdx + 1} (${getCardDisplayName(currentCard)})`;
-    const modal = document.getElementById('cardPickerModal');
-    modal.classList.remove('hidden');
+    document.getElementById('modalTitle').textContent = `Swap Card — Slot #${slotIdx + 1} (${getCardDisplayName(currentCard)})`;
+    document.getElementById('cardPickerModal').classList.remove('hidden');
 
     const searchInput = document.getElementById('cardSearchInput');
     searchInput.value = '';
 
     const altListEl = document.getElementById('modalAlternativesList');
-    altListEl.innerHTML = '';
     let alternatives = [];
     if (slot.candidateMatches && Array.isArray(slot.candidateMatches)) {
         alternatives = slot.candidateMatches
@@ -371,19 +335,17 @@ function openCardPicker(slotIdx) {
 
     if (alternatives.length > 0) {
         document.getElementById('modalAlternativesSection').classList.remove('hidden');
+        const altFrag = document.createDocumentFragment();
         alternatives.forEach(alt => {
-            const altName = getCardDisplayName(alt.card);
-            const pct = Math.round((alt.score || 0) * 100);
-            const altBtn = document.createElement('button');
-            altBtn.className = 'p-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-nexus-border hover:border-nexus-gold/40 text-left flex items-center justify-between transition-colors';
-            altBtn.innerHTML = `
-                <span class="text-xs font-semibold text-slate-200 truncate pr-2">${altName}</span>
-                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-nexus-gold/10 text-nexus-gold shrink-0">${pct}%</span>
-            `;
-            altBtn.onclick = () => selectCardFromModal(alt.card.cardDefId);
-            altListEl.appendChild(altBtn);
+            const btnFrag = cloneTemplate('tpl-modal-alt');
+            btnFrag.querySelector('[data-field="name"]').textContent = getCardDisplayName(alt.card);
+            btnFrag.querySelector('[data-field="score"]').textContent = `${Math.round((alt.score || 0) * 100)}%`;
+            btnFrag.querySelector('button').addEventListener('click', () => selectCardFromModal(alt.card.cardDefId));
+            altFrag.appendChild(btnFrag);
         });
+        altListEl.replaceChildren(altFrag);
     } else {
+        altListEl.replaceChildren();
         document.getElementById('modalAlternativesSection').classList.add('hidden');
     }
 
@@ -410,8 +372,6 @@ document.getElementById('cardPickerModal').addEventListener('click', (e) => {
 
 function renderModalCardList(query) {
     const listEl = document.getElementById('modalAllCardsList');
-    listEl.innerHTML = '';
-
     const q = query.trim().toLowerCase();
     const currentCard = activeModalSlotIdx !== null ? currentScanResult.cards[activeModalSlotIdx].selectedCard : null;
     const currentDefId = currentCard ? currentCard.cardDefId : null;
@@ -423,30 +383,29 @@ function renderModalCardList(query) {
             (c.cardDefId && c.cardDefId.toLowerCase().includes(q));
     }).sort((a, b) => a.name.localeCompare(b.name));
 
-    document.getElementById('filteredCardCount').innerText = filtered.length;
+    document.getElementById('filteredCardCount').textContent = filtered.length;
 
-    const visibleCards = filtered.slice(0, 50);
-    visibleCards.forEach(c => {
+    const fragment = document.createDocumentFragment();
+    filtered.slice(0, 50).forEach(c => {
         const isCurrent = c.cardDefId === currentDefId;
-        const cardRow = document.createElement('button');
-        cardRow.className = `w-full px-3 py-2 rounded-lg text-left flex items-center justify-between transition-colors ${isCurrent ? 'bg-nexus-gold/15 border border-nexus-gold/40 text-nexus-gold' : 'hover:bg-slate-900 border border-transparent text-slate-300'
-            }`;
-        cardRow.innerHTML = `
-            <div class="flex items-center space-x-2.5 truncate pr-2">
-                <span class="text-xs font-semibold text-slate-100 truncate">${c.name}</span>
-            </div>
-            <span class="text-[11px] font-mono text-nexus-muted shrink-0">${c.cost} Cost / ${c.power} Power</span>
-        `;
-        cardRow.onclick = () => selectCardFromModal(c.cardDefId);
-        listEl.appendChild(cardRow);
+        const rowFrag = cloneTemplate('tpl-modal-card-row');
+        const btn = rowFrag.querySelector('button');
+        btn.className += isCurrent
+            ? ' bg-nexus-gold/15 border border-nexus-gold/40 text-nexus-gold'
+            : ' hover:bg-slate-900 border border-transparent text-slate-300';
+        rowFrag.querySelector('[data-field="name"]').textContent = c.name;
+        rowFrag.querySelector('[data-field="stats"]').textContent = `${c.cost} Cost / ${c.power} Power`;
+        btn.addEventListener('click', () => selectCardFromModal(c.cardDefId));
+        fragment.appendChild(rowFrag);
     });
 
     if (filtered.length > 50) {
         const hint = document.createElement('div');
         hint.className = 'text-center py-2 text-[11px] text-nexus-muted';
-        hint.innerText = `+${filtered.length - 50} more cards. Type in search to narrow down.`;
-        listEl.appendChild(hint);
+        hint.textContent = `+${filtered.length - 50} more cards. Type in search to narrow down.`;
+        fragment.appendChild(hint);
     }
+    listEl.replaceChildren(fragment);
 }
 
 function selectCardFromModal(defId) {
@@ -459,7 +418,7 @@ function selectCardFromModal(defId) {
     slot.matchConfidence = 1.0;
 
     const cardDefIds = currentScanResult.cards.map(s => s.selectedCard ? s.selectedCard.cardDefId : 'Unknown');
-    currentScanResult.deckCode = DeckEncoder.encodeDeck(cardDefIds, 'Custom Marvel Snap Deck');
+    currentScanResult.deckCode = DeckEncoder.encodeDeck(cardDefIds, 'Custom Marvel Snap Deck', cardsDb);
     document.getElementById('deckCodeInput').value = currentScanResult.deckCode;
 
     renderCardsGrid(currentScanResult.cards);
@@ -560,65 +519,43 @@ function renderRecentScans() {
     const badge = document.getElementById('recentCountBadge');
     const recents = getRecentScans();
 
-    badge.innerText = recents.length;
+    badge.textContent = recents.length;
     if (recents.length === 0) {
         clearBtn.classList.add('hidden');
-        listEl.innerHTML = `
-            <div class="text-center py-6 text-nexus-muted text-xs">
-                No recent scans yet. Paste or drop a deck screenshot to start.
-            </div>
-        `;
+        listEl.replaceChildren(cloneTemplate('tpl-recent-empty'));
         return;
     }
 
     clearBtn.classList.remove('hidden');
-    listEl.innerHTML = '';
+    const fragment = document.createDocumentFragment();
 
     recents.forEach(entry => {
-        const itemEl = document.createElement('div');
-        itemEl.className = 'p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-nexus-border hover:border-slate-700 transition-all flex items-center space-x-3 cursor-pointer group';
-        itemEl.onclick = () => loadRecentScan(entry.id);
+        const itemFrag = cloneTemplate('tpl-recent-item');
+        const rootEl = itemFrag.firstElementChild;
+        rootEl.addEventListener('click', () => loadRecentScan(entry.id));
 
-        const timeAgo = formatTimeAgo(entry.timestamp);
-        const titleStr = entry.cardNames ? entry.cardNames.slice(0, 3).join(', ') + '...' : 'Marvel Snap Deck';
-
-        // Thumbnail image on left
-        let thumbHtml = '';
-        if (entry.deckThumb) {
-            thumbHtml = `<img src="${entry.deckThumb}" class="w-12 h-10 rounded-lg object-cover border border-nexus-border bg-black/60 shrink-0" alt="Deck" />`;
-        } else if (entry.cards && entry.cards[0]?.thumb) {
-            thumbHtml = `<img src="${entry.cards[0].thumb}" class="w-12 h-10 rounded-lg object-cover border border-nexus-border bg-black/60 shrink-0" alt="Deck" />`;
+        const thumbSrc = entry.deckThumb || (entry.cards && entry.cards[0]?.thumb) || '';
+        if (thumbSrc) {
+            const img = itemFrag.querySelector('[data-field="thumbImg"]');
+            img.src = thumbSrc;
+            img.classList.remove('hidden');
         } else {
-            thumbHtml = `<div class="w-12 h-10 rounded-lg bg-slate-800 border border-nexus-border flex items-center justify-center text-xs text-amber-400 shrink-0 font-bold">🃏</div>`;
+            itemFrag.querySelector('[data-field="thumbFallback"]').classList.remove('hidden');
         }
 
-        itemEl.innerHTML = `
-            ${thumbHtml}
-            <div class="flex-1 min-w-0 flex flex-col justify-center">
-                <span class="text-xs font-bold text-slate-200 group-hover:text-amber-300 transition-colors truncate">${titleStr}</span>
-                <span class="text-[11px] text-nexus-muted">${timeAgo}</span>
-            </div>
-            <div class="flex items-center space-x-1.5 shrink-0" onclick="event.stopPropagation()">
-                <button onclick="loadRecentScan('${entry.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white font-medium text-xs transition-colors">
-                    Load
-                </button>
-                <button onclick="copySpecificDeckCode('${entry.deckCode}', this)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white font-medium text-xs transition-colors flex items-center space-x-1">
-                    <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                    </svg>
-                    <span>Copy</span>
-                </button>
-                <button onclick="deleteRecentScan('${entry.id}', event)" title="Delete scan" class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors ml-0.5" aria-label="Delete scan">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-        `;
-        listEl.appendChild(itemEl);
+        const titleStr = entry.cardNames ? entry.cardNames.slice(0, 3).join(', ') + '...' : 'Marvel Snap Deck';
+        itemFrag.querySelector('[data-field="title"]').textContent = titleStr;
+        itemFrag.querySelector('[data-field="timeAgo"]').textContent = formatTimeAgo(entry.timestamp);
+
+        itemFrag.querySelector('[data-field="actions"]').addEventListener('click', (e) => e.stopPropagation());
+        itemFrag.querySelector('[data-action="load"]').addEventListener('click', () => loadRecentScan(entry.id));
+        itemFrag.querySelector('[data-action="copy"]').addEventListener('click', (e) => copySpecificDeckCode(entry.deckCode, e.currentTarget));
+        itemFrag.querySelector('[data-action="delete"]').addEventListener('click', (e) => deleteRecentScan(entry.id, e));
+
+        fragment.appendChild(itemFrag);
     });
+
+    listEl.replaceChildren(fragment);
 }
 
 function deleteRecentScan(id, event) {
@@ -726,9 +663,15 @@ function copyDeckCode() {
 function copySpecificDeckCode(code, btn) {
     if (!code) return;
     navigator.clipboard.writeText(code).then(() => {
-        const origHtml = btn.innerHTML;
-        btn.innerHTML = `<span class="text-emerald-400 font-bold">✓ Copied</span>`;
-        setTimeout(() => { btn.innerHTML = origHtml; }, 1500);
+        const label = btn.querySelector('[data-field="copyLabel"]');
+        if (!label) return;
+        label.textContent = '✓ Copied';
+        label.classList.add('text-emerald-400', 'font-bold');
+        clearTimeout(btn._resetTimer);
+        btn._resetTimer = setTimeout(() => {
+            label.textContent = 'Copy';
+            label.classList.remove('text-emerald-400', 'font-bold');
+        }, 1500);
     });
 }
 

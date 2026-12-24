@@ -40,12 +40,63 @@ const getTemplateUtils = () => {
 };
 
 const MARVEL_SNAP_LOGO_SPEC = {
+    // Canonical normalized card canvas (5:7 aspect ratio)
     CANVAS_WIDTH: 240,
     CANVAS_HEIGHT: 336,
-    LOGO_BASELINE_MAX_Y: 350,
-    WIDE_LOGO_MIN_WIDTH: 150,
-    ASPECT_TOLERANCE_SCALES: [0.90, 0.95, 1.03, 1.06]
+    LOGO_BASELINE_MAX_Y: 350,            // Hard lower bound during fine search
+    WIDE_LOGO_MIN_WIDTH: 150,            // Logos >= 150px wide get aspect-scale tolerance
+    ASPECT_TOLERANCE_SCALES: [0.90, 0.95, 1.03, 1.06],
+
+    // Stage 1 coarse search window (at 1/2 resolution: 120x168)
+    COARSE_EXPECTED_BASELINE_Y: 156,     // Expected logo bottom in half-res card space
+    COARSE_MIN_Y: 50,                    // Never search inside the top Cost/Power badge strip
+    COARSE_SEARCH_UP_PX: 36,             // Search up to 36 half-res px above expected baseline
+    COARSE_SEARCH_DOWN_PX: 24,           // Search up to 24 half-res px below expected baseline
+    COARSE_MIN_DET_STD: 10,              // Minimum detrended template contrast to run det channel
+
+    // Stage 2 two-tier fine candidate budgets and early-exit thresholds
+    TIER1_RAW_CANDIDATES: 25,
+    TIER1_DET_CANDIDATES: 20,
+    TIER2_RAW_CANDIDATES: 120,
+    TIER2_DET_CANDIDATES: 80,
+    EARLY_EXIT_MIN_SCORE: 0.52,          // Confident winner score to skip Tier 2
+    EARLY_EXIT_MIN_MARGIN: 0.12,         // Required lead over #2 candidate to skip Tier 2
+    SCALE_SEARCH_MIN_GAIN: 0.035,        // Non-1.0x scale must beat 1.0x by >= 0.035 to avoid noise overfitting
+    SCALE_SEARCH_SKIP_FINE_SCORE: 0.72,  // Already-strong 1.0x fine score skips extra aspect scales
+    SCALE_SEARCH_SKIP_BEST_SCORE: 0.58,  // Once a card has a strong leader, skip aspect scales on weak candidates
+
+    // Layout prior penalties (penalize matches that drift out of the title banner zone)
+    BASELINE_MIN_Y: 250,                 // Logos above y=250 are usually character artwork false positives
+    BASELINE_MAX_Y: 345,                 // Logos past y=345 spill off the bottom edge of the card
+    BASELINE_PENALTY_PER_PX: 0.010,
+    CENTER_MAX_DX: 18,                   // Card titles are centered; penalize horizontal drift > 18px
+    CENTER_PENALTY_PER_PX: 0.005,
+
+    // Stage 3 rescue pass (only runs on rare uncertain slots)
+    RESCUE_TRIGGER_SCORE: 0.46,          // Trigger deeper detrended + scaled coarse rescue below 46%
+    RESCUE_DEEP_DET_END: 180,            // Deep detrended coarse ranks 80..180
+    RESCUE_EXT_MIN_COARSE: 0.22,
+    RESCUE_EXT_MAX_WIDTH: 215,           // Narrower logos that web trackers sometimes upscale +8..25%
+    RESCUE_EXT_COARSE_SCALES: [1.08, 1.22],
+    RESCUE_EXT_TOP_K: 30,
 };
+
+function computeLayoutPenalty(tplWidth, tplHeight, bestFineX, bestFineY, bestScale, canvasWidth) {
+    const actualBaseline = bestFineY + Math.round(tplHeight * bestScale);
+    let penalty = 0;
+    if (actualBaseline < MARVEL_SNAP_LOGO_SPEC.BASELINE_MIN_Y) {
+        penalty += (MARVEL_SNAP_LOGO_SPEC.BASELINE_MIN_Y - actualBaseline) * MARVEL_SNAP_LOGO_SPEC.BASELINE_PENALTY_PER_PX;
+    } else if (actualBaseline > MARVEL_SNAP_LOGO_SPEC.BASELINE_MAX_Y) {
+        penalty += (actualBaseline - MARVEL_SNAP_LOGO_SPEC.BASELINE_MAX_Y) * MARVEL_SNAP_LOGO_SPEC.BASELINE_PENALTY_PER_PX;
+    }
+
+    const expBaseX = Math.round((canvasWidth - tplWidth * bestScale) / 2);
+    const dx = Math.abs(bestFineX - expBaseX);
+    if (dx > MARVEL_SNAP_LOGO_SPEC.CENTER_MAX_DX) {
+        penalty += (dx - MARVEL_SNAP_LOGO_SPEC.CENTER_MAX_DX) * MARVEL_SNAP_LOGO_SPEC.CENTER_PENALTY_PER_PX;
+    }
+    return penalty;
+}
 
 class LogoMatcher {
     constructor(templatesData = null, wasmBinary = null, collectibleSet = null) {
@@ -395,11 +446,11 @@ class LogoMatcher {
             for (let i = 0; i < this.templates.length; i++) {
                 const tpl = this.templates[i];
                 const cw = tpl.cw, ch = tpl.ch;
-                const expCY = Math.round(156 - ch);
-                const minCY = Math.max(50, expCY - 36);
-                const maxCY = Math.min(dH - Math.round(ch * 0.85), expCY + 24);
+                const expCY = Math.round(MARVEL_SNAP_LOGO_SPEC.COARSE_EXPECTED_BASELINE_Y - ch);
+                const minCY = Math.max(MARVEL_SNAP_LOGO_SPEC.COARSE_MIN_Y, expCY - MARVEL_SNAP_LOGO_SPEC.COARSE_SEARCH_UP_PX);
+                const maxCY = Math.min(dH - Math.round(ch * 0.85), expCY + MARVEL_SNAP_LOGO_SPEC.COARSE_SEARCH_DOWN_PX);
                 const baseX1 = Math.round((dW - cw) / 2);
-                const hasDet = tpl.cDetStd >= 10;
+                const hasDet = tpl.cDetStd >= MARVEL_SNAP_LOGO_SPEC.COARSE_MIN_DET_STD;
 
                 const rScore = wasm.searchCoarseDual(
                     cw, ch, minCY, maxCY, baseX1,
@@ -426,10 +477,10 @@ class LogoMatcher {
         detCoarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
 
         // Merge top candidates into Tier 1 (fast early-exit set) and Tier 2 (deep fallback set)
-        const TIER1_RAW = 25;
-        const TIER1_DET = 20;
-        const topRaw = rawCoarseScores.slice(0, 120);
-        const topDet = detCoarseScores.slice(0, 80);
+        const TIER1_RAW = MARVEL_SNAP_LOGO_SPEC.TIER1_RAW_CANDIDATES;
+        const TIER1_DET = MARVEL_SNAP_LOGO_SPEC.TIER1_DET_CANDIDATES;
+        const topRaw = rawCoarseScores.slice(0, MARVEL_SNAP_LOGO_SPEC.TIER2_RAW_CANDIDATES);
+        const topDet = detCoarseScores.slice(0, MARVEL_SNAP_LOGO_SPEC.TIER2_DET_CANDIDATES);
         const rawByDef = new Map();
         const tier1Candidates = [];
         const tier2Candidates = [];
@@ -559,8 +610,8 @@ class LogoMatcher {
 
                 const rankInChannel = item.rankInChannel;
                 const needsScaleSearch = (tpl.sw >= MARVEL_SNAP_LOGO_SPEC.WIDE_LOGO_MIN_WIDTH) &&
-                    (bestFineZNCC < 0.72) &&
-                    (bestOverallScore < 0.58 || bestFineZNCC >= 0.35) &&
+                    (bestFineZNCC < MARVEL_SNAP_LOGO_SPEC.SCALE_SEARCH_SKIP_FINE_SCORE) &&
+                    (bestOverallScore < MARVEL_SNAP_LOGO_SPEC.SCALE_SEARCH_SKIP_BEST_SCORE || bestFineZNCC >= 0.35) &&
                     ((rankInChannel < 45 && (item.coarseZNCC >= 0.24 || bestFineZNCC >= 0.12)) || (rankInChannel < 90 && item.scaledCoarse));
 
                 if (needsScaleSearch) {
@@ -579,7 +630,7 @@ class LogoMatcher {
                             tplStd
                         );
 
-                        if (sScore > bestFineZNCC && (sScore - base100ZNCC >= 0.035)) {
+                        if (sScore > bestFineZNCC && (sScore - base100ZNCC >= MARVEL_SNAP_LOGO_SPEC.SCALE_SEARCH_MIN_GAIN)) {
                             bestFineZNCC = sScore;
                             bestFineX = wasm.getOutCX();
                             bestFineY = wasm.getOutCY();
@@ -591,22 +642,7 @@ class LogoMatcher {
                 // Dual-channel geometric mean: requires BOTH raw luminance match AND horizontal letter detail
                 const { zRaw, zDet } = evalDualAt(sCount, bestFineX, bestFineY, bestScale);
                 const dualZNCC = Math.sqrt(Math.max(0, zRaw) * Math.max(0, zDet));
-
-                // Natural bounds check: card logos reside in the lower card region
-                const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
-                let penalty = 0;
-                if (actualBaseline < 250) {
-                    penalty += (250 - actualBaseline) * 0.010;
-                } else if (actualBaseline > 345) {
-                    penalty += (actualBaseline - 345) * 0.010;
-                }
-
-                const expBaseX = Math.round((cW - tpl.sw * bestScale) / 2);
-                const dx = Math.abs(bestFineX - expBaseX);
-                if (dx > 18) {
-                    penalty += (dx - 18) * 0.005;
-                }
-
+                const penalty = computeLayoutPenalty(tpl.sw, tpl.sh, bestFineX, bestFineY, bestScale, cW);
                 const finalScore = Math.max(0, (isFinite(dualZNCC) ? dualZNCC : 0) - penalty);
 
                 const prev = bestByDef.get(tpl.defId);
@@ -641,7 +677,7 @@ class LogoMatcher {
 
         runFineBatch(tier1Candidates);
         // Only run Tier 2 (ranks 25..120) if Tier 1 didn't already find a clear, unambiguous winner
-        if (!(bestOverallScore >= 0.52 && (bestOverallScore - secondOverallScore) >= 0.12)) {
+        if (!(bestOverallScore >= MARVEL_SNAP_LOGO_SPEC.EARLY_EXIT_MIN_SCORE && (bestOverallScore - secondOverallScore) >= MARVEL_SNAP_LOGO_SPEC.EARLY_EXIT_MIN_MARGIN)) {
             runFineBatch(tier2Candidates);
         }
 
@@ -653,17 +689,11 @@ class LogoMatcher {
         //   (a) low-contrast logos whose detrended coarse peak ranked past top-80 (e.g. Kraven on dark art)
         //   (b) wide logos shrunk/stretched to 0.95x / 1.05x (deferred from Stage 1)
         //   (c) narrower logos rendered +8..25% larger by web trackers (e.g. GalactusFirstSteps, Elektra)
-        if (fineResults.length === 0 || fineResults[0].score < 0.46) {
+        if (fineResults.length === 0 || fineResults[0].score < MARVEL_SNAP_LOGO_SPEC.RESCUE_TRIGGER_SCORE) {
             const recordCandidate = (tpl, bestFineX, bestFineY, bestScale, coarseScore, sCount) => {
                 const { zRaw, zDet } = evalDualAt(sCount, bestFineX, bestFineY, bestScale);
                 const dualZNCC = Math.sqrt(Math.max(0, zRaw) * Math.max(0, zDet));
-                const actualBaseline = bestFineY + Math.round(tpl.sh * bestScale);
-                let penalty = 0;
-                if (actualBaseline < 250) penalty += (250 - actualBaseline) * 0.010;
-                else if (actualBaseline > 345) penalty += (actualBaseline - 345) * 0.010;
-                const expBaseX = Math.round((cW - tpl.sw * bestScale) / 2);
-                const dx = Math.abs(bestFineX - expBaseX);
-                if (dx > 18) penalty += (dx - 18) * 0.005;
+                const penalty = computeLayoutPenalty(tpl.sw, tpl.sh, bestFineX, bestFineY, bestScale, cW);
                 const finalScore = Math.max(0, (isFinite(dualZNCC) ? dualZNCC : 0) - penalty);
                 const prev = bestByDef.get(tpl.defId);
                 if (!prev || finalScore > prev.score) {
@@ -676,7 +706,7 @@ class LogoMatcher {
 
             // Rescue A: deeper detrended coarse candidates (ranks 80..180)
             this.wasmCardGray.set(detCardGray);
-            const deepDet = detCoarseScores.slice(80, 180);
+            const deepDet = detCoarseScores.slice(MARVEL_SNAP_LOGO_SPEC.TIER2_DET_CANDIDATES, MARVEL_SNAP_LOGO_SPEC.RESCUE_DEEP_DET_END);
             for (let i = 0; i < deepDet.length; i++) {
                 const item = deepDet[i];
                 const tpl = item.tpl;

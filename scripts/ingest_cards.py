@@ -147,7 +147,7 @@ def pack_logo_template(webp_path, name, cost, power):
         return None
 
     # Reject pre-release placeholder text strips
-    if sw >= 195 and sh <= 36 and std < 2400.0:
+    if is_broken_placeholder({"sw": sw, "sh": sh, "sStd": std}):
         return None
 
     packed_mask = np.packbits(mask_arr.ravel(), bitorder="little").tobytes()

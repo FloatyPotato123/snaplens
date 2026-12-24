@@ -1,37 +1,9 @@
 const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
-
-const { NON_COLLECTIBLE_TOKENS } = require('../src/template_utils.js');
-const { LogoMatcher } = require('../src/logo_matcher.js');
-
-let cachedMatcher = null;
-
-function getMatcher() {
-    if (cachedMatcher) return cachedMatcher;
-    const rootDir = path.join(__dirname, '..');
-    const rawTemplates = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/cards_templates.json'), 'utf8'));
-    const wasmBinary = fs.readFileSync(path.join(rootDir, 'src/wasm/matcher.wasm'));
-
-    const templates = {};
-    for (const [id, tpl] of Object.entries(rawTemplates)) {
-        if (!NON_COLLECTIBLE_TOKENS.has(id)) {
-            templates[id] = tpl;
-        }
-    }
-
-    cachedMatcher = new LogoMatcher(templates, wasmBinary);
-    return cachedMatcher;
-}
-
-function expectedInternalToken() {
-    const key = process.env.DISCORD_PUBLIC_KEY || '';
-    return crypto.createHash('sha256').update('snaplens-batch:' + key).digest('hex');
-}
+const { getCachedMatcher, getInternalToken } = require('./_shared.js');
 
 function verifyInternalToken(headerVal) {
     if (!headerVal || !process.env.DISCORD_PUBLIC_KEY) return false;
-    const expected = Buffer.from(expectedInternalToken(), 'utf8');
+    const expected = Buffer.from(getInternalToken(), 'utf8');
     const actual = Buffer.from(String(headerVal), 'utf8');
     if (expected.length !== actual.length) return false;
     return crypto.timingSafeEqual(expected, actual);
@@ -70,7 +42,7 @@ module.exports = async function handler(req, res) {
             return res.status(400).json({ error: 'Invalid batch size' });
         }
 
-        const matcher = getMatcher();
+        const matcher = getCachedMatcher();
         const results = cards.map((c) => {
             const canvas = rgbBase64ToCanvas(c.rgbBase64, c.width, c.height);
             const ranked = matcher.matchCard(canvas);

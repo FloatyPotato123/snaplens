@@ -3,7 +3,7 @@
  * Single source of truth used by LogoMatcher (WASM), WebGPUMatcher, DeckScanner, and benchmarks.
  */
 
-const ASSET_VERSION = '92';
+const ASSET_VERSION = '95';
 
 const NON_COLLECTIBLE_TOKENS = new Set([
     'vibranium', 'Vibranium', 'Rock', 'Ninja', 'Demon', 'DoomBot', 'DoomBot2099', 'Drone',

@@ -8,6 +8,14 @@
  * 4. Official Base64 Marvel Snap Deck Code Generation
  */
 
+const DECK_SOLVER_CONFIG = {
+    // Cards scoring >= 65% act as trusted Cost anchors for monotonic (1->6) deck-order bounds
+    COST_ANCHOR_MIN_SCORE: 0.65,
+    // Score penalty per point of Energy Cost outside the anchor-derived [minCost, maxCost] envelope
+    COST_VIOLATION_PENALTY: 0.08,
+    MAX_CARD_COST: 10,
+};
+
 const _getScannerTemplateUtils = () => {
     if (typeof TemplateUtils !== 'undefined') return TemplateUtils;
     if (typeof window !== 'undefined' && window.TemplateUtils) return window.TemplateUtils;
@@ -419,7 +427,7 @@ class DeckScanner {
         const anchors = [];
         for (let i = 0; i < slotResults.length; i++) {
             const top = slotCandidatePools[i]?.[0];
-            if (top && top.score >= 0.65 && top.card && top.card.cost > 0) {
+            if (top && top.score >= DECK_SOLVER_CONFIG.COST_ANCHOR_MIN_SCORE && top.card && top.card.cost > 0) {
                 anchors.push({ slot: i, cost: top.card.cost, weight: top.score });
             }
         }
@@ -444,7 +452,7 @@ class DeckScanner {
         validAnchors.reverse();
 
         const minCost = new Array(slotResults.length).fill(0);
-        const maxCost = new Array(slotResults.length).fill(10);
+        const maxCost = new Array(slotResults.length).fill(DECK_SOLVER_CONFIG.MAX_CARD_COST);
         for (const a of validAnchors) {
             for (let j = a.slot; j < slotResults.length; j++) {
                 if (a.cost > minCost[j]) minCost[j] = a.cost;
@@ -467,7 +475,7 @@ class DeckScanner {
                     const c = cand.card.cost;
                     const costViol = Math.max(0, minCost[sIdx] - c, c - maxCost[sIdx]);
                     if (costViol > 0) {
-                        adjustedScore -= costViol * 0.08;
+                        adjustedScore -= costViol * DECK_SOLVER_CONFIG.COST_VIOLATION_PENALTY;
                     }
                 }
                 allPairs.push({

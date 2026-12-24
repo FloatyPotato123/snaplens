@@ -12,6 +12,17 @@
 const MARVEL_SNAP_GEOMETRY = {
     // Physical aspect ratio of Marvel Snap cards (240x336 -> 1:1.40)
     CARD_ASPECT_RATIO: 1.40,
+    CANVAS_WIDTH: 240,
+    CANVAS_HEIGHT: 336,
+    // Downscale cap for the initial global lattice search (<25ms)
+    LATTICE_MAX_DIM: 320,
+    // Viewport aspect ratio cutoffs for candidate grid shapes (6x2 vs 4x3 vs 3x4)
+    LANDSCAPE_MIN_AR: 1.15,
+    NARROW_SIDEBAR_MAX_AR: 0.65,
+    // Badge chrominance thresholds (Cost = blue circle top-left, Power = orange circle top-right)
+    BADGE_CHROMA_THRESHOLD: 25,
+    // Cost-to-Power badge span D is universally ~69% of canonical card width (cardW ≈ 1.44 * D)
+    BADGE_SPAN_TO_CARD_WIDTH: 1.44,
     // Distance from card top edge to Cost/Power badge centroid (universal 8.0% of card height)
     BADGE_TOP_OFFSET: 0.080,
     // Search window for badge centroid around the global lattice prediction:
@@ -64,7 +75,7 @@ class LayoutDetector {
         }
 
         // Multi-scale downsampled chrominance maps for <25ms global lattice search
-        const scale = Math.min(1.0, 320 / Math.max(W, H));
+        const scale = Math.min(1.0, MARVEL_SNAP_GEOMETRY.LATTICE_MAX_DIM / Math.max(W, H));
         const sW = Math.round(W * scale);
         const sH = Math.round(H * scale);
 
@@ -111,9 +122,9 @@ class LayoutDetector {
         // - W / H < 0.65: Narrow vertical streamer sidebar -> 3x4 deck layout (or 4x3 fallback)
         // - 0.65 <= W / H < 1.15: Mobile portrait viewport -> 4x3 deck layout
         const ar = W / H;
-        const layouts = (ar >= 1.15)
+        const layouts = (ar >= MARVEL_SNAP_GEOMETRY.LANDSCAPE_MIN_AR)
             ? [{ cols: 6, rows: 2 }]
-            : (ar < 0.65 ? [{ cols: 6, rows: 2 }, { cols: 4, rows: 3 }, { cols: 3, rows: 4 }] : [{ cols: 4, rows: 3 }, { cols: 6, rows: 2 }]);
+            : (ar < MARVEL_SNAP_GEOMETRY.NARROW_SIDEBAR_MAX_AR ? [{ cols: 6, rows: 2 }, { cols: 4, rows: 3 }, { cols: 3, rows: 4 }] : [{ cols: 4, rows: 3 }, { cols: 6, rows: 2 }]);
 
         let bestGlobal = null;
         let bestScore = -1;
@@ -219,7 +230,7 @@ class LayoutDetector {
                         const idx = (py * W + px) * 4;
                         const red = sData[idx], green = sData[idx + 1], blue = sData[idx + 2];
                         const bVal = Math.max(0, blue - (red + green) * 0.5);
-                        if (bVal > 25) {
+                        if (bVal > MARVEL_SNAP_GEOMETRY.BADGE_CHROMA_THRESHOLD) {
                             sumBX += px * bVal;
                             sumBY += py * bVal;
                             sumB += bVal;
@@ -233,7 +244,7 @@ class LayoutDetector {
                         const idx = (py * W + px) * 4;
                         const red = sData[idx], green = sData[idx + 1], blue = sData[idx + 2];
                         const oVal = Math.max(0, Math.min(red - blue, red - green * 0.5));
-                        if (oVal > 25) {
+                        if (oVal > MARVEL_SNAP_GEOMETRY.BADGE_CHROMA_THRESHOLD) {
                             sumOX += px * oVal;
                             sumOY += py * oVal;
                             sumO += oVal;
@@ -324,7 +335,7 @@ class LayoutDetector {
         const maxW = (cols > 1) ? Math.round(pitchX * 0.98) : Math.round(W * 0.98);
         // Physical invariant: Cost-to-Power badge span D is universally ~69% of canonical card width (cardW ≈ 1.44 * D).
         // Deriving cardW directly from medianD is invariant to arbitrary tracker CSS gutters, borders, and spacing.
-        let cardW = medianD > 0 ? Math.min(maxW, Math.round(medianD * 1.44)) : maxW;
+        let cardW = medianD > 0 ? Math.min(maxW, Math.round(medianD * MARVEL_SNAP_GEOMETRY.BADGE_SPAN_TO_CARD_WIDTH)) : maxW;
         const maxH = (rows > 1)
             ? Math.round(pitchY * 0.98)
             : Math.round(cardW * AR);

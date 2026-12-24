@@ -4,44 +4,20 @@ const path = require('path');
 const sharp = require('sharp');
 const { waitUntil } = require('@vercel/functions');
 
-const { NON_COLLECTIBLE_TOKENS } = require('../src/template_utils.js');
-const { LogoMatcher } = require('../src/logo_matcher.js');
 const { DeckScanner } = require('../src/deck_scanner.js');
+const { getCachedMatcher, getInternalToken } = require('./_shared.js');
 
 const SNAPLENS_URL = 'https://floatypotato123.github.io/snaplens/';
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const EPHEMERAL_FLAG = 64;
 
 let cachedCardsDb = null;
-let cachedLocalMatcher = null;
 
 function getCardsDb() {
     if (cachedCardsDb) return cachedCardsDb;
     const rootDir = path.join(__dirname, '..');
     cachedCardsDb = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/cards_database.json'), 'utf8'));
     return cachedCardsDb;
-}
-
-function getLocalMatcher() {
-    if (cachedLocalMatcher) return cachedLocalMatcher;
-    const rootDir = path.join(__dirname, '..');
-    const rawTemplates = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/cards_templates.json'), 'utf8'));
-    const wasmBinary = fs.readFileSync(path.join(rootDir, 'src/wasm/matcher.wasm'));
-
-    const templates = {};
-    for (const [id, tpl] of Object.entries(rawTemplates)) {
-        if (!NON_COLLECTIBLE_TOKENS.has(id)) {
-            templates[id] = tpl;
-        }
-    }
-
-    cachedLocalMatcher = new LogoMatcher(templates, wasmBinary);
-    return cachedLocalMatcher;
-}
-
-function getInternalToken() {
-    const key = process.env.DISCORD_PUBLIC_KEY || '';
-    return crypto.createHash('sha256').update('snaplens-batch:' + key).digest('hex');
 }
 
 function canvasToRgbBase64(cardCanvas) {
@@ -84,7 +60,7 @@ async function fanOutBatches(slotResults, batchUrl) {
             return json.results;
         } catch (err) {
             console.warn('[Discord] Batch fan-out failed, falling back locally for batch:', err.message);
-            const localMatcher = getLocalMatcher();
+            const localMatcher = getCachedMatcher();
             return cards.map((c) => ({
                 idx: c.idx,
                 candidates: localMatcher.matchCard(slotResults[c.idx].cardCanvas).slice(0, 20)
@@ -153,7 +129,7 @@ async function scanImageBuffer(imageBuffer, batchUrl = null) {
         .toBuffer({ resolveWithObject: true });
 
     const cardsDb = getCardsDb();
-    const scanner = new DeckScanner(cardsDb, batchUrl ? null : getLocalMatcher());
+    const scanner = new DeckScanner(cardsDb, batchUrl ? null : getCachedMatcher());
     if (batchUrl) {
         scanner.externalBatchMatcher = (slotResults) => fanOutBatches(slotResults, batchUrl);
     }
