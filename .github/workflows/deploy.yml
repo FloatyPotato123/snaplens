@@ -38,11 +38,12 @@ jobs:
 
       - name: Stage static site files
         run: |
-          mkdir -p _site/src/wasm _site/data
+          mkdir -p _site/src/wasm _site/data _site/assets
           cp index.html favicon.svg _site/
           cp src/*.js _site/src/
           cp src/wasm/matcher.wasm _site/src/wasm/
           cp data/cards_database.json data/cards_templates.json _site/data/
+          cp assets/*.webp _site/assets/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -7,7 +7,8 @@
     "description": "\"Foolish rabble! You are beneath me!\"",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Abomination",
-    "shortName": "AbmntnB"
+    "shortName": "AbmntnB",
+    "series": 0
   },
   {
     "power": 5,
@@ -17,7 +18,8 @@
     "description": "On Reveal: If the last card you played has an On Reveal, copy its text. (if able)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "AbsorbingMan",
-    "shortName": "AbsrbngMnC"
+    "shortName": "AbsrbngMnC",
+    "series": 3
   },
   {
     "power": 0,
@@ -27,7 +29,8 @@
     "description": "End of Turn: Draw a card if you're winning here. Otherwise, +1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "AdamWarlock",
-    "shortName": "AdmWrlckB"
+    "shortName": "AdmWrlckB",
+    "series": 3
   },
   {
     "power": 0,
@@ -37,7 +40,8 @@
     "description": "On Reveal: Banish this to revive your highest-Power destroyed card here with its Power doubled.",
     "releaseDate": "2025-12-02T19:00:00Z",
     "cardDefId": "AdamantiumInfusion",
-    "shortName": "AdmntmInfsn12"
+    "shortName": "AdmntmInfsn12",
+    "series": 5
   },
   {
     "power": 9,
@@ -47,7 +51,8 @@
     "description": "On Reveal: The last card your opponent played moves to this location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Aero",
-    "shortName": "Ar4"
+    "shortName": "Ar4",
+    "series": 3
   },
   {
     "power": 10,
@@ -57,7 +62,8 @@
     "description": "Game Start: Shuffle 4 Ancient Arcana into your deck.",
     "releaseDate": "2025-03-04T19:00:00Z",
     "cardDefId": "Agamotto",
-    "shortName": "Agmtt8"
+    "shortName": "Agmtt8",
+    "series": 5
   },
   {
     "power": 12,
@@ -67,7 +73,8 @@
     "description": "Game Start: Draw Agatha. She controls your cards on even turns.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "AgathaHarkness",
-    "shortName": "AgthHrknssE"
+    "shortName": "AgthHrknssE",
+    "series": 3
   },
   {
     "power": 3,
@@ -77,7 +84,8 @@
     "description": "On Reveal: Add a random card to your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Agent13",
-    "shortName": "Agnt137"
+    "shortName": "Agnt137",
+    "series": 2
   },
   {
     "power": 5,
@@ -87,7 +95,8 @@
     "description": "On Reveal: Add a random 4-Cost and 5-Cost card to your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "AgentCoulson",
-    "shortName": "AgntClsnC"
+    "shortName": "AgntClsnC",
+    "series": 3
   },
   {
     "power": 5,
@@ -97,7 +106,8 @@
     "description": "On Reveal: Set the Power of all cards in your deck to 3.",
     "releaseDate": "2024-10-01T19:00:00Z",
     "cardDefId": "AgentVenom",
-    "shortName": "AgntVnmA"
+    "shortName": "AgntVnmA",
+    "series": 5
   },
   {
     "power": 2,
@@ -107,7 +117,8 @@
     "description": "After you play a card here, merge this into it.",
     "releaseDate": "2024-10-16T19:00:00Z",
     "cardDefId": "Agony",
-    "shortName": "Agn5"
+    "shortName": "Agn5",
+    "series": 4
   },
   {
     "power": 4,
@@ -117,7 +128,8 @@
     "description": "When Destroyed: Replace this with a 4-Cost card from your hand or deck.",
     "releaseDate": "2025-08-21T19:00:00Z",
     "cardDefId": "AirWalker",
-    "shortName": "ArWlkr9"
+    "shortName": "ArWlkr9",
+    "series": 4
   },
   {
     "power": 7,
@@ -127,7 +139,8 @@
     "description": "Ongoing: +1 Power for each card in play afflicted with negative Power.",
     "releaseDate": "2024-07-16T19:00:00Z",
     "cardDefId": "Ajax",
-    "shortName": "Ajx4"
+    "shortName": "Ajx4",
+    "series": 5
   },
   {
     "power": 7,
@@ -137,7 +150,8 @@
     "description": "On Reveal: Remove the text from all unrevealed enemy characters here.",
     "releaseDate": "2023-09-12T19:00:00Z",
     "cardDefId": "Alioth",
-    "shortName": "Alth6"
+    "shortName": "Alth6",
+    "series": 5
   },
   {
     "power": 2,
@@ -147,7 +161,8 @@
     "description": "On Reveal: Give the top card of your deck +3 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "AmericaChavez",
-    "shortName": "AmrcChvzD"
+    "shortName": "AmrcChvzD",
+    "series": 1
   },
   {
     "power": 4,
@@ -157,7 +172,8 @@
     "description": "When an ally is destroyed, this flies out of your hand or deck to replace it.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Angel",
-    "shortName": "Angl5"
+    "shortName": "Angl5",
+    "series": 1
   },
   {
     "power": 3,
@@ -167,7 +183,8 @@
     "description": "After you play a card here, +1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Angela",
-    "shortName": "Angl6"
+    "shortName": "Angl6",
+    "series": 1
   },
   {
     "power": 8,
@@ -177,7 +194,8 @@
     "description": "On Reveal: Allies with Power below switch sides. Destroy those that can't.",
     "releaseDate": "2023-11-21T19:00:00Z",
     "cardDefId": "Annihilus",
-    "shortName": "Annhls9"
+    "shortName": "Annhls9",
+    "series": 4
   },
   {
     "power": 1,
@@ -187,7 +205,8 @@
     "description": "Ongoing: If your side of this location is full, +4 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "AntMan",
-    "shortName": "AntMn6"
+    "shortName": "AntMn6",
+    "series": 0
   },
   {
     "power": 6,
@@ -197,7 +216,8 @@
     "description": "On Reveal: Add a 3 or 4-Cost card from your hand to each other location.",
     "releaseDate": "2026-06-02T19:00:00Z",
     "cardDefId": "AntiPolarMagneto",
-    "shortName": "AntPlrMgnt"
+    "shortName": "AntPlrMgnt",
+    "series": 5
   },
   {
     "power": 7,
@@ -207,7 +227,8 @@
     "description": "On Reveal: Set the Cost and Power of your deck's top card to .",
     "releaseDate": "2024-10-29T19:00:00Z",
     "cardDefId": "AntiVenom",
-    "shortName": "AntVnm9"
+    "shortName": "AntVnm9",
+    "series": 5
   },
   {
     "power": 10,
@@ -217,7 +238,8 @@
     "description": "When Discarded: Put this back with +4 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Apocalypse",
-    "shortName": "ApclpsA"
+    "shortName": "ApclpsA",
+    "series": 1
   },
   {
     "power": 2,
@@ -227,7 +249,8 @@
     "description": "Activate: After you play your next card, give it +1 Power and move it to the right.",
     "releaseDate": "2024-09-17T19:00:00Z",
     "cardDefId": "Arana",
-    "shortName": "Arn5"
+    "shortName": "Arn5",
+    "series": 5
   },
   {
     "power": 4,
@@ -237,7 +260,8 @@
     "description": "Objective: Allies are destroyed 4 times Resurrect one here with +5 Power. (/4)",
     "releaseDate": "2026-04-14T19:00:00Z",
     "cardDefId": "ArchangelHorseman",
-    "shortName": "ArchnglHrsmn11"
+    "shortName": "ArchnglHrsmn11",
+    "series": 5
   },
   {
     "power": 7,
@@ -247,7 +271,8 @@
     "description": "On Reveal: Compare the Power of the top 3 cards of both decks. If your total is higher, +6 Power.",
     "releaseDate": "2025-01-28T19:00:00Z",
     "cardDefId": "Ares",
-    "shortName": "Ars4"
+    "shortName": "Ars4",
+    "series": 5
   },
   {
     "power": 7,
@@ -257,7 +282,8 @@
     "description": "Game Start: Shuffle 12 new cards into your deck. On turn 3, get +1 Max Energy.",
     "releaseDate": "2024-07-02T19:00:00Z",
     "cardDefId": "Arishem",
-    "shortName": "Arshm7"
+    "shortName": "Arshm7",
+    "series": 5
   },
   {
     "power": 3,
@@ -267,7 +293,8 @@
     "description": "Ongoing: Cards here can't be destroyed.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Armor",
-    "shortName": "Armr5"
+    "shortName": "Armr5",
+    "series": 1
   },
   {
     "power": 0,
@@ -277,7 +304,8 @@
     "description": "On Reveal: Destroy another ally here to copy it at the other locations.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "ArnimZola",
-    "shortName": "ArnmZl9"
+    "shortName": "ArnmZl9",
+    "series": 3
   },
   {
     "power": 4,
@@ -286,7 +314,8 @@
     "obtainable": true,
     "description": "On Reveal: Pull Excalibur free to here.",
     "releaseDate": "2026-11-03T19:00:00Z",
-    "cardDefId": "ArthurPendragon"
+    "cardDefId": "ArthurPendragon",
+    "series": 5
   },
   {
     "power": 3,
@@ -296,7 +325,8 @@
     "description": "Activate: Create a 1-Cost card at another location. Increase the Cost each time you're winning here as the turn starts.",
     "releaseDate": "2026-04-09T19:00:00Z",
     "cardDefId": "Askanison",
-    "shortName": "Asknsn9"
+    "shortName": "Asknsn9",
+    "series": 4
   },
   {
     "power": 0,
@@ -306,7 +336,8 @@
     "description": "On Reveal: Copy the text of an On Reveal card in your hand.",
     "releaseDate": "2025-06-26T19:00:00Z",
     "cardDefId": "AstralProjection",
-    "shortName": "AstrlPrjctn10"
+    "shortName": "AstrlPrjctn10",
+    "series": 4
   },
   {
     "power": 10,
@@ -316,7 +347,8 @@
     "description": "End of Turn: Destroy another ally here with less Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Attuma",
-    "shortName": "Attm6"
+    "shortName": "Attm6",
+    "series": 3
   },
   {
     "power": 4,
@@ -326,7 +358,8 @@
     "description": "End of Turn: If you used a Moveable ability, give a Moveable card in your hand -1 Cost and +2 Power.",
     "releaseDate": "2026-06-30T19:00:00Z",
     "cardDefId": "AuntMay",
-    "shortName": "AntM7"
+    "shortName": "AntM7",
+    "series": 5
   },
   {
     "power": 5,
@@ -336,7 +369,8 @@
     "description": "On Reveal: Give another allied On Reveal card at each location +2 Power. Repeat for Ongoing, Activate, and End of Turn.",
     "releaseDate": "2025-12-23T19:00:00Z",
     "cardDefId": "Aurora",
-    "shortName": "Arr6"
+    "shortName": "Arr6",
+    "series": 5
   },
   {
     "power": 3,
@@ -346,7 +380,8 @@
     "description": "Activate: Give an ally at each other location +2 Power.",
     "releaseDate": "2025-09-02T19:00:00Z",
     "cardDefId": "AwesomeAndy",
-    "shortName": "AwsmAndB"
+    "shortName": "AwsmAndB",
+    "series": 4
   },
   {
     "power": 3,
@@ -356,7 +391,8 @@
     "description": "On Reveal: The top card of your opponent's deck costs 6 until turn 6.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "BaronMordo",
-    "shortName": "BrnMrdA"
+    "shortName": "BrnMrdA",
+    "series": 3
   },
   {
     "power": 5,
@@ -366,7 +402,8 @@
     "description": "On Reveal: Recruit a card that costs the least from your opponent's deck to your side of this location.",
     "releaseDate": "2024-04-02T19:00:00Z",
     "cardDefId": "BaronZemo",
-    "shortName": "BrnZm9"
+    "shortName": "BrnZm9",
+    "series": 5
   },
   {
     "power": 1,
@@ -376,7 +413,8 @@
     "description": "On Reveal: Set the Power of all cards in your hand to 3.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Bast",
-    "shortName": "Bst4"
+    "shortName": "Bst4",
+    "series": 3
   },
   {
     "power": 3,
@@ -386,7 +424,8 @@
     "description": "On Reveal: Add copies of other allies here to your hand. Set their Costs to 2 and Power to 3.",
     "releaseDate": "2025-09-09T19:00:00Z",
     "cardDefId": "Bastion",
-    "shortName": "Bstn7"
+    "shortName": "Bstn7",
+    "series": 5
   },
   {
     "power": 2,
@@ -396,7 +435,8 @@
     "description": "When a card moves, follow it to gain +2 Power. (once per turn)",
     "releaseDate": "2025-04-29T19:00:00Z",
     "cardDefId": "Batroc",
-    "shortName": "Btrc6"
+    "shortName": "Btrc6",
+    "series": 4
   },
   {
     "power": 5,
@@ -406,7 +446,8 @@
     "description": "On Reveal: Return other allies here to your hand. They cost 1 less next turn.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Beast",
-    "shortName": "Bst5"
+    "shortName": "Bst5",
+    "series": 3
   },
   {
     "power": 6,
@@ -416,7 +457,8 @@
     "description": "On Reveal: Shuffle Stormbreaker into your deck.",
     "releaseDate": "2024-01-30T19:00:00Z",
     "cardDefId": "BetaRayBill",
-    "shortName": "BtRBllB"
+    "shortName": "BtRBllB",
+    "series": 4
   },
   {
     "power": 2,
@@ -426,7 +468,8 @@
     "description": "After you play a card, this gains +1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Bishop",
-    "shortName": "Bshp6"
+    "shortName": "Bshp6",
+    "series": 1
   },
   {
     "power": 8,
@@ -436,7 +479,8 @@
     "description": "On Reveal: Discard the card that costs the least from your opponent's hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "BlackBolt",
-    "shortName": "BlckBlt9"
+    "shortName": "BlckBlt9",
+    "series": 3
   },
   {
     "power": 4,
@@ -446,7 +490,8 @@
     "description": "End of Turn: Discard this from your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "BlackCat",
-    "shortName": "BlckCt8"
+    "shortName": "BlckCt8",
+    "series": 3
   },
   {
     "power": 2,
@@ -456,7 +501,8 @@
     "description": "After you discard a card, add the Ebony Blade to your hand with that card's Power. (once per game)",
     "releaseDate": "2023-10-17T19:00:00Z",
     "cardDefId": "BlackKnight",
-    "shortName": "BlckKnghtB"
+    "shortName": "BlckKnghtB",
+    "series": 4
   },
   {
     "power": 5,
@@ -466,7 +512,8 @@
     "description": "On Reveal: Double this card's Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "BlackPanther",
-    "shortName": "BlckPnthrC"
+    "shortName": "BlckPnthrC",
+    "series": 3
   },
   {
     "power": 3,
@@ -476,7 +523,8 @@
     "description": "Activate: Until the end of next turn, your 1-Cost cards cost .",
     "releaseDate": "2024-02-06T19:00:00Z",
     "cardDefId": "BlackSwan",
-    "shortName": "BlckSwn9"
+    "shortName": "BlckSwn9",
+    "series": 5
   },
   {
     "power": 3,
@@ -486,7 +534,8 @@
     "description": "Activate: Add a Widow's Bite to your opponent's hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "BlackWidow",
-    "shortName": "BlckWdwA"
+    "shortName": "BlckWdwA",
+    "series": 3
   },
   {
     "power": 3,
@@ -496,7 +545,8 @@
     "description": "On Reveal: Discard the rightmost card from your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Blade",
-    "shortName": "Bld5"
+    "shortName": "Bld5",
+    "series": 1
   },
   {
     "power": 8,
@@ -506,7 +556,8 @@
     "description": "On Reveal: Swap the last card you played with a card that costs the same or more from your deck.",
     "releaseDate": "2024-05-07T19:00:00Z",
     "cardDefId": "Blink",
-    "shortName": "Blnk5"
+    "shortName": "Blnk5",
+    "series": 5
   },
   {
     "power": 0,
@@ -516,7 +567,8 @@
     "description": "On Reveal: Merge cards from your deck into this until it gains 13 or more Power.",
     "releaseDate": "2023-12-12T19:00:00Z",
     "cardDefId": "Blob",
-    "shortName": "Blb4"
+    "shortName": "Blb4",
+    "series": 4
   },
   {
     "power": 4,
@@ -526,7 +578,8 @@
     "description": "Ongoing: Other allies have +1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "BlueMarvel",
-    "shortName": "BlMrvlA"
+    "shortName": "BlMrvlA",
+    "series": 0
   },
   {
     "power": 2,
@@ -536,7 +589,8 @@
     "description": "When this returns to your hand, randomly steal 4 Power from characters in your opponent's hand. Activate: Return this to your hand.",
     "releaseDate": "2026-07-14T19:00:00Z",
     "cardDefId": "Boomerang",
-    "shortName": "Bmrng9"
+    "shortName": "Bmrng9",
+    "series": 5
   },
   {
     "power": 0,
@@ -556,7 +610,8 @@
     "description": "On Reveal: Add 2 Broodlings here with the same Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Brood",
-    "shortName": "Brd5"
+    "shortName": "Brd5",
+    "series": 3
   },
   {
     "power": 1,
@@ -566,7 +621,8 @@
     "description": "End of Turn: If you have unspent Energy, 33% chance to HULK OUT!",
     "releaseDate": "2024-12-24T19:00:00Z",
     "cardDefId": "BruceBanner",
-    "shortName": "BrcBnnrB"
+    "shortName": "BrcBnnrB",
+    "series": 5
   },
   {
     "power": 2,
@@ -576,7 +632,8 @@
     "description": "When Destroyed: Replace this with the Winter Soldier.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "BuckyBarnes",
-    "shortName": "BckBrnsB"
+    "shortName": "BckBrnsB",
+    "series": 2
   },
   {
     "power": 2,
@@ -586,7 +643,8 @@
     "description": "Activate: Discard all cards that cost 1 or less from your hand. Afflict that many different enemies with -2 Power.",
     "releaseDate": "2025-01-21T19:00:00Z",
     "cardDefId": "Bullseye",
-    "shortName": "Blls8"
+    "shortName": "Blls8",
+    "series": 5
   },
   {
     "power": 4,
@@ -596,7 +654,8 @@
     "description": "On Reveal: Draw a card from your opponent's deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Cable",
-    "shortName": "Cbl5"
+    "shortName": "Cbl5",
+    "series": 1
   },
   {
     "power": 5,
@@ -606,7 +665,8 @@
     "description": "Ongoing: 1 and 6-Cost allies can't be destroyed.",
     "releaseDate": "2024-01-02T19:00:00Z",
     "cardDefId": "Caiera",
-    "shortName": "Cr6"
+    "shortName": "Cr6",
+    "series": 5
   },
   {
     "power": 4,
@@ -616,7 +676,8 @@
     "description": "Objective: Have 3 allies that are 4-Cost or more Afflict the highest-Cost enemy with -6 Power. (/3)",
     "releaseDate": "2026-03-17T19:00:00Z",
     "cardDefId": "CalibanHorseman",
-    "shortName": "ClbnHrsmnF"
+    "shortName": "ClbnHrsmnF",
+    "series": 5
   },
   {
     "power": 5,
@@ -626,7 +687,8 @@
     "description": "On Reveal: Move the highest-Power enemy here away. If you can't, destroy it with a Rock.",
     "releaseDate": "2024-03-19T19:00:00Z",
     "cardDefId": "Cannonball",
-    "shortName": "CnnnbllA"
+    "shortName": "CnnnbllA",
+    "series": 4
   },
   {
     "power": 3,
@@ -636,7 +698,8 @@
     "description": "Ongoing: Other Ongoing allies here have +2 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "CaptainAmerica",
-    "shortName": "CptnAmrcE"
+    "shortName": "CptnAmrcE",
+    "series": 1
   },
   {
     "power": 3,
@@ -645,7 +708,8 @@
     "obtainable": true,
     "description": "After you play a 4-Cost or more card, give it +1 Power and a card in your hand -1 Cost.",
     "releaseDate": "2026-11-03T19:00:00Z",
-    "cardDefId": "CaptainBritain"
+    "cardDefId": "CaptainBritain",
+    "series": 5
   },
   {
     "power": 2,
@@ -655,7 +719,8 @@
     "description": "Ongoing: Add this card's Power to back-row allies here. (can't add to itself)",
     "releaseDate": "2025-04-01T19:00:00Z",
     "cardDefId": "CaptainCarter",
-    "shortName": "CptnCrtrD"
+    "shortName": "CptnCrtrD",
+    "series": 5
   },
   {
     "power": 6,
@@ -665,7 +730,8 @@
     "description": "At the end of the game, move to a location that wins you the game. (If possible)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "CaptainMarvel",
-    "shortName": "CptnMrvlD"
+    "shortName": "CptnMrvlD",
+    "series": 3
   },
   {
     "power": 2,
@@ -675,7 +741,8 @@
     "description": "On Reveal: Destroy other allies here. +2 Power for each destroyed.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Carnage",
-    "shortName": "Crng7"
+    "shortName": "Crng7",
+    "series": 1
   },
   {
     "power": 0,
@@ -685,7 +752,8 @@
     "description": "On Reveal: Steal 1 Power from each card in your opponent's deck.",
     "releaseDate": "2024-07-23T19:00:00Z",
     "cardDefId": "CassandraNova",
-    "shortName": "CssndrNvD"
+    "shortName": "CssndrNvD",
+    "series": 5
   },
   {
     "power": 0,
@@ -695,7 +763,8 @@
     "description": "Ongoing: The highest-Power allies have +3 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Cerebro",
-    "shortName": "Crbr7"
+    "shortName": "Crbr7",
+    "series": 3
   },
   {
     "power": 1,
@@ -705,7 +774,8 @@
     "description": "Activate: +2 Power for each 5-Cost or more card you have here and in hand.",
     "releaseDate": "2025-12-02T19:00:00Z",
     "cardDefId": "Chamber",
-    "shortName": "Chmbr7"
+    "shortName": "Chmbr7",
+    "series": 5
   },
   {
     "power": 3,
@@ -715,7 +785,8 @@
     "description": "On Reveal: Copy the text of another card here you revealed this turn.",
     "releaseDate": "2025-11-11T19:00:00Z",
     "cardDefId": "Chameleon",
-    "shortName": "Chmln9"
+    "shortName": "Chmln9",
+    "series": 4
   },
   {
     "power": 3,
@@ -725,7 +796,8 @@
     "description": "When this is Empowered, add Flames of the Faltine to your hand. (if in hand or in play)",
     "releaseDate": "2025-07-01T19:00:00Z",
     "cardDefId": "Clea",
-    "shortName": "Cl4"
+    "shortName": "Cl4",
+    "series": 5
   },
   {
     "power": 4,
@@ -735,7 +807,8 @@
     "description": "On Reveal: Next turn, all cards are Moveable to this location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Cloak",
-    "shortName": "Clk5"
+    "shortName": "Clk5",
+    "series": 2
   },
   {
     "power": 3,
@@ -745,7 +818,8 @@
     "description": "Activate: Destroy an enemy created card here.",
     "releaseDate": "2025-06-16T19:00:00Z",
     "cardDefId": "Cobra",
-    "shortName": "Cbr5"
+    "shortName": "Cbr5",
+    "series": 4
   },
   {
     "power": 5,
@@ -755,7 +829,8 @@
     "description": "On Reveal: Discard the card that costs the least from your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "ColleenWing",
-    "shortName": "CllnWngB"
+    "shortName": "CllnWngB",
+    "series": 3
   },
   {
     "power": 4,
@@ -765,7 +840,8 @@
     "description": "Ongoing: Other allies here have +1 Power for each turn you've discarded a card. ( turns.)",
     "releaseDate": "2025-10-07T19:00:00Z",
     "cardDefId": "ColonelAmerica",
-    "shortName": "ClnlAmrcE"
+    "shortName": "ClnlAmrcE",
+    "series": 5
   },
   {
     "power": 4,
@@ -775,7 +851,8 @@
     "description": "Ongoing: Can't be destroyed, moved, or have its Power reduced.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Colossus",
-    "shortName": "Clsss8"
+    "shortName": "Clsss8",
+    "series": 0
   },
   {
     "power": 5,
@@ -785,7 +862,8 @@
     "description": "When you draw this, copy the text from the bottom card of your opponent's deck.",
     "releaseDate": "2024-07-23T19:00:00Z",
     "cardDefId": "Copycat",
-    "shortName": "Cpct7"
+    "shortName": "Cpct7",
+    "series": 5
   },
   {
     "power": 5,
@@ -795,7 +873,8 @@
     "description": "On Reveal: Discard 2 cards from your hand to get +1 Max Energy.",
     "releaseDate": "2024-02-20T19:00:00Z",
     "cardDefId": "CorvusGlaive",
-    "shortName": "CrvsGlvC"
+    "shortName": "CrvsGlvC",
+    "series": 4
   },
   {
     "power": 6,
@@ -805,7 +884,8 @@
     "description": "On Reveal: Remove the text from front-row enemies here.",
     "releaseDate": "2025-08-26T19:00:00Z",
     "cardDefId": "CosmicGhostRider",
-    "shortName": "CsmcGhstRdr10"
+    "shortName": "CsmcGhstRdr10",
+    "series": 5
   },
   {
     "power": 3,
@@ -815,7 +895,8 @@
     "description": "Ongoing: On Reveal abilities won't happen here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Cosmo",
-    "shortName": "Csm5"
+    "shortName": "Csm5",
+    "series": 1
   },
   {
     "power": 10,
@@ -825,7 +906,8 @@
     "description": "You can only play this at locations where you are winning.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Crossbones",
-    "shortName": "CrssbnsA"
+    "shortName": "CrssbnsA",
+    "series": 3
   },
   {
     "power": 6,
@@ -835,7 +917,8 @@
     "description": "On Reveal: Each player draws a card.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Crystal",
-    "shortName": "Crstl7"
+    "shortName": "Crstl7",
+    "series": 3
   },
   {
     "power": 10,
@@ -845,7 +928,8 @@
     "description": "You can only play this where you have a 1-Cost card.",
     "releaseDate": "2024-02-13T19:00:00Z",
     "cardDefId": "CullObsidian",
-    "shortName": "CllObsdnC"
+    "shortName": "CllObsdnC",
+    "series": 4
   },
   {
     "power": 5,
@@ -855,7 +939,8 @@
     "description": "\"Let's move, X-Men.\"",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Cyclops",
-    "shortName": "Cclps7"
+    "shortName": "Cclps7",
+    "series": 0
   },
   {
     "power": 2,
@@ -865,7 +950,8 @@
     "description": "When this moves to a location, +2 Power for each enemy card there.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Dagger",
-    "shortName": "Dggr6"
+    "shortName": "Dggr6",
+    "series": 3
   },
   {
     "power": 4,
@@ -875,7 +961,8 @@
     "description": "On Reveal: Add the Muramasa Shard to your hand.",
     "releaseDate": "2023-08-08T19:00:00Z",
     "cardDefId": "Daken",
-    "shortName": "Dkn5"
+    "shortName": "Dkn5",
+    "series": 4
   },
   {
     "power": 6,
@@ -885,7 +972,8 @@
     "description": "Activate: Destroy an enemy here with less Power.",
     "releaseDate": "2025-09-18T19:00:00Z",
     "cardDefId": "Danger",
-    "shortName": "Dngr6"
+    "shortName": "Dngr6",
+    "series": 4
   },
   {
     "power": 3,
@@ -895,7 +983,8 @@
     "description": "On turn 5, you get to see your opponent's plays before you make your own.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Daredevil",
-    "shortName": "Drdvl9"
+    "shortName": "Drdvl9",
+    "series": 3
   },
   {
     "power": 3,
@@ -905,7 +994,8 @@
     "description": "Ongoing: +2 Power for each card in your opponent's deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Darkhawk",
-    "shortName": "Drkhwk8"
+    "shortName": "Drkhwk8",
+    "series": 4
   },
   {
     "power": 2,
@@ -915,7 +1005,8 @@
     "description": "Ongoing: +2 Power for each location that's full on your side.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Dazzler",
-    "shortName": "Dzzlr7"
+    "shortName": "Dzzlr7",
+    "series": 3
   },
   {
     "power": 1,
@@ -925,7 +1016,8 @@
     "description": "When Destroyed: Return this to your hand with double the Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Deadpool",
-    "shortName": "Ddpl8"
+    "shortName": "Ddpl8",
+    "series": 3
   },
   {
     "power": 0,
@@ -935,7 +1027,8 @@
     "description": "On Reveal: Remove the text of a 3-Cost or lower enemy here.",
     "releaseDate": "2025-11-20T19:00:00Z",
     "cardDefId": "DeafeningChord",
-    "shortName": "DfnngChrdE"
+    "shortName": "DfnngChrdE",
+    "series": 4
   },
   {
     "power": 12,
@@ -945,7 +1038,8 @@
     "description": "Costs 1 less for each card destroyed this game.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Death",
-    "shortName": "Dth5"
+    "shortName": "Dth5",
+    "series": 3
   },
   {
     "power": 9,
@@ -955,7 +1049,8 @@
     "description": "On Reveal: Resurrect all your destroyed characters to random locations.",
     "releaseDate": "2026-08-04T19:00:00Z",
     "cardDefId": "DeathFracturedFrontier",
-    "shortName": "DthFF"
+    "shortName": "DthFF",
+    "series": 5
   },
   {
     "power": 6,
@@ -965,7 +1060,8 @@
     "description": "On Reveal: Destroy other allies here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Deathlok",
-    "shortName": "Dthlk8"
+    "shortName": "Dthlk8",
+    "series": 1
   },
   {
     "power": 7,
@@ -975,7 +1071,8 @@
     "description": "On Reveal: Add a Rock to each other location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Debrii",
-    "shortName": "Dbr6"
+    "shortName": "Dbr6",
+    "series": 3
   },
   {
     "power": 20,
@@ -985,7 +1082,8 @@
     "description": "On Reveal: Destroy allies at other locations.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Destroyer",
-    "shortName": "Dstrr9"
+    "shortName": "Dstrr9",
+    "series": 3
   },
   {
     "power": 5,
@@ -995,7 +1093,8 @@
     "description": "Ongoing: +2 Power for each card in your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "DevilDinosaur",
-    "shortName": "DvlDnsrD"
+    "shortName": "DvlDnsrD",
+    "series": 1
   },
   {
     "power": 3,
@@ -1005,7 +1104,8 @@
     "description": "Ongoing: Enemies here afflicted with negative Power have an additional -2 Power.",
     "releaseDate": "2025-02-25T19:00:00Z",
     "cardDefId": "Diamondback",
-    "shortName": "DmndbckB"
+    "shortName": "DmndbckB",
+    "series": 5
   },
   {
     "power": 8,
@@ -1015,7 +1115,8 @@
     "description": "On Reveal: Pull the lowest-Power character from your opponent's hand to their side of this location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "DoctorOctopus",
-    "shortName": "DctrOctpsD"
+    "shortName": "DctrOctpsD",
+    "series": 3
   },
   {
     "power": 2,
@@ -1025,7 +1126,8 @@
     "description": "On Reveal: Put your leftmost card in hand on top of your deck to get a random character. Give both +3 Power.",
     "releaseDate": "2026-08-04T19:00:00Z",
     "cardDefId": "DoctorOctopusFracturedFrontier",
-    "shortName": "DocOctFF"
+    "shortName": "DocOctFF",
+    "series": 4
   },
   {
     "power": 4,
@@ -1035,7 +1137,8 @@
     "description": "On Reveal: Move the highest-Power other allies to this location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "DoctorStrange",
-    "shortName": "DctrStrngD"
+    "shortName": "DctrStrngD",
+    "series": 1
   },
   {
     "power": 3,
@@ -1045,7 +1148,8 @@
     "description": "You always draw this card on turn 2, and not before.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Domino",
-    "shortName": "Dmn6"
+    "shortName": "Dmn6",
+    "series": 1
   },
   {
     "power": 6,
@@ -1055,7 +1159,8 @@
     "description": "End of Turn: Add a DoomBot 2099 to a random location if you played (exactly) 1 card.",
     "releaseDate": "2024-12-17T19:00:00Z",
     "cardDefId": "Doom2099",
-    "shortName": "Dm20998"
+    "shortName": "Dm20998",
+    "series": 5
   },
   {
     "power": 1,
@@ -1064,7 +1169,8 @@
     "obtainable": true,
     "description": "Ongoing: Your opponent has -4 Power at each other location.",
     "releaseDate": "2026-12-04T19:00:00Z",
-    "cardDefId": "DoomWitch"
+    "cardDefId": "DoomWitch",
+    "series": 4
   },
   {
     "power": 13,
@@ -1074,7 +1180,8 @@
     "description": "Game Start: Begin a Summoning Ritual. (Add step 1 to hand.)",
     "releaseDate": "2025-06-24T19:00:00Z",
     "cardDefId": "Dormammu",
-    "shortName": "Drmmm8"
+    "shortName": "Drmmm8",
+    "series": 5
   },
   {
     "power": 5,
@@ -1084,7 +1191,8 @@
     "description": "On Reveal: Add a 5-Power DoomBot to each other location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "DrDoom",
-    "shortName": "DrDm6"
+    "shortName": "DrDm6",
+    "series": 3
   },
   {
     "power": 7,
@@ -1093,7 +1201,8 @@
     "obtainable": true,
     "description": "On Reveal: Copy the text of the highest-Cost other ally with an On Reveal, then repeat for Ongoing.",
     "releaseDate": "2026-12-01T19:00:00Z",
-    "cardDefId": "DrDoomDoomsday"
+    "cardDefId": "DrDoomDoomsday",
+    "series": 5
   },
   {
     "power": 2,
@@ -1103,7 +1212,8 @@
     "description": "At the end of the game, discard a card from your hand to gain its Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Dracula",
-    "shortName": "Drcl7"
+    "shortName": "Drcl7",
+    "series": 3
   },
   {
     "power": 0,
@@ -1123,7 +1233,8 @@
     "description": "On Reveal: Put a card from your hand here.",
     "releaseDate": "2026-01-12T19:00:00Z",
     "cardDefId": "DragonLord",
-    "shortName": "DrgnLrdA"
+    "shortName": "DrgnLrdA",
+    "series": 4
   },
   {
     "power": 6,
@@ -1143,7 +1254,8 @@
     "description": "On Reveal: Steal 1 Power from even-costed cards in ALL hands.",
     "releaseDate": "2026-01-06T19:00:00Z",
     "cardDefId": "DragonOfTheMoon",
-    "shortName": "DrgnOfThMnF"
+    "shortName": "DrgnOfThMnF",
+    "series": 5
   },
   {
     "power": 6,
@@ -1153,7 +1265,8 @@
     "description": "On Reveal: If your opponent played a card here this turn, +4 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Drax",
-    "shortName": "Drx4"
+    "shortName": "Drx4",
+    "series": 3
   },
   {
     "power": 3,
@@ -1163,7 +1276,8 @@
     "description": "End of Turn: +3 Power if your opponent played a card with greater Power this turn. Move to that card if you'd be winning its location.",
     "releaseDate": "2026-02-10T19:00:00Z",
     "cardDefId": "DraxAvatarOfLife",
-    "shortName": "DrxAvtrOfLf10"
+    "shortName": "DrxAvtrOfLf10",
+    "series": 5
   },
   {
     "power": 7,
@@ -1173,7 +1287,8 @@
     "description": "You can't play this after turn 3. Ongoing: You can't play cards here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "EbonyMaw",
-    "shortName": "EbnMw8"
+    "shortName": "EbnMw8",
+    "series": 2
   },
   {
     "power": 2,
@@ -1183,7 +1298,8 @@
     "description": "After your opponent plays an Ongoing card here, remove its abilities.",
     "releaseDate": "2023-07-18T19:00:00Z",
     "cardDefId": "Echo",
-    "shortName": "Ech4"
+    "shortName": "Ech4",
+    "series": 3
   },
   {
     "power": 12,
@@ -1192,7 +1308,8 @@
     "obtainable": true,
     "description": "Costs 1 less for each ally with increased Power.",
     "releaseDate": "2026-11-17T19:00:00Z",
-    "cardDefId": "ElderDragonOfTheMoon"
+    "cardDefId": "ElderDragonOfTheMoon",
+    "series": 5
   },
   {
     "power": 5,
@@ -1202,7 +1319,8 @@
     "description": "On Reveal: +1 Max Energy. Ongoing: You can only play 1 card a turn.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Electro",
-    "shortName": "Elctr7"
+    "shortName": "Elctr7",
+    "series": 3
   },
   {
     "power": 2,
@@ -1212,7 +1330,8 @@
     "description": "On Reveal: Destroy a 1-Cost enemy here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Elektra",
-    "shortName": "Elktr7"
+    "shortName": "Elktr7",
+    "series": 1
   },
   {
     "power": 3,
@@ -1222,7 +1341,8 @@
     "description": "On Reveal: One of your cards destroyed last turn gets revived here.",
     "releaseDate": "2025-05-20T19:00:00Z",
     "cardDefId": "Elixir",
-    "shortName": "Elxr6"
+    "shortName": "Elxr6",
+    "series": 5
   },
   {
     "power": 5,
@@ -1232,7 +1352,8 @@
     "description": "Each card you play to fill your side of a location gains +2 Power.",
     "releaseDate": "2023-10-03T19:00:00Z",
     "cardDefId": "ElsaBloodstone",
-    "shortName": "ElsBldstnE"
+    "shortName": "ElsBldstnE",
+    "series": 4
   },
   {
     "power": 5,
@@ -1242,7 +1363,8 @@
     "description": "Objective: Have a full front row at each location Transform into Apocalypse, Celestials' Chosen. (/6)",
     "releaseDate": "2026-03-03T19:00:00Z",
     "cardDefId": "EnSabahNur",
-    "shortName": "EnSbhNrA"
+    "shortName": "EnSbhNrA",
+    "series": 5
   },
   {
     "power": 8,
@@ -1252,7 +1374,8 @@
     "description": "On Reveal: Remove the abilities from all Ongoing cards here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Enchantress",
-    "shortName": "EnchntrssB"
+    "shortName": "EnchntrssB",
+    "series": 1
   },
   {
     "power": 4,
@@ -1261,7 +1384,8 @@
     "obtainable": true,
     "description": "Start of Turn: Steal 1 bonus Energy from your opponent. (if they have any)",
     "releaseDate": "2026-09-16T19:00:00Z",
-    "cardDefId": "EntropicHavok"
+    "cardDefId": "EntropicHavok",
+    "series": 4
   },
   {
     "power": 4,
@@ -1271,7 +1395,8 @@
     "description": "On Reveal: Copy a card from your deck into your hand. Set its Cost to 3 and Power to 4.",
     "releaseDate": "2025-05-06T19:00:00Z",
     "cardDefId": "EsmeCuckoo",
-    "shortName": "EsmCckA"
+    "shortName": "EsmCckA",
+    "series": 5
   },
   {
     "power": 10,
@@ -1281,7 +1406,8 @@
     "description": "End of Turn: Put a created card from your hand here.",
     "releaseDate": "2025-03-04T19:00:00Z",
     "cardDefId": "Eson",
-    "shortName": "Esn4"
+    "shortName": "Esn4",
+    "series": 5
   },
   {
     "power": 2,
@@ -1291,7 +1417,8 @@
     "description": "After you play a card with higher Power here, give this +2 Power and move this to another location.",
     "releaseDate": "2025-11-11T19:00:00Z",
     "cardDefId": "EzekielSims",
-    "shortName": "EzklSmsB"
+    "shortName": "EzklSmsB",
+    "series": 5
   },
   {
     "power": 3,
@@ -1301,7 +1428,8 @@
     "description": "On Reveal: Return 1-Cost allies to your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Falcon",
-    "shortName": "Flcn6"
+    "shortName": "Flcn6",
+    "series": 3
   },
   {
     "power": 5,
@@ -1311,7 +1439,8 @@
     "description": "On Reveal: Set your Max Energy equal to this card's Power.",
     "releaseDate": "2025-08-19T19:00:00Z",
     "cardDefId": "FallenOne",
-    "shortName": "FllnOn9"
+    "shortName": "FllnOn9",
+    "series": 5
   },
   {
     "power": 5,
@@ -1321,7 +1450,8 @@
     "description": "Activate: Give other allies here +1 Power and move them to the right.",
     "releaseDate": "2025-04-29T19:00:00Z",
     "cardDefId": "FanFei",
-    "shortName": "FnF6"
+    "shortName": "FnF6",
+    "series": 4
   },
   {
     "power": 5,
@@ -1331,7 +1461,8 @@
     "description": "Activate: Give allied End of Turn cards +2 Power.",
     "releaseDate": "2025-07-08T19:00:00Z",
     "cardDefId": "Fantasticar",
-    "shortName": "FntstcrB"
+    "shortName": "FntstcrB",
+    "series": 4
   },
   {
     "power": 7,
@@ -1341,7 +1472,8 @@
     "description": "Activate: If you've had cards discarded and destroyed, afflict front-row enemies at each location with -2 Power.",
     "releaseDate": "2025-12-30T19:00:00Z",
     "cardDefId": "Fantomex",
-    "shortName": "Fntmx8"
+    "shortName": "Fntmx8",
+    "series": 5
   },
   {
     "power": 0,
@@ -1351,7 +1483,8 @@
     "description": "On Reveal: Destroy the highest-Power ally here to afflict an enemy here with that much negative Power.",
     "releaseDate": "2025-12-18T19:00:00Z",
     "cardDefId": "FastballSpecial",
-    "shortName": "FstbllSpclF"
+    "shortName": "FstbllSpclF",
+    "series": 4
   },
   {
     "power": 4,
@@ -1361,7 +1494,8 @@
     "description": "Activate: Resurrect your opponent's highest-Power discarded or destroyed card on your side of this location.",
     "releaseDate": "2024-11-19T19:00:00Z",
     "cardDefId": "FenrisWolf",
-    "shortName": "FnrsWlfA"
+    "shortName": "FnrsWlfA",
+    "series": 5
   },
   {
     "power": 14,
@@ -1371,7 +1505,8 @@
     "description": "On Reveal: Gain the Power of a front-row enemy here.",
     "releaseDate": "2026-01-20T19:00:00Z",
     "cardDefId": "FinFangFoom",
-    "shortName": "FnFngFmB"
+    "shortName": "FnFngFmB",
+    "series": 5
   },
   {
     "power": 4,
@@ -1381,7 +1516,8 @@
     "description": "When an ally is destroyed, this uses that card\u2019s On Reveal.",
     "releaseDate": "2025-03-18T19:00:00Z",
     "cardDefId": "Firehair",
-    "shortName": "Frhr8"
+    "shortName": "Frhr8",
+    "series": 5
   },
   {
     "power": 7,
@@ -1391,7 +1527,8 @@
     "description": "On Reveal: Revive one of your discarded or destroyed 3-Cost cards here.",
     "releaseDate": "2025-08-21T19:00:00Z",
     "cardDefId": "Firelord",
-    "shortName": "Frlrd8"
+    "shortName": "Frlrd8",
+    "series": 4
   },
   {
     "power": 2,
@@ -1401,7 +1538,8 @@
     "description": "On Reveal: Give the next card you play +2 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Forge",
-    "shortName": "Frg5"
+    "shortName": "Frg5",
+    "series": 1
   },
   {
     "power": 3,
@@ -1411,7 +1549,8 @@
     "description": "After the next time you play a 6-Cost card, double this card's Power.",
     "releaseDate": "2025-08-12T19:00:00Z",
     "cardDefId": "FrankieRaye",
-    "shortName": "FrnkRB"
+    "shortName": "FrnkRB",
+    "series": 5
   },
   {
     "power": 4,
@@ -1420,7 +1559,8 @@
     "obtainable": true,
     "description": "On Reveal: Move other allies here to the right. +2 Power for each moved.",
     "releaseDate": "2026-09-22T19:00:00Z",
-    "cardDefId": "FriendlyNeighborhoodCarnage"
+    "cardDefId": "FriendlyNeighborhoodCarnage",
+    "series": 5
   },
   {
     "power": 3,
@@ -1430,7 +1570,8 @@
     "description": "On Reveal: Add a copy of the last card you played to your hand. (if able)",
     "releaseDate": "2024-11-05T19:00:00Z",
     "cardDefId": "Frigga",
-    "shortName": "Frgg6"
+    "shortName": "Frgg6",
+    "series": 5
   },
   {
     "power": 6,
@@ -1440,7 +1581,8 @@
     "description": "Each turn, the first card you play at another location reveals with +2 Power.",
     "releaseDate": "2024-12-03T19:00:00Z",
     "cardDefId": "Galacta",
-    "shortName": "Glct7"
+    "shortName": "Glct7",
+    "series": 5
   },
   {
     "power": 6,
@@ -1450,7 +1592,8 @@
     "description": "On Reveal: If you're winning this location and this is your only card here, destroy all other locations.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Galactus",
-    "shortName": "Glcts8"
+    "shortName": "Glcts8",
+    "series": 5
   },
   {
     "power": 11,
@@ -1460,7 +1603,8 @@
     "description": "My Herald is the next character I see you play. End of Turn: +2 Power if you're winning my Herald's location. (if in hand or in play)",
     "releaseDate": "2025-08-05T19:00:00Z",
     "cardDefId": "GalactusFirstSteps",
-    "shortName": "GlctsFrstStps12"
+    "shortName": "GlctsFrstStps12",
+    "series": 5
   },
   {
     "power": 3,
@@ -1470,7 +1614,8 @@
     "description": "On Reveal: Discard a card from your hand to destroy a random enemy.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Gambit",
-    "shortName": "Gmbt6"
+    "shortName": "Gmbt6",
+    "series": 3
   },
   {
     "power": 3,
@@ -1479,7 +1624,8 @@
     "obtainable": true,
     "description": "Frontline | On Reveal: Randomly split -6 Cost among cards in your deck. Backline | On Reveal: Gain Power to match the ally in front of this.",
     "releaseDate": "2026-12-01T19:00:00Z",
-    "cardDefId": "GambitAndShangChi"
+    "cardDefId": "GambitAndShangChi",
+    "series": 5
   },
   {
     "power": 6,
@@ -1489,7 +1635,8 @@
     "description": "Objective: Play 6 total Cost of created cards Randomly destroy up to 3 total Cost of enemies. (/6)",
     "releaseDate": "2026-03-10T19:00:00Z",
     "cardDefId": "GambitHorseman",
-    "shortName": "GmbtHrsmnE"
+    "shortName": "GmbtHrsmnE",
+    "series": 5
   },
   {
     "power": 8,
@@ -1499,7 +1646,8 @@
     "description": "On Reveal: If your opponent played a card here this turn, +4 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Gamora",
-    "shortName": "Gmr6"
+    "shortName": "Gmr6",
+    "series": 0
   },
   {
     "power": 5,
@@ -1509,7 +1657,8 @@
     "description": "On Reveal: Remove the abilities from all End of Turn cards here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Ghost",
-    "shortName": "Ghst5"
+    "shortName": "Ghst5",
+    "series": 3
   },
   {
     "power": 6,
@@ -1519,7 +1668,8 @@
     "description": "On Reveal: Bring back one of your discarded cards to this location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "GhostRider",
-    "shortName": "GhstRdrA"
+    "shortName": "GhstRdrA",
+    "series": 3
   },
   {
     "power": 3,
@@ -1529,7 +1679,8 @@
     "description": "On Reveal: The last card you played moves here.",
     "releaseDate": "2023-06-06T19:00:00Z",
     "cardDefId": "GhostSpider",
-    "shortName": "GhstSpdrB"
+    "shortName": "GhstSpdrB",
+    "series": 3
   },
   {
     "power": 8,
@@ -1539,7 +1690,8 @@
     "description": "On Reveal: Discard the lowest-Power character from your hand. Remove that card's Power from this.",
     "releaseDate": "2025-03-21T19:00:00Z",
     "cardDefId": "GhostTheFirstRider",
-    "shortName": "GhstThFrstRdr12"
+    "shortName": "GhstThFrstRdr12",
+    "series": 4
   },
   {
     "power": 16,
@@ -1549,7 +1701,8 @@
     "description": "You can only play this at the left location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Giganto",
-    "shortName": "Ggnt7"
+    "shortName": "Ggnt7",
+    "series": 3
   },
   {
     "power": 9,
@@ -1559,7 +1712,8 @@
     "description": "On Reveal: +1 Power for each other ally with increased Power.",
     "releaseDate": "2024-06-04T19:00:00Z",
     "cardDefId": "Gilgamesh",
-    "shortName": "Glgmsh9"
+    "shortName": "Glgmsh9",
+    "series": 5
   },
   {
     "power": 8,
@@ -1569,7 +1723,8 @@
     "description": "On Reveal: Add a card from your opponent's deck to their side of this location. If it has less Power, destroy it.",
     "releaseDate": "2023-11-14T19:00:00Z",
     "cardDefId": "Gladiator",
-    "shortName": "Gldtr9"
+    "shortName": "Gldtr9",
+    "series": 4
   },
   {
     "power": 1,
@@ -1579,7 +1734,8 @@
     "description": "Ongoing: +1 Power for each other Ongoing ally.",
     "releaseDate": "2025-04-01T19:00:00Z",
     "cardDefId": "Goliath",
-    "shortName": "Glth7"
+    "shortName": "Glth7",
+    "series": 5
   },
   {
     "power": 2,
@@ -1589,7 +1745,8 @@
     "description": "Ongoing: Nobody can play cards that cost 4 or more here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Goose",
-    "shortName": "Gs5"
+    "shortName": "Gs5",
+    "series": 3
   },
   {
     "power": 3,
@@ -1599,7 +1756,8 @@
     "description": "Ongoing: Your opponent's created cards cost 1 more. (maximum 6)",
     "releaseDate": "2025-02-25T19:00:00Z",
     "cardDefId": "Gorgon",
-    "shortName": "Grgn6"
+    "shortName": "Grgn6",
+    "series": 4
   },
   {
     "power": 1,
@@ -1609,7 +1767,8 @@
     "description": "Ongoing: +2 Power for EACH On Reveal card in play.",
     "releaseDate": "2024-11-26T19:00:00Z",
     "cardDefId": "Gorr",
-    "shortName": "Grr4"
+    "shortName": "Grr4",
+    "series": 5
   },
   {
     "power": 3,
@@ -1619,7 +1778,8 @@
     "description": "On Reveal: Move another allied On Reveal card here to the middle location. Its ability happens again.",
     "releaseDate": "2024-01-23T19:00:00Z",
     "cardDefId": "GrandMaster",
-    "shortName": "GrndMstrB"
+    "shortName": "GrndMstrB",
+    "series": 4
   },
   {
     "power": -4,
@@ -1629,7 +1789,8 @@
     "description": "On Reveal: Switch sides.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "GreenGoblin",
-    "shortName": "GrnGblnB"
+    "shortName": "GrnGblnB",
+    "series": 3
   },
   {
     "power": 5,
@@ -1639,7 +1800,8 @@
     "description": "On Reveal: If your opponent played a card here this turn, +4 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Groot",
-    "shortName": "Grt5"
+    "shortName": "Grt5",
+    "series": 1
   },
   {
     "power": 5,
@@ -1649,7 +1811,8 @@
     "description": "On Reveal: Pick a random character in your hand 3 times. Give +2 Power each time.",
     "releaseDate": "2024-07-09T19:00:00Z",
     "cardDefId": "Gwenpool",
-    "shortName": "Gwnpl8"
+    "shortName": "Gwnpl8",
+    "series": 5
   },
   {
     "power": 1,
@@ -1659,7 +1822,8 @@
     "description": "End of Turn: You lose 1 Max Energy and this gains +3 Power.",
     "releaseDate": "2023-12-19T19:00:00Z",
     "cardDefId": "Havok",
-    "shortName": "Hvk5"
+    "shortName": "Hvk5",
+    "series": 3
   },
   {
     "power": 1,
@@ -1669,7 +1833,8 @@
     "description": "On Reveal: If you play a card at this location next turn, +4 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Hawkeye",
-    "shortName": "Hwk7"
+    "shortName": "Hwk7",
+    "series": 0
   },
   {
     "power": 3,
@@ -1679,7 +1844,8 @@
     "description": "On Reveal: Afflict all other cards with -1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Hazmat",
-    "shortName": "Hzmt6"
+    "shortName": "Hzmt6",
+    "series": 3
   },
   {
     "power": 1,
@@ -1689,7 +1855,8 @@
     "description": "When Destroyed: Return this to your hand, then give all cards in your hand +1 Power.",
     "releaseDate": "2025-10-07T19:00:00Z",
     "cardDefId": "Headpool",
-    "shortName": "Hdpl8"
+    "shortName": "Hdpl8",
+    "series": 5
   },
   {
     "power": 10,
@@ -1699,7 +1866,8 @@
     "description": "On Reveal: Move other allies one location to the left.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Heimdall",
-    "shortName": "Hmdll8"
+    "shortName": "Hmdll8",
+    "series": 1
   },
   {
     "power": 6,
@@ -1709,7 +1877,8 @@
     "description": "On Reveal: For each different Cost among them, resurrect a card you discarded to a random location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Hela",
-    "shortName": "Hl4"
+    "shortName": "Hl4",
+    "series": 3
   },
   {
     "power": 12,
@@ -1719,7 +1888,8 @@
     "description": "When Discarded: Fill your hand with random cards. Give them -1 Cost.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Helicarrier",
-    "shortName": "HlcrrrB"
+    "shortName": "HlcrrrB",
+    "series": 3
   },
   {
     "power": 5,
@@ -1729,7 +1899,8 @@
     "description": "Activate: Discard a card from your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Hellcow",
-    "shortName": "Hllcw7"
+    "shortName": "Hllcw7",
+    "series": 3
   },
   {
     "power": 3,
@@ -1739,7 +1910,8 @@
     "description": "End of Turn: Afflict ALL other cards here with -1 Power. Then destroy other allies here with Power or less.",
     "releaseDate": "2026-08-04T19:00:00Z",
     "cardDefId": "HellcowFracturedFrontier",
-    "shortName": "HllcwFF"
+    "shortName": "HllcwFF",
+    "series": 4
   },
   {
     "power": 8,
@@ -1749,7 +1921,8 @@
     "description": "On Reveal: Next turn, allies are Moveable to this location.",
     "releaseDate": "2025-06-03T19:00:00Z",
     "cardDefId": "Hellion",
-    "shortName": "Hlln7"
+    "shortName": "Hlln7",
+    "series": 4
   },
   {
     "power": 3,
@@ -1759,7 +1932,8 @@
     "description": "Each turn this is in play, swap to a new Activate ability until one is used.",
     "releaseDate": "2025-07-08T19:00:00Z",
     "cardDefId": "Herbie",
-    "shortName": "Hrb6"
+    "shortName": "Hrb6",
+    "series": 5
   },
   {
     "power": 5,
@@ -1769,7 +1943,8 @@
     "description": "The first time another ally moves here each turn, move it to another location.",
     "releaseDate": "2024-01-09T19:00:00Z",
     "cardDefId": "Hercules",
-    "shortName": "Hrcls8"
+    "shortName": "Hrcls8",
+    "series": 3
   },
   {
     "power": 7,
@@ -1779,7 +1954,8 @@
     "description": "Game Start: Unlock the potential of your cards with no abilities.",
     "releaseDate": "2023-05-23T19:00:00Z",
     "cardDefId": "HighEvolutionary",
-    "shortName": "HghEvltnr10"
+    "shortName": "HghEvltnr10",
+    "series": 5
   },
   {
     "power": 3,
@@ -1789,7 +1965,8 @@
     "description": "On Reveal: Gain +2 Power for each other card you played this turn.",
     "releaseDate": "2023-04-04T19:00:00Z",
     "cardDefId": "HitMonkey",
-    "shortName": "HtMnk9"
+    "shortName": "HtMnk9",
+    "series": 4
   },
   {
     "power": -8,
@@ -1799,7 +1976,8 @@
     "description": "On Reveal: Switch sides.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Hobgoblin",
-    "shortName": "Hbgbln9"
+    "shortName": "Hbgbln9",
+    "series": 2
   },
   {
     "power": -3,
@@ -1809,7 +1987,8 @@
     "description": "On Reveal: Add a Demon to your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Hood",
-    "shortName": "Hd4"
+    "shortName": "Hd4",
+    "series": 3
   },
   {
     "power": 4,
@@ -1819,7 +1998,8 @@
     "description": "After you play a card here, you get +1 Energy next turn.",
     "releaseDate": "2024-03-05T19:00:00Z",
     "cardDefId": "HopeSummers",
-    "shortName": "HpSmmrsB"
+    "shortName": "HpSmmrsB",
+    "series": 5
   },
   {
     "power": 2,
@@ -1829,7 +2009,8 @@
     "description": "Ongoing: Tap this to see the top card of your deck.",
     "releaseDate": "2023-05-16T19:00:00Z",
     "cardDefId": "HowardTheDuck",
-    "shortName": "HwrdThDckD"
+    "shortName": "HwrdThDckD",
+    "series": 3
   },
   {
     "power": 14,
@@ -1839,7 +2020,8 @@
     "description": "\"HULK SMASH!\"",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Hulk",
-    "shortName": "Hlk4"
+    "shortName": "Hlk4",
+    "series": 0
   },
   {
     "power": 3,
@@ -1849,7 +2031,8 @@
     "description": "On Reveal: Merge this into another ally here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Hulkbuster",
-    "shortName": "HlkbstrA"
+    "shortName": "HlkbstrA",
+    "series": 1
   },
   {
     "power": 12,
@@ -1859,7 +2042,8 @@
     "description": "Game Start: Copy the text of a random 6-Cost card.",
     "releaseDate": "2024-08-27T19:00:00Z",
     "cardDefId": "Hulkling",
-    "shortName": "Hlklng8"
+    "shortName": "Hlklng8",
+    "series": 5
   },
   {
     "power": 2,
@@ -1869,7 +2053,8 @@
     "description": "When this moves, double its Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "HumanTorch",
-    "shortName": "HmnTrchA"
+    "shortName": "HmnTrchA",
+    "series": 3
   },
   {
     "power": 2,
@@ -1879,7 +2064,8 @@
     "description": "End of Turn: +1 Power. Once per game, if your side here is full, double this card\u2019s Power instead.",
     "releaseDate": "2025-07-15T19:00:00Z",
     "cardDefId": "HumanTorchFirstSteps",
-    "shortName": "HmnTrchFrstStps14"
+    "shortName": "HmnTrchFrstStps14",
+    "series": 5
   },
   {
     "power": 4,
@@ -1889,7 +2075,8 @@
     "description": "End of Turn: This moves if a player Snapped.",
     "releaseDate": "2024-07-09T19:00:00Z",
     "cardDefId": "HydraBob",
-    "shortName": "HdrBb8"
+    "shortName": "HdrBb8",
+    "series": 5
   },
   {
     "power": 3,
@@ -1899,7 +2086,8 @@
     "description": "Ongoing: +1 Power for each time an ally moved this game.",
     "releaseDate": "2025-04-29T19:00:00Z",
     "cardDefId": "HydraStomper",
-    "shortName": "HdrStmprC"
+    "shortName": "HdrStmprC",
+    "series": 5
   },
   {
     "power": 10,
@@ -1909,7 +2097,8 @@
     "description": "On Reveal: Set the Cost of EACH deck's top card to 1.",
     "releaseDate": "2025-11-20T19:00:00Z",
     "cardDefId": "HydroMan",
-    "shortName": "HdrMn8"
+    "shortName": "HdrMn8",
+    "series": 4
   },
   {
     "power": 2,
@@ -1919,7 +2108,8 @@
     "description": "On Reveal: Give a card in your opponent's hand +1 Cost. (maximum 6)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Iceman",
-    "shortName": "Icmn6"
+    "shortName": "Icmn6",
+    "series": 2
   },
   {
     "power": 12,
@@ -1929,7 +2119,8 @@
     "description": "You can only play this where an enemy is afflicted with negative Power.",
     "releaseDate": "2026-05-14T19:00:00Z",
     "cardDefId": "Ikari",
-    "shortName": "Ikr5"
+    "shortName": "Ikr5",
+    "series": 4
   },
   {
     "power": 0,
@@ -1938,7 +2129,8 @@
     "obtainable": true,
     "description": "On Reveal: Replace this location with a new one. Next turn, all cards here are Moveable.",
     "releaseDate": "2026-12-17T19:00:00Z",
-    "cardDefId": "IncursionEvent"
+    "cardDefId": "IncursionEvent",
+    "series": 4
   },
   {
     "power": 22,
@@ -1948,7 +2140,8 @@
     "description": "If you played a card last turn, you can't play this.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Infinaut",
-    "shortName": "Infnt8"
+    "shortName": "Infnt8",
+    "series": 2
   },
   {
     "power": 6,
@@ -1958,7 +2151,8 @@
     "description": "On Reveal: Add 2 of Ultron's Stones to your hand.",
     "releaseDate": "2025-04-15T19:00:00Z",
     "cardDefId": "InfinityUltron",
-    "shortName": "InfntUltrnE"
+    "shortName": "InfntUltrnE",
+    "series": 5
   },
   {
     "power": 4,
@@ -1968,7 +2162,8 @@
     "description": "Ongoing: Cards you play here are not revealed until the game ends.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "InvisibleWoman",
-    "shortName": "InvsblWmnE"
+    "shortName": "InvsblWmnE",
+    "series": 3
   },
   {
     "power": 4,
@@ -1977,7 +2172,8 @@
     "obtainable": true,
     "description": "Frontline | Ongoing: Your opponent can only play 2 cards per turn. Backline | Ongoing: +2 Power for each location where you have the highest-Cost card.",
     "releaseDate": "2026-12-01T19:00:00Z",
-    "cardDefId": "InvisibleWomanAndNamor"
+    "cardDefId": "InvisibleWomanAndNamor",
+    "series": 5
   },
   {
     "power": 3,
@@ -1987,7 +2183,8 @@
     "description": "Activate: This turn, allied End of Turn abilities repeat.",
     "releaseDate": "2025-07-29T19:00:00Z",
     "cardDefId": "InvisibleWomanFirstSteps",
-    "shortName": "InvsblWmnFrstStps18"
+    "shortName": "InvsblWmnFrstStps18",
+    "series": 5
   },
   {
     "power": 3,
@@ -1997,7 +2194,8 @@
     "description": "On Reveal: After you play your next card, move it one location to the left.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "IronFist",
-    "shortName": "IrnFst8"
+    "shortName": "IrnFst8",
+    "series": 1
   },
   {
     "power": 6,
@@ -2007,7 +2205,8 @@
     "description": "On Reveal: Copy the text of your deck's top card.",
     "releaseDate": "2023-05-09T19:00:00Z",
     "cardDefId": "IronLad",
-    "shortName": "IrnLd7"
+    "shortName": "IrnLd7",
+    "series": 4
   },
   {
     "power": 0,
@@ -2017,7 +2216,8 @@
     "description": "Ongoing: Your total Power is doubled here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "IronMan",
-    "shortName": "IrnMn7"
+    "shortName": "IrnMn7",
+    "series": 0
   },
   {
     "power": 3,
@@ -2027,7 +2227,8 @@
     "description": "On Reveal: Add a random -Cost or more card to your hand. If you\u2019re winning here after next turn, give it -3 Cost.",
     "releaseDate": "2025-01-07T19:00:00Z",
     "cardDefId": "IronPatriot",
-    "shortName": "IrnPtrtB"
+    "shortName": "IrnPtrtB",
+    "series": 5
   },
   {
     "power": 0,
@@ -2037,7 +2238,8 @@
     "description": "On Reveal: Give 2 other allies +3 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Ironheart",
-    "shortName": "Irnhrt9"
+    "shortName": "Irnhrt9",
+    "series": 0
   },
   {
     "power": 2,
@@ -2047,7 +2249,8 @@
     "description": "End of Turn: If you\u2019re losing this location, double this card\u2019s Power.",
     "releaseDate": "2026-03-03T19:00:00Z",
     "cardDefId": "Isca",
-    "shortName": "Isc4"
+    "shortName": "Isc4",
+    "series": 5
   },
   {
     "power": 3,
@@ -2057,7 +2260,8 @@
     "description": "Ongoing: Your text emotes are ruder.",
     "releaseDate": "2026-07-21T19:00:00Z",
     "cardDefId": "JJonahJameson",
-    "shortName": "JJnhJmsnD"
+    "shortName": "JJnhJmsnD",
+    "series": 4
   },
   {
     "power": 3,
@@ -2067,7 +2271,8 @@
     "description": "Ongoing: Allies here with increased Power have +2 Power.",
     "releaseDate": "2026-02-24T19:00:00Z",
     "cardDefId": "JackFlag",
-    "shortName": "JckFlg8"
+    "shortName": "JckFlg8",
+    "series": 5
   },
   {
     "power": 9,
@@ -2077,7 +2282,8 @@
     "description": "On Reveal: Draw all cards that cost from your deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "JaneFoster",
-    "shortName": "JnFstrA"
+    "shortName": "JnFstrA",
+    "series": 3
   },
   {
     "power": 3,
@@ -2087,7 +2293,8 @@
     "description": "On Reveal: Judge 4 other random characters. +1 Power (allies) or -1 Power (enemies). Quickdraw: Judge the worthy again.",
     "releaseDate": "2026-08-04T19:00:00Z",
     "cardDefId": "JaneFosterFracturedFrontier",
-    "shortName": "JnFstrFF"
+    "shortName": "JnFstrFF",
+    "series": 5
   },
   {
     "power": 4,
@@ -2097,7 +2304,8 @@
     "description": "Ongoing: Players must play their first card here each turn. (if possible)",
     "releaseDate": "2023-07-11T19:00:00Z",
     "cardDefId": "JeanGrey",
-    "shortName": "JnGr8"
+    "shortName": "JnGr8",
+    "series": 3
   },
   {
     "power": 2,
@@ -2107,7 +2315,8 @@
     "description": "Allies reveal here with +1 Power. Moveable once.",
     "releaseDate": "2026-06-02T19:00:00Z",
     "cardDefId": "JeffTheBabyDolphin",
-    "shortName": "JffThBbDlphn12"
+    "shortName": "JffThBbDlphn12",
+    "series": 5
   },
   {
     "power": 4,
@@ -2117,7 +2326,8 @@
     "description": "Moveable once. Nothing can stop you from moving or playing this to any location.",
     "releaseDate": "2023-04-18T19:00:00Z",
     "cardDefId": "JeffTheBabyLandShark",
-    "shortName": "JffThBbLndShrk14"
+    "shortName": "JffThBbLndShrk14",
+    "series": 5
   },
   {
     "power": 3,
@@ -2127,7 +2337,8 @@
     "description": "Activate: Next turn, you get +1 Energy.",
     "releaseDate": "2025-06-03T19:00:00Z",
     "cardDefId": "JenniferKale",
-    "shortName": "JnnfrKlC"
+    "shortName": "JnnfrKlC",
+    "series": 4
   },
   {
     "power": 5,
@@ -2137,7 +2348,8 @@
     "description": "On Reveal: If you don't play a card at this location next turn, +5 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "JessicaJones",
-    "shortName": "JsscJnsC"
+    "shortName": "JsscJnsC",
+    "series": 0
   },
   {
     "power": 2,
@@ -2147,7 +2359,8 @@
     "description": "Start of Turn: +1 Power for each bonus Energy you have.",
     "releaseDate": "2025-09-16T19:00:00Z",
     "cardDefId": "JimHammond",
-    "shortName": "JmHmmndA"
+    "shortName": "JmHmmndA",
+    "series": 5
   },
   {
     "power": 2,
@@ -2157,7 +2370,8 @@
     "description": "Ongoing: The On Reveal abilities of your 1-Cost cards here repeat.",
     "releaseDate": "2025-02-04T19:00:00Z",
     "cardDefId": "JoaquinTorres",
-    "shortName": "JqnTrrsD"
+    "shortName": "JqnTrrsD",
+    "series": 5
   },
   {
     "power": 3,
@@ -2167,7 +2381,8 @@
     "description": "Activate: Immediately Activate other allies here. (without using up their Activate abilities)",
     "releaseDate": "2025-09-30T19:00:00Z",
     "cardDefId": "Jocasta",
-    "shortName": "Jcst7"
+    "shortName": "Jcst7",
+    "series": 5
   },
   {
     "power": 1,
@@ -2177,7 +2392,8 @@
     "description": "On Reveal: Add the top card of your deck to this location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Jubilee",
-    "shortName": "Jbl7"
+    "shortName": "Jbl7",
+    "series": 2
   },
   {
     "power": 3,
@@ -2187,7 +2403,8 @@
     "description": "When you draw a card, add this card's Power to it.",
     "releaseDate": "2026-06-09T19:00:00Z",
     "cardDefId": "JubileeSilverSurfer",
-    "shortName": "JblSlvrSrfr13"
+    "shortName": "JblSlvrSrfr13",
+    "series": 5
   },
   {
     "power": 5,
@@ -2197,7 +2414,8 @@
     "description": "On Reveal: Move away all enemy cards played here this turn. (including unrevealed cards)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Juggernaut",
-    "shortName": "JggrntA"
+    "shortName": "JggrntA",
+    "series": 3
   },
   {
     "power": 2,
@@ -2207,7 +2425,8 @@
     "description": "Objective: Have 6 different Powers among your other cards in play +6 Power. (/6)",
     "releaseDate": "2026-03-03T19:00:00Z",
     "cardDefId": "JuggernautHorseman",
-    "shortName": "JggrntHrsmn12"
+    "shortName": "JggrntHrsmn12",
+    "series": 5
   },
   {
     "power": 6,
@@ -2217,7 +2436,8 @@
     "description": "Ongoing: 1-Cost allies have +1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "KaZar",
-    "shortName": "KZr5"
+    "shortName": "KZr5",
+    "series": 0
   },
   {
     "power": 7,
@@ -2227,7 +2447,8 @@
     "description": "On Reveal: Each card in your hand gives another ally +1 Power.",
     "releaseDate": "2025-04-08T19:00:00Z",
     "cardDefId": "Kahhori",
-    "shortName": "Khhr7"
+    "shortName": "Khhr7",
+    "series": 5
   },
   {
     "power": 5,
@@ -2237,7 +2458,8 @@
     "description": "Game Start: Replace this with 4 Kangs with text from random cards that Cost 3 or more.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Kang",
-    "shortName": "Kng4"
+    "shortName": "Kng4",
+    "series": 5
   },
   {
     "power": 5,
@@ -2247,7 +2469,8 @@
     "description": "On Reveal: Give a 1, 2, and 3-Cost ally +2 Power each.",
     "releaseDate": "2026-05-05T19:00:00Z",
     "cardDefId": "KarenPage",
-    "shortName": "KrnPg9"
+    "shortName": "KrnPg9",
+    "series": 5
   },
   {
     "power": 3,
@@ -2257,7 +2480,8 @@
     "description": "Activate: Afflict the highest-Power enemy with -7 Power.",
     "releaseDate": "2025-09-02T19:00:00Z",
     "cardDefId": "KarimaShapandar",
-    "shortName": "KrmShpndrF"
+    "shortName": "KrmShpndrF",
+    "series": 4
   },
   {
     "power": 3,
@@ -2267,7 +2491,8 @@
     "description": "On Reveal: Add 2 Arrows to your hand.",
     "releaseDate": "2024-08-06T19:00:00Z",
     "cardDefId": "KateBishop",
-    "shortName": "KtBshpA"
+    "shortName": "KtBshpA",
+    "series": 5
   },
   {
     "power": 5,
@@ -2277,7 +2502,8 @@
     "description": "When Discarded: Return in its next phase. On Reveal: Resurrect a character you discarded to another location with its Power set to 5.",
     "releaseDate": "2025-03-25T19:00:00Z",
     "cardDefId": "Khonshu",
-    "shortName": "Khnsh7"
+    "shortName": "Khnsh7",
+    "series": 5
   },
   {
     "power": 1,
@@ -2287,7 +2513,8 @@
     "description": "Activate: Destroy the next card you play this turn to gain its Power.",
     "releaseDate": "2025-06-16T19:00:00Z",
     "cardDefId": "KidOmega",
-    "shortName": "KdOmg8"
+    "shortName": "KdOmg8",
+    "series": 5
   },
   {
     "power": 3,
@@ -2297,7 +2524,8 @@
     "description": "On Reveal: Destroy ALL 1-Cost cards.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Killmonger",
-    "shortName": "KllmngrA"
+    "shortName": "KllmngrA",
+    "series": 2
   },
   {
     "power": 2,
@@ -2307,7 +2535,8 @@
     "description": "Activate: Draw a created card from your deck.",
     "releaseDate": "2024-11-21T19:00:00Z",
     "cardDefId": "KingEitri",
-    "shortName": "KngEtr9"
+    "shortName": "KngEtr9",
+    "series": 4
   },
   {
     "power": 3,
@@ -2317,7 +2546,8 @@
     "description": "When an enemy moves here, afflict it with -2 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Kingpin",
-    "shortName": "Kngpn7"
+    "shortName": "Kngpn7",
+    "series": 3
   },
   {
     "power": 1,
@@ -2327,7 +2557,8 @@
     "description": "Start of Turn: Return this to your hand. When this returns to your hand, +1 Power.",
     "releaseDate": "2023-03-28T19:00:00Z",
     "cardDefId": "KittyPryde",
-    "shortName": "KttPrdA"
+    "shortName": "KttPrdA",
+    "series": 3
   },
   {
     "power": 3,
@@ -2337,7 +2568,8 @@
     "description": "Ongoing: The location to the right has +6 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Klaw",
-    "shortName": "Klw4"
+    "shortName": "Klw4",
+    "series": 1
   },
   {
     "power": 11,
@@ -2346,7 +2578,8 @@
     "obtainable": true,
     "description": "On Reveal: EACH player randomly gives a card in their hand -1 Cost for each different Cost among their cards in play.",
     "releaseDate": "2026-09-08T19:00:00Z",
-    "cardDefId": "Kluh"
+    "cardDefId": "Kluh",
+    "series": 5
   },
   {
     "power": 0,
@@ -2355,7 +2588,8 @@
     "obtainable": true,
     "description": "On Reveal: Give a 4-Cost or more character in your hand -1 Cost and a 3-Cost or less one +3 Power.",
     "releaseDate": "2026-11-19T19:00:00Z",
-    "cardDefId": "KnightsVow"
+    "cardDefId": "KnightsVow",
+    "series": 4
   },
   {
     "power": 0,
@@ -2365,7 +2599,8 @@
     "description": "Ongoing: Has the combined Power of all cards destroyed this game.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Knull",
-    "shortName": "Knll5"
+    "shortName": "Knll5",
+    "series": 3
   },
   {
     "power": 2,
@@ -2375,7 +2610,8 @@
     "description": "On Reveal: Shuffle a Rock into your opponent's deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Korg",
-    "shortName": "Krg4"
+    "shortName": "Krg4",
+    "series": 1
   },
   {
     "power": 5,
@@ -2385,7 +2621,8 @@
     "description": "On Reveal: Banish the top card of your deck. If it was 4-Cost or more, +2 Energy next turn, otherwise give this +4 Power.",
     "releaseDate": "2026-02-17T19:00:00Z",
     "cardDefId": "Kraglin",
-    "shortName": "Krgln7"
+    "shortName": "Krgln7",
+    "series": 5
   },
   {
     "power": 3,
@@ -2395,7 +2632,8 @@
     "description": "When a card moves here, this gains +2 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Kraven",
-    "shortName": "Krvn6"
+    "shortName": "Krvn6",
+    "series": 1
   },
   {
     "power": 3,
@@ -2405,7 +2643,8 @@
     "description": "On Reveal: Afflict an enemy with -2 Power. Repeat on a different enemy for each of your unspent Energy.",
     "releaseDate": "2026-05-26T19:00:00Z",
     "cardDefId": "LadyBullseye",
-    "shortName": "LdBllsC"
+    "shortName": "LdBllsC",
+    "series": 5
   },
   {
     "power": 7,
@@ -2415,7 +2654,8 @@
     "description": "On Reveal: Destroy each card here with 3 or less Power.",
     "releaseDate": "2023-08-15T19:00:00Z",
     "cardDefId": "LadyDeathstrike",
-    "shortName": "LdDthstrkF"
+    "shortName": "LdDthstrkF",
+    "series": 3
   },
   {
     "power": 6,
@@ -2425,7 +2665,8 @@
     "description": "On Reveal: Discard the card that costs the most from your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "LadySif",
-    "shortName": "LdSf7"
+    "shortName": "LdSf7",
+    "series": 1
   },
   {
     "power": 6,
@@ -2434,7 +2675,8 @@
     "obtainable": true,
     "description": "Ongoing: Allies with increased Power have +1 Power.",
     "releaseDate": "2026-11-10T19:00:00Z",
-    "cardDefId": "Lancelot"
+    "cardDefId": "Lancelot",
+    "series": 5
   },
   {
     "power": 2,
@@ -2444,7 +2686,8 @@
     "description": "Activate: Afflict an enemy here with negative Power equal to this card's Power.",
     "releaseDate": "2024-12-28T19:00:00Z",
     "cardDefId": "Lasher",
-    "shortName": "Lshr6"
+    "shortName": "Lshr6",
+    "series": 4
   },
   {
     "power": 5,
@@ -2454,7 +2697,8 @@
     "description": "On Reveal: Steal 1 Power from each other card here.",
     "releaseDate": "2025-02-25T19:00:00Z",
     "cardDefId": "Laufey",
-    "shortName": "Lf6"
+    "shortName": "Lf6",
+    "series": 4
   },
   {
     "power": 5,
@@ -2464,7 +2708,8 @@
     "description": "On Reveal: Copy the enemy card(s) with the highest Power played this turn, but on your side.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Leader",
-    "shortName": "Ldr6"
+    "shortName": "Ldr6",
+    "series": 3
   },
   {
     "power": 5,
@@ -2474,7 +2719,8 @@
     "description": "On Reveal: Remove the text from 6-Cost or more cards in your opponent's hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Leech",
-    "shortName": "Lch5"
+    "shortName": "Lch5",
+    "series": 2
   },
   {
     "power": 7,
@@ -2484,7 +2730,8 @@
     "description": "On Reveal: Replace each other location with this one.",
     "releaseDate": "2023-07-25T19:00:00Z",
     "cardDefId": "Legion",
-    "shortName": "Lgn6"
+    "shortName": "Lgn6",
+    "series": 4
   },
   {
     "power": 3,
@@ -2494,7 +2741,8 @@
     "description": "On Reveal: Add the Sword of Fu Xi to another location.",
     "releaseDate": "2026-01-13T19:00:00Z",
     "cardDefId": "LinLie",
-    "shortName": "LnL6"
+    "shortName": "LnL6",
+    "series": 5
   },
   {
     "power": 9,
@@ -2504,7 +2752,8 @@
     "description": "Ongoing: Split your total Power evenly among all locations.",
     "releaseDate": "2023-05-30T19:00:00Z",
     "cardDefId": "LivingTribunal",
-    "shortName": "LvngTrbnlE"
+    "shortName": "LvngTrbnlE",
+    "series": 4
   },
   {
     "power": 6,
@@ -2514,7 +2763,8 @@
     "description": "Ongoing: -4 Power if your opponent has 4 cards here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Lizard",
-    "shortName": "Lzrd6"
+    "shortName": "Lzrd6",
+    "series": 1
   },
   {
     "power": 3,
@@ -2524,7 +2774,8 @@
     "description": "End of Turn: If you played a 1-Cost card this turn, afflict an enemy here with -2 Power.",
     "releaseDate": "2026-01-06T19:00:00Z",
     "cardDefId": "Lockheed",
-    "shortName": "Lckhd8"
+    "shortName": "Lckhd8",
+    "series": 5
   },
   {
     "power": 3,
@@ -2534,7 +2785,8 @@
     "description": "Activate: After you play your next character, swap it with one from your deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Lockjaw",
-    "shortName": "Lckjw7"
+    "shortName": "Lckjw7",
+    "series": 3
   },
   {
     "power": 2,
@@ -2544,7 +2796,8 @@
     "description": "On Reveal: Replace your deck with your opponent's starting deck. Give those cards -1 Cost.",
     "releaseDate": "2023-09-05T19:00:00Z",
     "cardDefId": "Loki",
-    "shortName": "Lk4"
+    "shortName": "Lk4",
+    "series": 4
   },
   {
     "power": 2,
@@ -2554,7 +2807,8 @@
     "description": "Ongoing: Front-row allies can't have their Power reduced.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "LukeCage",
-    "shortName": "LkCg8"
+    "shortName": "LkCg8",
+    "series": 3
   },
   {
     "power": 6,
@@ -2564,7 +2818,8 @@
     "description": "On Reveal: Add an Ice Cube to each side of this location.",
     "releaseDate": "2024-12-03T19:00:00Z",
     "cardDefId": "LunaSnow",
-    "shortName": "LnSnw8"
+    "shortName": "LnSnw8",
+    "series": 5
   },
   {
     "power": 3,
@@ -2574,7 +2829,8 @@
     "description": "At the end of the game, this jumps from your deck to your lowest-Power location. (that isn't full)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MBaku",
-    "shortName": "MBk5"
+    "shortName": "MBk5",
+    "series": 3
   },
   {
     "power": 3,
@@ -2584,7 +2840,8 @@
     "description": "Start of Turn (after drawing): +2 Power if your hand is full.",
     "releaseDate": "2025-07-24T19:00:00Z",
     "cardDefId": "MadThinker",
-    "shortName": "MdThnkrA"
+    "shortName": "MdThnkrA",
+    "series": 4
   },
   {
     "power": 1,
@@ -2594,7 +2851,8 @@
     "description": "Ongoing: Each turn, another ally here is Moveable. (your choice)",
     "releaseDate": "2024-09-10T19:00:00Z",
     "cardDefId": "MadameWeb",
-    "shortName": "MdmWb9"
+    "shortName": "MdmWb9",
+    "series": 5
   },
   {
     "power": 2,
@@ -2604,7 +2862,8 @@
     "description": "On Reveal: Replace this location with 'Limbo'. Doesn't work after turn 5.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Magik",
-    "shortName": "Mgk5"
+    "shortName": "Mgk5",
+    "series": 3
   },
   {
     "power": 12,
@@ -2614,7 +2873,8 @@
     "description": "On Reveal: Move all 3 and 4-Cost enemies to this location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Magneto",
-    "shortName": "Mgnt7"
+    "shortName": "Mgnt7",
+    "series": 3
   },
   {
     "power": 4,
@@ -2624,7 +2884,8 @@
     "description": "Activate: Copy the text of a character in your deck with Cost equal to your unspent Energy. (without using its On Reveal)",
     "releaseDate": "2026-02-03T19:00:00Z",
     "cardDefId": "Magus",
-    "shortName": "Mgs5"
+    "shortName": "Mgs5",
+    "series": 5
   },
   {
     "power": 0,
@@ -2634,7 +2895,8 @@
     "description": "On Reveal: Give the leftmost card in your hand +2 Power. If it\u2019s 5-Cost or more, -1 Cost too.",
     "releaseDate": "2026-01-06T19:00:00Z",
     "cardDefId": "MajesticWingbeat",
-    "shortName": "MjstcWngbt10"
+    "shortName": "MjstcWngbt10",
+    "series": 4
   },
   {
     "power": 5,
@@ -2644,7 +2906,8 @@
     "description": "On Reveal: Add 2 members of the Guardians crew to your hand.",
     "releaseDate": "2026-02-12T19:00:00Z",
     "cardDefId": "MajorVictory",
-    "shortName": "MjrVctrC"
+    "shortName": "MjrVctrC",
+    "series": 4
   },
   {
     "power": 3,
@@ -2654,7 +2917,8 @@
     "description": "End of Turn: Runs from your hand to a random location. (if possible)",
     "releaseDate": "2024-06-18T19:00:00Z",
     "cardDefId": "Makkari",
-    "shortName": "Mkkr7"
+    "shortName": "Mkkr7",
+    "series": 5
   },
   {
     "power": 6,
@@ -2664,7 +2928,8 @@
     "description": "On Reveal: Add a 3-Cost or less card from your deck here, but don't reveal it until the game ends.",
     "releaseDate": "2024-11-12T19:00:00Z",
     "cardDefId": "Malekith",
-    "shortName": "Mlkth8"
+    "shortName": "Mlkth8",
+    "series": 5
   },
   {
     "power": 1,
@@ -2674,7 +2939,8 @@
     "description": "On Reveal: Merge the last card you played into this. When this merges, double its Power.",
     "releaseDate": "2025-11-04T19:00:00Z",
     "cardDefId": "ManSpider",
-    "shortName": "MnSpdr9"
+    "shortName": "MnSpdr9",
+    "series": 5
   },
   {
     "power": 7,
@@ -2684,7 +2950,8 @@
     "description": "Ongoing: 3-Cost or less cards here have -2 Power.",
     "releaseDate": "2023-10-10T19:00:00Z",
     "cardDefId": "ManThing",
-    "shortName": "MnThng8"
+    "shortName": "MnThng8",
+    "series": 4
   },
   {
     "power": 3,
@@ -2694,7 +2961,8 @@
     "description": "On Reveal: If your opponent played any cards here this turn, copy one of them into your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Mantis",
-    "shortName": "Mnts6"
+    "shortName": "Mnts6",
+    "series": 1
   },
   {
     "power": 3,
@@ -2704,7 +2972,8 @@
     "description": "On Reveal: Add a random 2-Cost card to your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MariaHill",
-    "shortName": "MrHll9"
+    "shortName": "MrHll9",
+    "series": 3
   },
   {
     "power": 3,
@@ -2714,7 +2983,8 @@
     "description": "When Discarded or Destroyed: Randomly split -7 Power among enemies.",
     "releaseDate": "2025-12-18T19:00:00Z",
     "cardDefId": "Marrow",
-    "shortName": "Mrrw6"
+    "shortName": "Mrrw6",
+    "series": 4
   },
   {
     "power": 5,
@@ -2724,7 +2994,8 @@
     "description": "At the end of the game, move to a location that LOSES you the game. (if possible)",
     "releaseDate": "2023-11-28T19:00:00Z",
     "cardDefId": "Martyr",
-    "shortName": "Mrtr6"
+    "shortName": "Mrtr6",
+    "series": 3
   },
   {
     "power": 2,
@@ -2734,7 +3005,8 @@
     "description": "End of Turn: Give +1 Power to 3 different 1-Cost allies.",
     "releaseDate": "2024-08-06T19:00:00Z",
     "cardDefId": "MarvelBoy",
-    "shortName": "MrvlB9"
+    "shortName": "MrvlB9",
+    "series": 5
   },
   {
     "power": 3,
@@ -2744,7 +3016,8 @@
     "description": "End of Turn: Give each ally that moved this turn +1 Power.",
     "releaseDate": "2026-06-30T19:00:00Z",
     "cardDefId": "MaryJane",
-    "shortName": "MrJn8"
+    "shortName": "MrJn8",
+    "series": 5
   },
   {
     "power": 3,
@@ -2754,7 +3027,8 @@
     "description": "On Reveal: Add 2 Sentinel to your opponent's hand.",
     "releaseDate": "2023-03-14T19:00:00Z",
     "cardDefId": "MasterMold",
-    "shortName": "MstrMldA"
+    "shortName": "MstrMldA",
+    "series": 3
   },
   {
     "power": 2,
@@ -2764,7 +3038,8 @@
     "description": "Activate: Give the next card you play Power equal to this card\u2019s Power.",
     "releaseDate": "2025-12-16T19:00:00Z",
     "cardDefId": "Maverick",
-    "shortName": "Mvrck8"
+    "shortName": "Mvrck8",
+    "series": 5
   },
   {
     "power": 6,
@@ -2774,7 +3049,8 @@
     "description": "On Reveal: Your opponent draws 2 cards.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Maximus",
-    "shortName": "Mxms7"
+    "shortName": "Mxms7",
+    "series": 3
   },
   {
     "power": 2,
@@ -2784,7 +3060,8 @@
     "description": "On Reveal: If this is at the middle location, +3 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Medusa",
-    "shortName": "Mds6"
+    "shortName": "Mds6",
+    "series": 0
   },
   {
     "power": 4,
@@ -2794,7 +3071,8 @@
     "description": "Moveable once. Ongoing: Enemy cards here can't move.",
     "releaseDate": "2025-06-03T19:00:00Z",
     "cardDefId": "Mercury",
-    "shortName": "Mrcr7"
+    "shortName": "Mrcr7",
+    "series": 4
   },
   {
     "power": 2,
@@ -2804,7 +3082,8 @@
     "description": "Start of Turn: Add an Incantation to your hand.",
     "releaseDate": "2025-06-03T19:00:00Z",
     "cardDefId": "Merlin",
-    "shortName": "Mrln6"
+    "shortName": "Mrln6",
+    "series": 5
   },
   {
     "power": 2,
@@ -2813,7 +3092,8 @@
     "obtainable": true,
     "description": "On Reveal: Add The Grand Design to your hand.",
     "releaseDate": "2026-11-03T19:00:00Z",
-    "cardDefId": "MerlinOfAvalon"
+    "cardDefId": "MerlinOfAvalon",
+    "series": 5
   },
   {
     "power": 1,
@@ -2823,7 +3103,8 @@
     "description": "When you discard a card, this gains +1 Power and Moveable next turn.",
     "releaseDate": "2024-01-16T19:00:00Z",
     "cardDefId": "Miek",
-    "shortName": "Mk4"
+    "shortName": "Mk4",
+    "series": 4
   },
   {
     "power": 6,
@@ -2833,7 +3114,8 @@
     "description": "If a card moved last turn, this costs 1.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MilesMorales",
-    "shortName": "MlsMrlsC"
+    "shortName": "MlsMrlsC",
+    "series": 3
   },
   {
     "power": 3,
@@ -2843,7 +3125,8 @@
     "description": "On Reveal: Copy the character that costs the least from your opponent's hand into your hand. Give it +2 Power.",
     "releaseDate": "2023-08-01T19:00:00Z",
     "cardDefId": "Mirage",
-    "shortName": "Mrg6"
+    "shortName": "Mrg6",
+    "series": 3
   },
   {
     "power": 8,
@@ -2853,7 +3136,8 @@
     "description": "On Reveal: Repeat the On Reveal abilities of other allies here, then destroy them.",
     "releaseDate": "2024-10-08T19:00:00Z",
     "cardDefId": "Misery",
-    "shortName": "Msr6"
+    "shortName": "Msr6",
+    "series": 5
   },
   {
     "power": 3,
@@ -2863,7 +3147,8 @@
     "description": "\"We've got to save this city.\"",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MistyKnight",
-    "shortName": "MstKnghtB"
+    "shortName": "MstKnghtB",
+    "series": 0
   },
   {
     "power": 2,
@@ -2873,7 +3158,8 @@
     "description": "Ongoing: Your Costs can't be increased. Your opponent's Costs can't be reduced.",
     "releaseDate": "2023-09-26T19:00:00Z",
     "cardDefId": "MobiusMMobius",
-    "shortName": "MbsMMbsD"
+    "shortName": "MbsMMbsD",
+    "series": 3
   },
   {
     "power": 9,
@@ -2883,7 +3169,8 @@
     "description": "Costs 1 less for each allied created card.",
     "releaseDate": "2024-03-12T19:00:00Z",
     "cardDefId": "Mockingbird",
-    "shortName": "MckngbrdB"
+    "shortName": "MckngbrdB",
+    "series": 5
   },
   {
     "power": 7,
@@ -2893,7 +3180,8 @@
     "description": "On Reveal: Discard your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Modok",
-    "shortName": "Mdk5"
+    "shortName": "Mdk5",
+    "series": 3
   },
   {
     "power": 2,
@@ -2903,7 +3191,8 @@
     "description": "When Destroyed: Get a copy of your opening hand.",
     "releaseDate": "2025-09-02T19:00:00Z",
     "cardDefId": "MoiraX",
-    "shortName": "MrX6"
+    "shortName": "MrX6",
+    "series": 5
   },
   {
     "power": 2,
@@ -2913,7 +3202,8 @@
     "description": "Ongoing: If both sides here are full, +6 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Mojo",
-    "shortName": "Mj4"
+    "shortName": "Mj4",
+    "series": 3
   },
   {
     "power": 4,
@@ -2923,7 +3213,8 @@
     "description": "On Reveal: Banish the top card of your deck. Add 2 Rocks to your hand. Set their Power to the banished card\u2019s Cost.",
     "releaseDate": "2025-07-24T19:00:00Z",
     "cardDefId": "MoleMan",
-    "shortName": "MlMn7"
+    "shortName": "MlMn7",
+    "series": 4
   },
   {
     "power": 8,
@@ -2933,7 +3224,8 @@
     "description": "This card\u2019s cost is reduced by the cost of your deck\u2019s top card.",
     "releaseDate": "2026-06-02T19:00:00Z",
     "cardDefId": "MonstroOctopus",
-    "shortName": "MnstrOctpsE"
+    "shortName": "MnstrOctpsE",
+    "series": 5
   },
   {
     "power": 5,
@@ -2943,7 +3235,8 @@
     "description": "On Reveal: Copy your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MoonGirl",
-    "shortName": "MnGrl8"
+    "shortName": "MnGrl8",
+    "series": 1
   },
   {
     "power": 3,
@@ -2953,7 +3246,8 @@
     "description": "On Reveal: Discard an even-costed card from each player's hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MoonKnight",
-    "shortName": "MnKnghtA"
+    "shortName": "MnKnghtA",
+    "series": 3
   },
   {
     "power": 1,
@@ -2963,7 +3257,8 @@
     "description": "End of Turn: +2 Power if you played 1 card this turn and spent all your Energy.",
     "releaseDate": "2026-02-03T19:00:00Z",
     "cardDefId": "Moondragon",
-    "shortName": "MndrgnA"
+    "shortName": "MndrgnA",
+    "series": 5
   },
   {
     "power": 6,
@@ -2973,7 +3268,8 @@
     "description": "Ongoing: Has the Ongoing effects of 3-Cost or less allies here.",
     "releaseDate": "2025-01-14T19:00:00Z",
     "cardDefId": "Moonstone",
-    "shortName": "Mnstn9"
+    "shortName": "Mnstn9",
+    "series": 5
   },
   {
     "power": 0,
@@ -2983,7 +3279,8 @@
     "description": "Ongoing: +2 Power for each time you discarded a card this game.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Morbius",
-    "shortName": "Mrbs7"
+    "shortName": "Mrbs7",
+    "series": 2
   },
   {
     "power": 4,
@@ -2992,7 +3289,8 @@
     "obtainable": true,
     "description": "Ongoing: +2 Power for each higher-Cost card here.",
     "releaseDate": "2026-11-05T19:00:00Z",
-    "cardDefId": "Mordred"
+    "cardDefId": "Mordred",
+    "series": 4
   },
   {
     "power": 4,
@@ -3002,7 +3300,8 @@
     "description": "On Reveal: Return all your discarded and destroyed cards to hand with +3 Power.",
     "releaseDate": "2025-06-03T19:00:00Z",
     "cardDefId": "MorganLeFay",
-    "shortName": "MrgnLFB"
+    "shortName": "MrgnLFB",
+    "series": 5
   },
   {
     "power": 0,
@@ -3012,7 +3311,8 @@
     "description": "On Reveal: Become a copy of a card in your opponent's hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Morph",
-    "shortName": "Mrph5"
+    "shortName": "Mrph5",
+    "series": 1
   },
   {
     "power": 4,
@@ -3022,7 +3322,8 @@
     "description": "On Reveal: Copy the leftmost card in your hand. Give the copy -1 Cost and +2 Power.",
     "releaseDate": "2026-04-23T19:00:00Z",
     "cardDefId": "MotherAskani",
-    "shortName": "MthrAsknC"
+    "shortName": "MthrAsknC",
+    "series": 4
   },
   {
     "power": 1,
@@ -3032,7 +3333,8 @@
     "description": "Ongoing: Adjacent locations have +3 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MrFantastic",
-    "shortName": "MrFntstcB"
+    "shortName": "MrFntstcB",
+    "series": 0
   },
   {
     "power": 3,
@@ -3041,7 +3343,8 @@
     "obtainable": true,
     "description": "Frontline | On Reveal: Add a character to your hand with +3 Power. Backline | Ongoing: This has +1 Power for each allied created card.",
     "releaseDate": "2026-12-22T19:00:00Z",
-    "cardDefId": "MrFantasticAndBeast"
+    "cardDefId": "MrFantasticAndBeast",
+    "series": 5
   },
   {
     "power": 5,
@@ -3051,7 +3354,8 @@
     "description": "End of Turn: Give a card in your hand -1 Cost or +3 Power.",
     "releaseDate": "2025-07-08T19:00:00Z",
     "cardDefId": "MrFantasticFirstSteps",
-    "shortName": "MrFntstcFrstStps15"
+    "shortName": "MrFntstcFrstStps15",
+    "series": 5
   },
   {
     "power": -1,
@@ -3061,7 +3365,8 @@
     "description": "On Reveal: Swap the Power and Cost of all cards in your deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MrNegative",
-    "shortName": "MrNgtvA"
+    "shortName": "MrNgtvA",
+    "series": 3
   },
   {
     "power": 3,
@@ -3071,7 +3376,8 @@
     "description": "On Reveal: Add a Sinister Clone here with the same Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MrSinister",
-    "shortName": "MrSnstrA"
+    "shortName": "MrSnstrA",
+    "series": 1
   },
   {
     "power": 5,
@@ -3081,7 +3387,8 @@
     "description": "Ongoing: Your adjacent locations with 2+ cards and no repeated Costs have +6 Power.",
     "releaseDate": "2023-11-07T19:00:00Z",
     "cardDefId": "MsMarvel",
-    "shortName": "MsMrvl8"
+    "shortName": "MsMrvl8",
+    "series": 4
   },
   {
     "power": 4,
@@ -3091,7 +3398,8 @@
     "description": "When this moves, add a copy to the old location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "MultipleMan",
-    "shortName": "MltplMnB"
+    "shortName": "MltplMnB",
+    "series": 1
   },
   {
     "power": 3,
@@ -3101,7 +3409,8 @@
     "description": "Ongoing: +3 Power for each location where one of your cards has been destroyed.",
     "releaseDate": "2026-05-19T19:00:00Z",
     "cardDefId": "Muse",
-    "shortName": "Ms4"
+    "shortName": "Ms4",
+    "series": 5
   },
   {
     "power": 5,
@@ -3111,7 +3420,8 @@
     "description": "On Reveal: Add an Illusion to another location. Activate: Swap Power with it.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Mysterio",
-    "shortName": "Mstr8"
+    "shortName": "Mstr8",
+    "series": 3
   },
   {
     "power": 1,
@@ -3121,7 +3431,8 @@
     "description": "On Reveal: If the last card you played has an Ongoing, copy its text. (if able)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Mystique",
-    "shortName": "Mstq8"
+    "shortName": "Mstq8",
+    "series": 3
   },
   {
     "power": 4,
@@ -3131,7 +3442,8 @@
     "description": "On Reveal: Give all cards in your hand +1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Nakia",
-    "shortName": "Nk5"
+    "shortName": "Nk5",
+    "series": 2
   },
   {
     "power": 6,
@@ -3141,7 +3453,8 @@
     "description": "Ongoing: +6 Power if this is your only card here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Namor",
-    "shortName": "Nmr5"
+    "shortName": "Nmr5",
+    "series": 1
   },
   {
     "power": 7,
@@ -3151,7 +3464,8 @@
     "description": "On Reveal: Give +5 Power to each ally alone at another location.",
     "releaseDate": "2024-05-21T19:00:00Z",
     "cardDefId": "Namora",
-    "shortName": "Nmr6"
+    "shortName": "Nmr6",
+    "series": 5
   },
   {
     "power": 5,
@@ -3161,7 +3475,8 @@
     "description": "When you draw a card, give it -1 Cost if this is your only card here.",
     "releaseDate": "2026-06-23T19:00:00Z",
     "cardDefId": "Namorita",
-    "shortName": "Nmrt8"
+    "shortName": "Nmrt8",
+    "series": 5
   },
   {
     "power": 1,
@@ -3171,7 +3486,8 @@
     "description": "Each turn your opponent doesn't play a card here, +2 Power. (except the turn you play this)",
     "releaseDate": "2023-05-02T19:00:00Z",
     "cardDefId": "Nebula",
-    "shortName": "Nbl6"
+    "shortName": "Nbl6",
+    "series": 3
   },
   {
     "power": 4,
@@ -3181,7 +3497,8 @@
     "description": "After an enemy character is played here, destroy it. (once per game)",
     "releaseDate": "2023-03-21T19:00:00Z",
     "cardDefId": "NegasonicTeenageWarhead",
-    "shortName": "NgsncTngWrhd17"
+    "shortName": "NgsncTngWrhd17",
+    "series": 3
   },
   {
     "power": 2,
@@ -3191,7 +3508,8 @@
     "description": "After you play a skill, +1 Power.",
     "releaseDate": "2025-06-03T19:00:00Z",
     "cardDefId": "NicholasScratch",
-    "shortName": "NchlsScrtchF"
+    "shortName": "NchlsScrtchF",
+    "series": 4
   },
   {
     "power": 6,
@@ -3201,7 +3519,8 @@
     "description": "On Reveal: Add 3 random 6-Cost cards to your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "NickFury",
-    "shortName": "NckFr8"
+    "shortName": "NckFr8",
+    "series": 3
   },
   {
     "power": 2,
@@ -3211,7 +3530,8 @@
     "description": "On Reveal: After you play your next card, cast a spell. (The spell changes each turn.)",
     "releaseDate": "2023-10-24T19:00:00Z",
     "cardDefId": "NicoMinoru",
-    "shortName": "NcMnrA"
+    "shortName": "NcMnrA",
+    "series": 5
   },
   {
     "power": 3,
@@ -3221,7 +3541,8 @@
     "description": "Moveable once.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Nightcrawler",
-    "shortName": "NghtcrwlrC"
+    "shortName": "NghtcrwlrC",
+    "series": 0
   },
   {
     "power": 1,
@@ -3231,7 +3552,8 @@
     "description": "On Reveal: Replace the text of each card in your hand with text from a random card of the same Cost.",
     "releaseDate": "2025-06-17T19:00:00Z",
     "cardDefId": "Nightmare",
-    "shortName": "Nghtmr9"
+    "shortName": "Nghtmr9",
+    "series": 5
   },
   {
     "power": 6,
@@ -3241,7 +3563,8 @@
     "description": "When Destroyed: Add a copy of this to each other location.",
     "releaseDate": "2023-03-07T19:00:00Z",
     "cardDefId": "Nimrod",
-    "shortName": "Nmrd6"
+    "shortName": "Nmrd6",
+    "series": 3
   },
   {
     "power": 5,
@@ -3251,7 +3574,8 @@
     "description": "Moveable once. When this moves, replace its location with a random new one.",
     "releaseDate": "2024-05-07T19:00:00Z",
     "cardDefId": "Nocturne",
-    "shortName": "Nctrn8"
+    "shortName": "Nctrn8",
+    "series": 5
   },
   {
     "power": 1,
@@ -3261,7 +3585,8 @@
     "description": "When Destroyed: Give allies +1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Nova",
-    "shortName": "Nv4"
+    "shortName": "Nv4",
+    "series": 1
   },
   {
     "power": 10,
@@ -3271,7 +3596,8 @@
     "description": "On Reveal: Repeat the On Reveal abilities of other allies here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Odin",
-    "shortName": "Odn4"
+    "shortName": "Odn4",
+    "series": 0
   },
   {
     "power": 3,
@@ -3281,7 +3607,8 @@
     "description": "On Reveal: Give every card in your deck +1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Okoye",
-    "shortName": "Ok5"
+    "shortName": "Ok5",
+    "series": 2
   },
   {
     "power": 6,
@@ -3291,7 +3618,8 @@
     "description": "Ongoing: If you're winning here, +3 Power to other locations.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "OmegaRed",
-    "shortName": "OmgRd8"
+    "shortName": "OmgRd8",
+    "series": 3
   },
   {
     "power": 9,
@@ -3301,7 +3629,8 @@
     "description": "Ongoing: Other allies' Ongoing effects here apply an additional time.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Onslaught",
-    "shortName": "Onslght9"
+    "shortName": "Onslght9",
+    "series": 1
   },
   {
     "power": 11,
@@ -3311,7 +3640,8 @@
     "description": "Ongoing: +7 Power if this is your only card here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Orka",
-    "shortName": "Ork4"
+    "shortName": "Ork4",
+    "series": 3
   },
   {
     "power": 9,
@@ -3321,7 +3651,8 @@
     "description": "Ongoing: Your Rocks have +3 Power.",
     "releaseDate": "2026-03-23T19:00:00Z",
     "cardDefId": "Ozymandias",
-    "shortName": "OzmndsA"
+    "shortName": "OzmndsA",
+    "series": 4
   },
   {
     "power": 2,
@@ -3331,7 +3662,8 @@
     "description": "Ongoing: Allies with no abilities have +2 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Patriot",
-    "shortName": "Ptrt7"
+    "shortName": "Ptrt7",
+    "series": 3
   },
   {
     "power": 3,
@@ -3341,7 +3673,8 @@
     "description": "On Reveal: Add SP//dr to your hand. When this merges, you get +1 Energy next turn.",
     "releaseDate": "2024-12-10T19:00:00Z",
     "cardDefId": "PeniParker",
-    "shortName": "PnPrkrA"
+    "shortName": "PnPrkrA",
+    "series": 5
   },
   {
     "power": 4,
@@ -3351,7 +3684,8 @@
     "description": "On Reveal: Give each card in your deck -1 Cost or +2 Power.",
     "releaseDate": "2024-06-25T19:00:00Z",
     "cardDefId": "Phastos",
-    "shortName": "Phsts7"
+    "shortName": "Phsts7",
+    "series": 4
   },
   {
     "power": 3,
@@ -3361,7 +3695,8 @@
     "description": "On Reveal: Shuffle the base Costs of all cards in your deck that started there.",
     "releaseDate": "2024-03-05T19:00:00Z",
     "cardDefId": "Pixie",
-    "shortName": "Px5"
+    "shortName": "Px5",
+    "series": 4
   },
   {
     "power": 5,
@@ -3371,7 +3706,8 @@
     "description": "On Reveal: Move a 1 or 2-Cost enemy to this location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Polaris",
-    "shortName": "Plrs7"
+    "shortName": "Plrs7",
+    "series": 3
   },
   {
     "power": 2,
@@ -3381,7 +3717,8 @@
     "description": "Objective: Cards in play are afflicted with -5 Power Put a card from your hand here. (/5)",
     "releaseDate": "2026-04-21T19:00:00Z",
     "cardDefId": "PolarisHorseman",
-    "shortName": "PlrsHrsmnF"
+    "shortName": "PlrsHrsmnF",
+    "series": 5
   },
   {
     "power": 4,
@@ -3391,7 +3728,8 @@
     "description": "On Reveal: If this is in the back row, copy the text of the ally in front of it.",
     "releaseDate": "2025-05-13T19:00:00Z",
     "cardDefId": "Prodigy",
-    "shortName": "Prdg7"
+    "shortName": "Prdg7",
+    "series": 5
   },
   {
     "power": 2,
@@ -3401,7 +3739,8 @@
     "description": "Ongoing: Moving is the only way to add or remove a character from here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "ProfessorX",
-    "shortName": "PrfssrXA"
+    "shortName": "PrfssrXA",
+    "series": 1
   },
   {
     "power": 5,
@@ -3410,7 +3749,8 @@
     "obtainable": true,
     "description": "Start of Turn: Give +1 Power to each character in your hand with less Power than this.",
     "releaseDate": "2026-12-15T19:00:00Z",
-    "cardDefId": "ProfessorXDoomsday"
+    "cardDefId": "ProfessorXDoomsday",
+    "series": 5
   },
   {
     "power": 4,
@@ -3420,7 +3760,8 @@
     "description": "On Reveal: Add 2 Thief\u2019s Tools to your hand. Set their Costs to if a card moved last turn.",
     "releaseDate": "2025-11-25T19:00:00Z",
     "cardDefId": "Prowler",
-    "shortName": "Prwlr7"
+    "shortName": "Prwlr7",
+    "series": 5
   },
   {
     "power": 7,
@@ -3430,7 +3771,8 @@
     "description": "When Discarded: This jumps to your lowest-Power location. (that isn't full)",
     "releaseDate": "2024-02-27T19:00:00Z",
     "cardDefId": "ProximaMidnight",
-    "shortName": "PrxmMdnghtF"
+    "shortName": "PrxmMdnghtF",
+    "series": 5
   },
   {
     "power": 2,
@@ -3440,7 +3782,8 @@
     "description": "On Reveal: Next turn, you get +1 Energy.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Psylocke",
-    "shortName": "Pslck8"
+    "shortName": "Pslck8",
+    "series": 3
   },
   {
     "power": 4,
@@ -3450,7 +3793,8 @@
     "description": "On Reveal: Give cards in your hand that are 5-Cost or more -1 Cost. Quickdraw: Your whole hand instead.",
     "releaseDate": "2026-08-04T19:00:00Z",
     "cardDefId": "PsylockeFracturedFrontier",
-    "shortName": "PslckFF"
+    "shortName": "PslckFF",
+    "series": 5
   },
   {
     "power": 4,
@@ -3460,7 +3804,8 @@
     "description": "Ongoing: +1 Power for each enemy here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Punisher",
-    "shortName": "Pnshr8"
+    "shortName": "Pnshr8",
+    "series": 0
   },
   {
     "power": 2,
@@ -3470,7 +3815,8 @@
     "description": "When drawn, mark one of your empty locations. Objective: Win that location +1 Max Energy.",
     "releaseDate": "2026-05-12T19:00:00Z",
     "cardDefId": "PunisherWarMachine",
-    "shortName": "PnshrWrMchn12"
+    "shortName": "PnshrWrMchn12",
+    "series": 5
   },
   {
     "power": 3,
@@ -3480,7 +3826,8 @@
     "description": "On Reveal: Swap the positions of the other two locations.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Quake",
-    "shortName": "Qk5"
+    "shortName": "Qk5",
+    "series": 3
   },
   {
     "power": 4,
@@ -3490,7 +3837,8 @@
     "description": "The next time your opponent would start a turn with bonus Energy, they don't get it.",
     "releaseDate": "2026-06-11T19:00:00Z",
     "cardDefId": "Quicksand",
-    "shortName": "Qcksnd9"
+    "shortName": "Qcksnd9",
+    "series": 4
   },
   {
     "power": 2,
@@ -3500,7 +3848,8 @@
     "description": "Starts in your opening hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Quicksilver",
-    "shortName": "QckslvrB"
+    "shortName": "QckslvrB",
+    "series": 0
   },
   {
     "power": 1,
@@ -3510,7 +3859,8 @@
     "description": "Ongoing: Your created cards cost 1 less. (minimum 1)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Quinjet",
-    "shortName": "Qnjt7"
+    "shortName": "Qnjt7",
+    "series": 3
   },
   {
     "power": 5,
@@ -3520,7 +3870,8 @@
     "description": "On Reveal: Use 3 On Reveals from cards released before Rama-Tut's time.",
     "releaseDate": "2026-03-31T19:00:00Z",
     "cardDefId": "RamaTut",
-    "shortName": "RmTt7"
+    "shortName": "RmTt7",
+    "series": 5
   },
   {
     "power": 2,
@@ -3530,7 +3881,8 @@
     "description": "Ongoing: Your cards with 1 or less Power cost 1 less. (minimum 1)",
     "releaseDate": "2023-09-19T19:00:00Z",
     "cardDefId": "RavonnaRenslayer",
-    "shortName": "RvnnRnslr10"
+    "shortName": "RvnnRnslr10",
+    "series": 4
   },
   {
     "power": 2,
@@ -3540,7 +3892,8 @@
     "description": "On Reveal: Afflict the lowest-Power enemy here with -2 Power and remove its text.",
     "releaseDate": "2024-04-16T19:00:00Z",
     "cardDefId": "RedGuardian",
-    "shortName": "RdGrdnB"
+    "shortName": "RdGrdnB",
+    "series": 5
   },
   {
     "power": 10,
@@ -3550,7 +3903,8 @@
     "description": "End of Turn: If your opponent has unspent Energy, +3 Power. (if in hand or in play)",
     "releaseDate": "2024-04-02T19:00:00Z",
     "cardDefId": "RedHulk",
-    "shortName": "RdHlk7"
+    "shortName": "RdHlk7",
+    "series": 5
   },
   {
     "power": 8,
@@ -3560,7 +3914,8 @@
     "description": "On Reveal: -1 Power for each enemy here. Quickdraw: +1 Power instead.",
     "releaseDate": "2026-08-04T19:00:00Z",
     "cardDefId": "RedHulkFracturedFrontier",
-    "shortName": "RdHlkFF"
+    "shortName": "RdHlkFF",
+    "series": 5
   },
   {
     "power": 5,
@@ -3569,7 +3924,8 @@
     "obtainable": true,
     "description": "Ongoing: Has 3 random Ongoing abilities.",
     "releaseDate": "2026-09-01T19:00:00Z",
-    "cardDefId": "RedOnslaught"
+    "cardDefId": "RedOnslaught",
+    "series": 5
   },
   {
     "power": 3,
@@ -3579,7 +3935,8 @@
     "description": "On Reveal: Discard the leftmost card in your hand to add a random card with the same Cost to your hand.",
     "releaseDate": "2025-08-05T19:00:00Z",
     "cardDefId": "RedShift",
-    "shortName": "RdShft8"
+    "shortName": "RdShft8",
+    "series": 4
   },
   {
     "power": 14,
@@ -3589,7 +3946,8 @@
     "description": "Ongoing: Enemies here have +2 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "RedSkull",
-    "shortName": "RdSkll8"
+    "shortName": "RdSkll8",
+    "series": 3
   },
   {
     "power": 1,
@@ -3599,7 +3957,8 @@
     "description": "On Reveal: +1 Power for each card in your hand. Quickdraw: Give your hand +1 Power.",
     "releaseDate": "2026-08-04T19:00:00Z",
     "cardDefId": "RedWolfFracturedFrontier",
-    "shortName": "RdWlfFF"
+    "shortName": "RdWlfFF",
+    "series": 5
   },
   {
     "power": 5,
@@ -3609,7 +3968,8 @@
     "description": "The first time this moves, add a card from your hand to the old location.",
     "releaseDate": "2025-02-18T19:00:00Z",
     "cardDefId": "Redwing",
-    "shortName": "Rdwng7"
+    "shortName": "Rdwng7",
+    "series": 5
   },
   {
     "power": 4,
@@ -3619,7 +3979,8 @@
     "description": "On Reveal: If you play a card at this location next turn, +5 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Rescue",
-    "shortName": "Rsc6"
+    "shortName": "Rsc6",
+    "series": 3
   },
   {
     "power": 5,
@@ -3629,7 +3990,8 @@
     "description": "On Reveal: Add a Rock to your side of this location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Rhino",
-    "shortName": "Rhn5"
+    "shortName": "Rhn5",
+    "series": 2
   },
   {
     "power": 3,
@@ -3639,7 +4001,8 @@
     "description": "Moveable once. After your opponent plays a card here, steal 1 Power from it.",
     "releaseDate": "2024-12-31T19:00:00Z",
     "cardDefId": "RocketAndGroot",
-    "shortName": "RcktAndGrtE"
+    "shortName": "RcktAndGrtE",
+    "series": 5
   },
   {
     "power": 1,
@@ -3649,7 +4012,8 @@
     "description": "On Reveal: If your opponent played a card here this turn, +4 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "RocketRaccoon",
-    "shortName": "RcktRccnD"
+    "shortName": "RcktRccnD",
+    "series": 1
   },
   {
     "power": 5,
@@ -3659,7 +4023,8 @@
     "description": "On Reveal: Shuffle 2 Rocks into your opponent's deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Rockslide",
-    "shortName": "Rcksld9"
+    "shortName": "Rcksld9",
+    "series": 3
   },
   {
     "power": 3,
@@ -3669,7 +4034,8 @@
     "description": "On Reveal: Steal the text from an enemy Ongoing card here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Rogue",
-    "shortName": "Rg5"
+    "shortName": "Rg5",
+    "series": 3
   },
   {
     "power": 5,
@@ -3679,7 +4045,8 @@
     "description": "On Reveal: Steal the text of the highest-Cost card in your opponent's hand.",
     "releaseDate": "2026-09-15T19:00:00Z",
     "cardDefId": "RogueScionOfDivision",
-    "shortName": "RgScnOfDvsn14"
+    "shortName": "RgScnOfDvsn14",
+    "series": 5
   },
   {
     "power": 5,
@@ -3689,7 +4056,8 @@
     "description": "Ongoing: +2 Power for each card in your opponent's hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Ronan",
-    "shortName": "Rnn5"
+    "shortName": "Rnn5",
+    "series": 3
   },
   {
     "power": 5,
@@ -3699,7 +4067,8 @@
     "description": "When Destroyed: Return this to your hand. It costs .",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Sabretooth",
-    "shortName": "SbrtthA"
+    "shortName": "SbrtthA",
+    "series": 2
   },
   {
     "power": 0,
@@ -3709,7 +4078,8 @@
     "description": "On Reveal: +2 Power for each different Power among all other cards here.",
     "releaseDate": "2024-05-14T19:00:00Z",
     "cardDefId": "Sage",
-    "shortName": "Sg4"
+    "shortName": "Sg4",
+    "series": 5
   },
   {
     "power": 2,
@@ -3719,7 +4089,8 @@
     "description": "On Reveal: Add Cap's Shield to another location. Ongoing: Cap's Shield is Moveable.",
     "releaseDate": "2025-02-04T19:00:00Z",
     "cardDefId": "SamWilson",
-    "shortName": "SmWlsn9"
+    "shortName": "SmWlsn9",
+    "series": 5
   },
   {
     "power": 8,
@@ -3729,7 +4100,8 @@
     "description": "On Reveal: Next turn, cards cost 1 more. (maximum 6)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Sandman",
-    "shortName": "Sndmn7"
+    "shortName": "Sndmn7",
+    "series": 2
   },
   {
     "power": 0,
@@ -3739,7 +4111,8 @@
     "description": "On Reveal: Add 2 Rocks to your hand. Give them +1 Power for each front-row ally.",
     "releaseDate": "2026-03-12T19:00:00Z",
     "cardDefId": "Sandstorm",
-    "shortName": "Sndstrm9"
+    "shortName": "Sndstrm9",
+    "series": 4
   },
   {
     "power": 10,
@@ -3749,7 +4122,8 @@
     "description": "Costs 1 less for each card you played last turn.",
     "releaseDate": "2024-05-28T19:00:00Z",
     "cardDefId": "Sasquatch",
-    "shortName": "Ssqtch9"
+    "shortName": "Ssqtch9",
+    "series": 4
   },
   {
     "power": 2,
@@ -3759,7 +4133,8 @@
     "description": "On Reveal: Remove the abilities from all Ongoing cards in your deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Sauron",
-    "shortName": "Srn6"
+    "shortName": "Srn6",
+    "series": 3
   },
   {
     "power": 5,
@@ -3769,7 +4144,8 @@
     "description": "Activate: Add an exact clone of this to another location.",
     "releaseDate": "2024-09-24T19:00:00Z",
     "cardDefId": "ScarletSpider",
-    "shortName": "ScrltSpdrD"
+    "shortName": "ScrltSpdrD",
+    "series": 5
   },
   {
     "power": 3,
@@ -3779,7 +4155,8 @@
     "description": "On Reveal: Replace this location with a new one.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "ScarletWitch",
-    "shortName": "ScrltWtchC"
+    "shortName": "ScrltWtchC",
+    "series": 1
   },
   {
     "power": 3,
@@ -3789,7 +4166,8 @@
     "description": "Start of Turn: Add an EXTREMELY random skill to your hand. It costs this turn.",
     "releaseDate": "2025-11-04T19:00:00Z",
     "cardDefId": "ScarletWitchQueenOfChaos",
-    "shortName": "ScrltWtchQnChs"
+    "shortName": "ScrltWtchQnChs",
+    "series": 5
   },
   {
     "power": 2,
@@ -3799,7 +4177,8 @@
     "description": "When Discarded: Put this back and give +2 Power to itself and to an ally.",
     "releaseDate": "2024-10-15T19:00:00Z",
     "cardDefId": "Scorn",
-    "shortName": "Scrn5"
+    "shortName": "Scrn5",
+    "series": 5
   },
   {
     "power": 3,
@@ -3809,7 +4188,8 @@
     "description": "On Reveal: Afflict cards in your opponent's hand with -1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Scorpion",
-    "shortName": "Scrpn8"
+    "shortName": "Scrpn8",
+    "series": 2
   },
   {
     "power": 6,
@@ -3819,7 +4199,8 @@
     "description": "Ongoing: Double the Power reductions on all enemies.",
     "releaseDate": "2026-07-21T19:00:00Z",
     "cardDefId": "ScorpionBrandNewDay",
-    "shortName": "ScrpnBrndNwD13"
+    "shortName": "ScrpnBrndNwD13",
+    "series": 5
   },
   {
     "power": 1,
@@ -3829,7 +4210,8 @@
     "description": "When an enemy moves, steal 2 Power from it. (once per turn)",
     "releaseDate": "2024-10-01T19:00:00Z",
     "cardDefId": "Scream",
-    "shortName": "Scrm6"
+    "shortName": "Scrm6",
+    "series": 5
   },
   {
     "power": 5,
@@ -3839,7 +4221,8 @@
     "description": "When this is Empowered, gain an additional +2 Power. (if in hand, in deck, or in play)",
     "releaseDate": "2023-12-05T19:00:00Z",
     "cardDefId": "SebastianShaw",
-    "shortName": "SbstnShwD"
+    "shortName": "SbstnShwD",
+    "series": 4
   },
   {
     "power": 2,
@@ -3849,7 +4232,8 @@
     "description": "On Reveal: Afflict the lowest-Power card in each player's hand with -3 Power.",
     "releaseDate": "2023-12-26T19:00:00Z",
     "cardDefId": "Selene",
-    "shortName": "Sln6"
+    "shortName": "Sln6",
+    "series": 3
   },
   {
     "power": 4,
@@ -3859,7 +4243,8 @@
     "description": "Objective: Have 3 allies with no abilities Steal 5 Power from an enemy here. (/3)",
     "releaseDate": "2026-03-24T19:00:00Z",
     "cardDefId": "SeleneHorseman",
-    "shortName": "SlnHrsmnE"
+    "shortName": "SlnHrsmnE",
+    "series": 5
   },
   {
     "power": 3,
@@ -3869,7 +4254,8 @@
     "description": "On Reveal: Add another Sentinel to your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Sentinel",
-    "shortName": "Sntnl8"
+    "shortName": "Sntnl8",
+    "series": 0
   },
   {
     "power": 9,
@@ -3879,7 +4265,8 @@
     "description": "You can't play this at the right location. On Reveal: Add a -9 Power Void to the right location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Sentry",
-    "shortName": "Sntr6"
+    "shortName": "Sntr6",
+    "series": 3
   },
   {
     "power": 5,
@@ -3889,7 +4276,8 @@
     "description": "Ongoing: Cards in your hand cost 1 less. (minimum 1)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Sera",
-    "shortName": "Sr4"
+    "shortName": "Sr4",
+    "series": 3
   },
   {
     "power": 7,
@@ -3899,7 +4287,8 @@
     "description": "On Reveal: Transform other allies here into random ones that cost 1 more. (if possible)",
     "releaseDate": "2024-06-11T19:00:00Z",
     "cardDefId": "Sersi",
-    "shortName": "Srs5"
+    "shortName": "Srs5",
+    "series": 5
   },
   {
     "power": 4,
@@ -3909,7 +4298,8 @@
     "description": "On Reveal: Reset all cards here to their original Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "ShadowKing",
-    "shortName": "ShdwKngA"
+    "shortName": "ShdwKngA",
+    "series": 3
   },
   {
     "power": 3,
@@ -3919,7 +4309,8 @@
     "description": "On Reveal: Shuffle in 3 Demons. When you draw a card with 6 or more Power, +2 Power.",
     "releaseDate": "2026-05-05T19:00:00Z",
     "cardDefId": "ShadowlandsDaredevil",
-    "shortName": "ShdwlndsDrdvl14"
+    "shortName": "ShdwlndsDrdvl14",
+    "series": 5
   },
   {
     "power": 3,
@@ -3929,7 +4320,8 @@
     "description": "On Reveal: Destroy an enemy here that has 10 or more Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "ShangChi",
-    "shortName": "ShngCh8"
+    "shortName": "ShngCh8",
+    "series": 2
   },
   {
     "power": 5,
@@ -3939,7 +4331,8 @@
     "description": "Game Start: The Ten Rings starts in your hand. On Reveal: Unlock their potential.",
     "releaseDate": "2026-01-27T19:00:00Z",
     "cardDefId": "ShangChiMasterOfTheRings",
-    "shortName": "ShngChMstrOfThRngs18"
+    "shortName": "ShngChMstrOfThRngs18",
+    "series": 5
   },
   {
     "power": 5,
@@ -3949,7 +4342,8 @@
     "description": "On Reveal: Add a random 1-Cost character to each location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Shanna",
-    "shortName": "Shnn6"
+    "shortName": "Shnn6",
+    "series": 3
   },
   {
     "power": 10,
@@ -3959,7 +4353,8 @@
     "description": "Costs 1 less for each unspent Energy last turn.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "SheHulk",
-    "shortName": "ShHlk7"
+    "shortName": "ShHlk7",
+    "series": 3
   },
   {
     "power": 4,
@@ -3969,7 +4364,8 @@
     "description": "\"I'm gonna blast you!\"",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Shocker",
-    "shortName": "Shckr7"
+    "shortName": "Shckr7",
+    "series": 0
   },
   {
     "power": 8,
@@ -3979,7 +4375,8 @@
     "description": "On Reveal: Give the last character you played +2 Power for each turn you played 2 or more cards. (+)",
     "releaseDate": "2026-01-06T19:00:00Z",
     "cardDefId": "ShouLao",
-    "shortName": "ShL7"
+    "shortName": "ShL7",
+    "series": 5
   },
   {
     "power": 3,
@@ -3989,7 +4386,8 @@
     "description": "On Reveal: If you play your next card at this location, double its Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Shuri",
-    "shortName": "Shr5"
+    "shortName": "Shr5",
+    "series": 3
   },
   {
     "power": 5,
@@ -3999,7 +4397,8 @@
     "description": "After ANY card is played here, move this to another location.",
     "releaseDate": "2023-06-13T19:00:00Z",
     "cardDefId": "Silk",
-    "shortName": "Slk4"
+    "shortName": "Slk4",
+    "series": 3
   },
   {
     "power": 0,
@@ -4009,7 +4408,8 @@
     "description": "On Reveal: Steal 2 Power from the top character of your opponent's deck.",
     "releaseDate": "2024-09-03T19:00:00Z",
     "cardDefId": "SilverSable",
-    "shortName": "SlvrSblB"
+    "shortName": "SlvrSblB",
+    "series": 5
   },
   {
     "power": 6,
@@ -4019,7 +4419,8 @@
     "description": "On Reveal: Each player discards the lowest-Power character from their hand.",
     "releaseDate": "2023-08-29T19:00:00Z",
     "cardDefId": "SilverSamurai",
-    "shortName": "SlvrSmrD"
+    "shortName": "SlvrSmrD",
+    "series": 3
   },
   {
     "power": 2,
@@ -4029,7 +4430,8 @@
     "description": "On Reveal: Give other 3-Cost allies +2 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "SilverSurfer",
-    "shortName": "SlvrSrfrC"
+    "shortName": "SlvrSrfrC",
+    "series": 3
   },
   {
     "power": 5,
@@ -4039,7 +4441,8 @@
     "description": "End of Turn: If you're winning this location with an On Reveal card, copy its text.",
     "releaseDate": "2025-08-05T19:00:00Z",
     "cardDefId": "SilverSurferFirstSteps",
-    "shortName": "SlvrSrfrFrstStps16"
+    "shortName": "SlvrSrfrFrstStps16",
+    "series": 4
   },
   {
     "power": 12,
@@ -4049,7 +4452,8 @@
     "description": "Game Start: The first 6 characters you draw are EVIL! After you play them all, merge them into this and add this to the last one's location. (/6)",
     "releaseDate": "2026-07-28T19:00:00Z",
     "cardDefId": "SinisterSix",
-    "shortName": "SnstrSxB"
+    "shortName": "SnstrSxB",
+    "series": 5
   },
   {
     "power": 9,
@@ -4058,7 +4462,8 @@
     "obtainable": true,
     "description": "Costs 1 less for each other 4-Cost or more card you have in hand.",
     "releaseDate": "2026-11-24T19:00:00Z",
-    "cardDefId": "SirPercyBlackKnight"
+    "cardDefId": "SirPercyBlackKnight",
+    "series": 5
   },
   {
     "power": 12,
@@ -4068,7 +4473,8 @@
     "description": "Costs 2 less for each ally with 10 or more Power.",
     "releaseDate": "2024-01-02T19:00:00Z",
     "cardDefId": "Skaar",
-    "shortName": "Skr5"
+    "shortName": "Skr5",
+    "series": 4
   },
   {
     "power": 2,
@@ -4078,7 +4484,8 @@
     "description": "On Reveal: Add the Hawk and Bear auroras to your hand.",
     "releaseDate": "2023-04-11T19:00:00Z",
     "cardDefId": "Snowguard",
-    "shortName": "Snwgrd9"
+    "shortName": "Snwgrd9",
+    "series": 3
   },
   {
     "power": 2,
@@ -4088,7 +4495,8 @@
     "description": "Activate: Give your card that last moved +2 Power and move it back to its previous location.",
     "releaseDate": "2025-09-02T19:00:00Z",
     "cardDefId": "Sparky",
-    "shortName": "Sprk6"
+    "shortName": "Sprk6",
+    "series": 5
   },
   {
     "power": 7,
@@ -4098,7 +4506,8 @@
     "description": "On Reveal: Give allied Ongoing cards +2 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Spectrum",
-    "shortName": "Spctrm8"
+    "shortName": "Spctrm8",
+    "series": 0
   },
   {
     "power": 3,
@@ -4108,7 +4517,8 @@
     "description": "Ongoing: +1 Power for each turn in which you spent all your Energy.",
     "releaseDate": "2024-08-20T19:00:00Z",
     "cardDefId": "Speed",
-    "shortName": "Spd5"
+    "shortName": "Spd5",
+    "series": 5
   },
   {
     "power": 1,
@@ -4118,7 +4528,8 @@
     "description": "Activate: Replace the text of a random character in your opponent's hand with \"oink!\"",
     "releaseDate": "2023-06-20T19:00:00Z",
     "cardDefId": "SpiderHam",
-    "shortName": "SpdrHm9"
+    "shortName": "SpdrHm9",
+    "series": 3
   },
   {
     "power": 4,
@@ -4128,7 +4539,8 @@
     "description": "On Reveal: Move to another location and pull an enemy from here to there.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "SpiderMan",
-    "shortName": "SpdrMn9"
+    "shortName": "SpdrMn9",
+    "series": 3
   },
   {
     "power": 5,
@@ -4138,7 +4550,8 @@
     "description": "Moveable once. When this moves to a location, afflict an enemy there with -3 Power.",
     "releaseDate": "2023-06-27T19:00:00Z",
     "cardDefId": "SpiderMan2099",
-    "shortName": "SpdrMn2099D"
+    "shortName": "SpdrMn2099D",
+    "series": 3
   },
   {
     "power": 2,
@@ -4148,7 +4561,8 @@
     "description": "Moveable twice. After this moves to a location, give another ally there +1 Power. (even unrevealed ones)",
     "releaseDate": "2026-06-30T19:00:00Z",
     "cardDefId": "SpiderManBrandNewDay",
-    "shortName": "SpdrMnBrndNwD14"
+    "shortName": "SpdrMnBrndNwD14",
+    "series": 5
   },
   {
     "power": 6,
@@ -4158,7 +4572,8 @@
     "description": "On Reveal: Set the top character of your deck's Power to 8. If other allies cost exactly 8 total, add it here. (/8)",
     "releaseDate": "2025-11-18T19:00:00Z",
     "cardDefId": "SpiderManNoir",
-    "shortName": "SpdrMnNrD"
+    "shortName": "SpdrMnNrD",
+    "series": 5
   },
   {
     "power": 3,
@@ -4168,7 +4583,8 @@
     "description": "Moveable once. When this moves to a location, steal 2 Power from the highest-Power enemy there.",
     "releaseDate": "2025-11-04T19:00:00Z",
     "cardDefId": "SpiderPunk",
-    "shortName": "SpdrPnkA"
+    "shortName": "SpdrPnkA",
+    "series": 5
   },
   {
     "power": 0,
@@ -4178,7 +4594,8 @@
     "description": "On Reveal: Give allies here +3 Power. Costs 1 less for each Moveable card you've played.",
     "releaseDate": "2026-07-22T19:00:00Z",
     "cardDefId": "SpiderSense",
-    "shortName": "SpdrSnsB"
+    "shortName": "SpdrSnsB",
+    "series": 4
   },
   {
     "power": 8,
@@ -4188,7 +4605,8 @@
     "description": "On Reveal: Afflict all enemies here with -1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "SpiderWoman",
-    "shortName": "SpdrWmnB"
+    "shortName": "SpdrWmnB",
+    "series": 1
   },
   {
     "power": 2,
@@ -4198,7 +4616,8 @@
     "description": "On Reveal: Add a 1-Power Squirrel to each other location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "SquirrelGirl",
-    "shortName": "SqrrlGrlC"
+    "shortName": "SqrrlGrlC",
+    "series": 1
   },
   {
     "power": 10,
@@ -4208,7 +4627,8 @@
     "description": "Ongoing: Your opponent has +3 Power at each other location.",
     "releaseDate": "2025-03-11T19:00:00Z",
     "cardDefId": "Starbrand",
-    "shortName": "Strbrnd9"
+    "shortName": "Strbrnd9",
+    "series": 5
   },
   {
     "power": 5,
@@ -4218,7 +4638,8 @@
     "description": "Ongoing: Cards can\u2019t be added to locations except by playing or moving them.",
     "releaseDate": "2025-08-05T19:00:00Z",
     "cardDefId": "Stardust",
-    "shortName": "Strdst8"
+    "shortName": "Strdst8",
+    "series": 5
   },
   {
     "power": 3,
@@ -4228,7 +4649,8 @@
     "description": "On Reveal: +1 Power to allies at the left location if it's an odd turn, otherwise give to the right location.",
     "releaseDate": "2026-02-26T19:00:00Z",
     "cardDefId": "Starhawk",
-    "shortName": "Strhwk8"
+    "shortName": "Strhwk8",
+    "series": 4
   },
   {
     "power": 2,
@@ -4238,7 +4660,8 @@
     "description": "On Reveal: If your opponent played a card here this turn, +4 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Starlord",
-    "shortName": "Strlrd8"
+    "shortName": "Strlrd8",
+    "series": 0
   },
   {
     "power": 8,
@@ -4248,7 +4671,8 @@
     "description": "On Reveal: Next turn, you get +1 Energy for each turn you've ended with unspent Energy. ( turns.)",
     "releaseDate": "2026-02-03T19:00:00Z",
     "cardDefId": "StarlordMasterOfTheSun",
-    "shortName": "StrlrdMstrOfThSn16"
+    "shortName": "StrlrdMstrOfThSn16",
+    "series": 5
   },
   {
     "power": 7,
@@ -4258,7 +4682,8 @@
     "description": "Costs 1 if your opponent discarded a card this game.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Stature",
-    "shortName": "Sttr7"
+    "shortName": "Sttr7",
+    "series": 3
   },
   {
     "power": 7,
@@ -4268,7 +4693,8 @@
     "description": "On Reveal: Move an enemy here one location to the right.",
     "releaseDate": "2023-04-25T19:00:00Z",
     "cardDefId": "Stegron",
-    "shortName": "Stgrn7"
+    "shortName": "Stgrn7",
+    "series": 3
   },
   {
     "power": 3,
@@ -4278,7 +4704,8 @@
     "description": "On Reveal: Give the next card you play Power equal to this card's Power.",
     "releaseDate": "2026-05-26T19:00:00Z",
     "cardDefId": "Stick",
-    "shortName": "Stck5"
+    "shortName": "Stck5",
+    "series": 4
   },
   {
     "power": 1,
@@ -4288,7 +4715,8 @@
     "description": "On Reveal: Flood this location. Next turn is the last turn cards can be played here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Storm",
-    "shortName": "Strm5"
+    "shortName": "Strm5",
+    "series": 2
   },
   {
     "power": 1,
@@ -4298,7 +4726,8 @@
     "description": "Objective: End 2 turns in a row with unspent Energy Give your other cards here and in your hand +2 Power. (/2)",
     "releaseDate": "2026-04-28T19:00:00Z",
     "cardDefId": "StormHorseman",
-    "shortName": "StrmHrsmnD"
+    "shortName": "StrmHrsmnD",
+    "series": 5
   },
   {
     "power": 2,
@@ -4308,7 +4737,8 @@
     "description": "Gains +2 Power from merging. End of Turn: Merge a created ally into this.",
     "releaseDate": "2025-04-22T19:00:00Z",
     "cardDefId": "StrangeSupreme",
-    "shortName": "StrngSprmE"
+    "shortName": "StrngSprmE",
+    "series": 5
   },
   {
     "power": 4,
@@ -4318,7 +4748,8 @@
     "description": "Ongoing: +6 Power if your hand has 1 or fewer cards.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "StrongGuy",
-    "shortName": "StrngG9"
+    "shortName": "StrngG9",
+    "series": 1
   },
   {
     "power": 6,
@@ -4328,7 +4759,8 @@
     "description": "Objective: Play 3 On Reveal cards Use the highest-Cost On Reveal in your hand. (/3)",
     "releaseDate": "2026-04-07T19:00:00Z",
     "cardDefId": "Stryfe",
-    "shortName": "Strf6"
+    "shortName": "Strf6",
+    "series": 5
   },
   {
     "power": 2,
@@ -4338,7 +4770,8 @@
     "description": "When this is Empowered, add a random 1-Cost character to your hand with that same increase. (if in hand or in play)",
     "releaseDate": "2026-06-16T19:00:00Z",
     "cardDefId": "SubMariner",
-    "shortName": "SbMrnrA"
+    "shortName": "SbMrnrA",
+    "series": 5
   },
   {
     "power": 0,
@@ -4348,7 +4781,8 @@
     "description": "End of Turn: Gain +1 Power for each unspent Energy.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Sunspot",
-    "shortName": "Snspt7"
+    "shortName": "Snspt7",
+    "series": 2
   },
   {
     "power": 5,
@@ -4358,7 +4792,8 @@
     "description": "On Reveal: Steal the text from an enemy Activate card here.",
     "releaseDate": "2025-09-30T19:00:00Z",
     "cardDefId": "SuperAdaptoid",
-    "shortName": "SprAdptdD"
+    "shortName": "SprAdptdD",
+    "series": 4
   },
   {
     "power": 2,
@@ -4368,7 +4803,8 @@
     "description": "Ongoing: Has the Ongoing effects of all enemies.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "SuperSkrull",
-    "shortName": "SprSkrllB"
+    "shortName": "SprSkrllB",
+    "series": 3
   },
   {
     "power": 5,
@@ -4378,7 +4814,8 @@
     "description": "On Reveal: All cards played next turn don't reveal until the game ends.",
     "releaseDate": "2024-02-06T19:00:00Z",
     "cardDefId": "Supergiant",
-    "shortName": "SprgntA"
+    "shortName": "SprgntA",
+    "series": 4
   },
   {
     "power": 8,
@@ -4388,7 +4825,8 @@
     "description": "Double Cost reductions to this. Ongoing: Double Power increases to this.",
     "releaseDate": "2026-09-01T19:00:00Z",
     "cardDefId": "SuperiorIronMan",
-    "shortName": "SprrIrnMnF"
+    "shortName": "SprrIrnMnF",
+    "series": 5
   },
   {
     "power": 4,
@@ -4398,7 +4836,8 @@
     "description": "Start of Turn: +1 Energy if any ally has increased Power.",
     "releaseDate": "2025-11-04T19:00:00Z",
     "cardDefId": "SuperiorSpiderMan",
-    "shortName": "SprrSpdrMn11"
+    "shortName": "SprrSpdrMn11",
+    "series": 5
   },
   {
     "power": 1,
@@ -4408,7 +4847,8 @@
     "description": "On Reveal: Give the top card of your deck -1 Cost and +1 Power. After you play it, repeat this ability.",
     "releaseDate": "2025-05-06T19:00:00Z",
     "cardDefId": "Surge",
-    "shortName": "Srg5"
+    "shortName": "Srg5",
+    "series": 5
   },
   {
     "power": 5,
@@ -4418,7 +4858,8 @@
     "description": "After you play a card with 10 or more Power, this gains +2 Power.",
     "releaseDate": "2024-11-05T19:00:00Z",
     "cardDefId": "Surtur",
-    "shortName": "Srtr6"
+    "shortName": "Srtr6",
+    "series": 5
   },
   {
     "power": 3,
@@ -4428,7 +4869,8 @@
     "description": "When Discarded: Add two copies of this that cost to your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Swarm",
-    "shortName": "Swrm5"
+    "shortName": "Swrm5",
+    "series": 2
   },
   {
     "power": 5,
@@ -4438,7 +4880,8 @@
     "description": "On Reveal: Discard the highest-Power character from your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "SwordMaster",
-    "shortName": "SwrdMstrB"
+    "shortName": "SwrdMstrB",
+    "series": 1
   },
   {
     "power": 7,
@@ -4448,7 +4891,8 @@
     "description": "Activate: Merge the lowest-Cost ally here into this. Copy its text like it just revealed.",
     "releaseDate": "2024-09-03T19:00:00Z",
     "cardDefId": "SymbioteSpiderMan",
-    "shortName": "SmbtSpdrMn11"
+    "shortName": "SmbtSpdrMn11",
+    "series": 5
   },
   {
     "power": 2,
@@ -4458,7 +4902,8 @@
     "description": "End of Turn: If you have the highest Power among cards in play, give this and 2 characters in your hand +1 Power.",
     "releaseDate": "2026-07-07T19:00:00Z",
     "cardDefId": "Tarantula",
-    "shortName": "Trntl9"
+    "shortName": "Trntl9",
+    "series": 5
   },
   {
     "power": 0,
@@ -4468,7 +4913,8 @@
     "description": "On Reveal: Set this card\u2019s Power equal to that of the last card you played. (if able)",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Taskmaster",
-    "shortName": "TskmstrA"
+    "shortName": "TskmstrA",
+    "series": 3
   },
   {
     "power": 0,
@@ -4478,7 +4924,8 @@
     "description": "On Reveal: Infect allies here (replace their text). Copy this to your hand.",
     "releaseDate": "2026-04-07T19:00:00Z",
     "cardDefId": "TechnoOrganicVirus",
-    "shortName": "TchnOrgncVrs12"
+    "shortName": "TchnOrgncVrs12",
+    "series": 5
   },
   {
     "power": 4,
@@ -4488,7 +4935,8 @@
     "description": "On Reveal: For each location, shuffle a Rock into the losing player's deck.",
     "releaseDate": "2025-08-05T19:00:00Z",
     "cardDefId": "Terrax",
-    "shortName": "Trrx6"
+    "shortName": "Trrx6",
+    "series": 4
   },
   {
     "power": 2,
@@ -4498,7 +4946,8 @@
     "description": "End of Turn: If your opponent has unspent Energy, draw a card with 10 or more Power.",
     "releaseDate": "2025-02-11T19:00:00Z",
     "cardDefId": "ThaddeusRoss",
-    "shortName": "ThddsRssC"
+    "shortName": "ThddsRssC",
+    "series": 5
   },
   {
     "power": 12,
@@ -4508,7 +4957,8 @@
     "description": "Game Start: Shuffle the six Infinity Stones into your deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Thanos",
-    "shortName": "Thns6"
+    "shortName": "Thns6",
+    "series": 5
   },
   {
     "power": 7,
@@ -4518,7 +4968,8 @@
     "description": "Game Start: Your cards have \"Quickdraw: Thanos loads an Infinity Shot.\" On Reveal: Fire all loaded Shots.",
     "releaseDate": "2026-08-04T19:00:00Z",
     "cardDefId": "ThanosFracturedFrontier",
-    "shortName": "ThnsFF"
+    "shortName": "ThnsFF",
+    "series": 5
   },
   {
     "power": 5,
@@ -4528,7 +4979,8 @@
     "description": "On Reveal: Add Tao Mandala to your hand.",
     "releaseDate": "2025-06-10T19:00:00Z",
     "cardDefId": "TheAncientOne",
-    "shortName": "ThAncntOnD"
+    "shortName": "ThAncntOnD",
+    "series": 5
   },
   {
     "power": 3,
@@ -4538,7 +4990,8 @@
     "description": "When a card enters your hand from anywhere (except your deck), +1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "TheCollector",
-    "shortName": "ThCllctrC"
+    "shortName": "ThCllctrC",
+    "series": 2
   },
   {
     "power": 0,
@@ -4548,7 +5001,8 @@
     "description": "On Reveal: Horde +3.",
     "releaseDate": "2025-10-15T19:00:00Z",
     "cardDefId": "TheHunger",
-    "shortName": "ThHngr9"
+    "shortName": "ThHngr9",
+    "series": 4
   },
   {
     "power": 0,
@@ -4558,7 +5012,8 @@
     "description": "On Reveal: Invert the Power of the lowest-Power card(s) here. (positive becomes negative and vice versa)",
     "releaseDate": "2028-01-01T19:00:00Z",
     "cardDefId": "TheInversion",
-    "shortName": "ThInvrsnC"
+    "shortName": "ThInvrsnC",
+    "series": 4
   },
   {
     "power": 5,
@@ -4568,7 +5023,8 @@
     "description": "On Reveal: Revive one of your destroyed cards and merge this into it. It gains Moveable.",
     "releaseDate": "2023-07-04T19:00:00Z",
     "cardDefId": "ThePhoenixForce",
-    "shortName": "ThPhnxFrcF"
+    "shortName": "ThPhnxFrcF",
+    "series": 4
   },
   {
     "power": 7,
@@ -4578,7 +5034,8 @@
     "description": "\"It's clobberin' time!\"",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "TheThing",
-    "shortName": "ThThng8"
+    "shortName": "ThThng8",
+    "series": 0
   },
   {
     "power": 6,
@@ -4588,7 +5045,8 @@
     "description": "End of Turn: +2 Power. Once per game, if your side here is full, destroy an enemy here with less Power.",
     "releaseDate": "2025-07-22T19:00:00Z",
     "cardDefId": "TheThingFirstSteps",
-    "shortName": "ThThngFrstStps12"
+    "shortName": "ThThngFrstStps12",
+    "series": 5
   },
   {
     "power": 0,
@@ -4598,7 +5056,8 @@
     "description": "End of Turn: +3 Power if you played (exactly) 2 cards.",
     "releaseDate": "2024-06-04T19:00:00Z",
     "cardDefId": "Thena",
-    "shortName": "Thn5"
+    "shortName": "Thn5",
+    "series": 5
   },
   {
     "power": 5,
@@ -4608,7 +5067,8 @@
     "description": "On Reveal: Shuffle Mjolnir into your deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Thor",
-    "shortName": "Thr4"
+    "shortName": "Thr4",
+    "series": 3
   },
   {
     "power": 5,
@@ -4627,7 +5087,8 @@
     "description": "After ANY card is played here, this card switches sides.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Titania",
-    "shortName": "Ttn7"
+    "shortName": "Ttn7",
+    "series": 3
   },
   {
     "power": 5,
@@ -4637,7 +5098,8 @@
     "description": "On Reveal: Destroy the lowest-Power ally at each other location.",
     "releaseDate": "2026-07-06T19:00:00Z",
     "cardDefId": "Tombstone",
-    "shortName": "Tmbstn9"
+    "shortName": "Tmbstn9",
+    "series": 4
   },
   {
     "power": 4,
@@ -4647,7 +5109,8 @@
     "description": "After you play a card here, move it to the middle location.",
     "releaseDate": "2025-04-29T19:00:00Z",
     "cardDefId": "Topaz",
-    "shortName": "Tpz5"
+    "shortName": "Tpz5",
+    "series": 4
   },
   {
     "power": 3,
@@ -4657,7 +5120,8 @@
     "description": "On Reveal: Give 2 characters in your hand +2 Power. You can't play them next turn.",
     "releaseDate": "2025-04-17T19:00:00Z",
     "cardDefId": "ToxieDoxie",
-    "shortName": "TxDxA"
+    "shortName": "TxDxA",
+    "series": 4
   },
   {
     "power": 2,
@@ -4667,7 +5131,8 @@
     "description": "On Reveal: Return other allies here to your hand. +2 Power for each returned.",
     "releaseDate": "2024-10-22T19:00:00Z",
     "cardDefId": "Toxin",
-    "shortName": "Txn5"
+    "shortName": "Txn5",
+    "series": 5
   },
   {
     "power": 6,
@@ -4677,7 +5142,8 @@
     "description": "On Reveal: Give the last character EACH player played last turn +3 Power.",
     "releaseDate": "2026-06-22T19:00:00Z",
     "cardDefId": "Triton",
-    "shortName": "Trtn6"
+    "shortName": "Trtn6",
+    "series": 4
   },
   {
     "power": 10,
@@ -4687,7 +5153,8 @@
     "description": "Ongoing: Other allies here have -2 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "TyphoidMary",
-    "shortName": "TphdMrB"
+    "shortName": "TphdMrB",
+    "series": 3
   },
   {
     "power": 3,
@@ -4697,7 +5164,8 @@
     "description": "Ongoing: 4-Cost or more cards here have -3 Power.",
     "releaseDate": "2024-04-09T19:00:00Z",
     "cardDefId": "USAgent",
-    "shortName": "USAgnt7"
+    "shortName": "USAgnt7",
+    "series": 5
   },
   {
     "power": 2,
@@ -4707,7 +5175,8 @@
     "description": "Game Start: You can see the unrevealed locations.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Uatu",
-    "shortName": "Ut4"
+    "shortName": "Ut4",
+    "series": 1
   },
   {
     "power": 8,
@@ -4717,7 +5186,8 @@
     "description": "On Reveal: Deploy four 2-Power Drones to each other location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Ultron",
-    "shortName": "Ultrn6"
+    "shortName": "Ultrn6",
+    "series": 3
   },
   {
     "power": 2,
@@ -4727,7 +5197,8 @@
     "description": "When Destroyed: Replace this with Spider-Man.",
     "releaseDate": "2025-02-25T19:00:00Z",
     "cardDefId": "UncleBen",
-    "shortName": "UnclBn8"
+    "shortName": "UnclBn8",
+    "series": 4
   },
   {
     "power": 3,
@@ -4737,7 +5208,8 @@
     "description": "On Reveal: Add a random 6-Cost card to your hand. Give it -2 Cost and -2 Power.",
     "releaseDate": "2024-04-30T19:00:00Z",
     "cardDefId": "Valentina",
-    "shortName": "Vlntn9"
+    "shortName": "Vlntn9",
+    "series": 4
   },
   {
     "power": 3,
@@ -4747,7 +5219,8 @@
     "description": "On Reveal: Set ALL cards here to 3 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Valkyrie",
-    "shortName": "Vlkr8"
+    "shortName": "Vlkr8",
+    "series": 3
   },
   {
     "power": 4,
@@ -4756,7 +5229,8 @@
     "obtainable": true,
     "description": "On Reveal: For each location you're winning, steal 1 Power from the top character of your opponent\u2019s deck.",
     "releaseDate": "2026-10-27T19:00:00Z",
-    "cardDefId": "VampireAmericaChavez"
+    "cardDefId": "VampireAmericaChavez",
+    "series": 4
   },
   {
     "power": 5,
@@ -4765,7 +5239,8 @@
     "obtainable": true,
     "description": "Objective: 3 of your cards have stolen Power Transform into Crimson Behemoth. (/3)",
     "releaseDate": "2026-10-27T19:00:00Z",
-    "cardDefId": "VampireDeaconFrost"
+    "cardDefId": "VampireDeaconFrost",
+    "series": 5
   },
   {
     "power": 7,
@@ -4774,7 +5249,8 @@
     "obtainable": true,
     "description": "On Reveal: For each different Cost among allies, steal 1 Power from an enemy here.",
     "releaseDate": "2026-10-13T19:00:00Z",
-    "cardDefId": "VampireEnchantress"
+    "cardDefId": "VampireEnchantress",
+    "series": 5
   },
   {
     "power": 1,
@@ -4783,7 +5259,8 @@
     "obtainable": true,
     "description": "End of Turn: If you spent all your Energy, get a Vampiric Spear.",
     "releaseDate": "2026-10-06T19:00:00Z",
-    "cardDefId": "VampireKillmonger"
+    "cardDefId": "VampireKillmonger",
+    "series": 5
   },
   {
     "power": 3,
@@ -4793,7 +5270,8 @@
     "description": "On Reveal: Destroy other allies here. Add their Power to this card.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Venom",
-    "shortName": "Vnm5"
+    "shortName": "Vnm5",
+    "series": 3
   },
   {
     "power": 2,
@@ -4803,7 +5281,8 @@
     "description": "When allies are Empowered, give them an additional +1 Power.",
     "releaseDate": "2026-06-02T19:00:00Z",
     "cardDefId": "Venus",
-    "shortName": "Vns5"
+    "shortName": "Vns5",
+    "series": 5
   },
   {
     "power": 3,
@@ -4813,7 +5292,8 @@
     "description": "Ongoing: Allies that were created in your hand have +2 Power.",
     "releaseDate": "2025-01-07T19:00:00Z",
     "cardDefId": "VictoriaHand",
-    "shortName": "VctrHndC"
+    "shortName": "VctrHndC",
+    "series": 5
   },
   {
     "power": 4,
@@ -4823,7 +5303,8 @@
     "description": "On Reveal: One of your other cards here with the lowest Power switches sides.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Viper",
-    "shortName": "Vpr5"
+    "shortName": "Vpr5",
+    "series": 3
   },
   {
     "power": 9,
@@ -4833,7 +5314,8 @@
     "description": "Moveable",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Vision",
-    "shortName": "Vsn6"
+    "shortName": "Vsn6",
+    "series": 2
   },
   {
     "power": 4,
@@ -4843,7 +5325,8 @@
     "description": "Start of Turn: Give all cards in your hand +1 Power if you\u2019re winning here. Otherwise, move this to another location.",
     "releaseDate": "2025-09-02T19:00:00Z",
     "cardDefId": "Viv",
-    "shortName": "Vv3"
+    "shortName": "Vv3",
+    "series": 5
   },
   {
     "power": 3,
@@ -4853,7 +5336,8 @@
     "description": "When this card moves, +4 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Vulture",
-    "shortName": "Vltr7"
+    "shortName": "Vltr7",
+    "series": 2
   },
   {
     "power": 2,
@@ -4863,7 +5347,8 @@
     "description": "When Destroyed: Replace this with a 1-Cost card from your hand or deck with +2 Power.",
     "releaseDate": "2025-12-02T19:00:00Z",
     "cardDefId": "WadeWilson",
-    "shortName": "WdWlsnA"
+    "shortName": "WdWlsnA",
+    "series": 4
   },
   {
     "power": 9,
@@ -4873,7 +5358,8 @@
     "description": "Ongoing: Nothing can stop you from playing cards anywhere.",
     "releaseDate": "2024-03-26T19:00:00Z",
     "cardDefId": "WarMachine",
-    "shortName": "WrMchnA"
+    "shortName": "WrMchnA",
+    "series": 5
   },
   {
     "power": 4,
@@ -4883,7 +5369,8 @@
     "description": "Activate: For each unspent Energy, give a card in your hand -1 Cost.",
     "releaseDate": "2025-09-23T19:00:00Z",
     "cardDefId": "Warlock",
-    "shortName": "Wrlck7"
+    "shortName": "Wrlck7",
+    "series": 5
   },
   {
     "power": 5,
@@ -4893,7 +5380,8 @@
     "description": "Ongoing: If any of your locations are empty, +5 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Warpath",
-    "shortName": "Wrpth7"
+    "shortName": "Wrpth7",
+    "series": 2
   },
   {
     "power": 1,
@@ -4903,7 +5391,8 @@
     "description": "\"My secret power is that I get things done.\"",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Wasp",
-    "shortName": "Wsp4"
+    "shortName": "Wsp4",
+    "series": 3
   },
   {
     "power": 6,
@@ -4913,7 +5402,8 @@
     "description": "On Reveal: All cards cost a maximum of 4 until the end of next turn.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Wave",
-    "shortName": "Wv4"
+    "shortName": "Wv4",
+    "series": 3
   },
   {
     "power": 14,
@@ -4923,7 +5413,8 @@
     "description": "When Discarded: Put this back with -2 Cost.",
     "releaseDate": "2025-12-09T19:00:00Z",
     "cardDefId": "WeaponH",
-    "shortName": "WpnH7"
+    "shortName": "WpnH7",
+    "series": 5
   },
   {
     "power": 3,
@@ -4933,7 +5424,8 @@
     "description": "After another ally is destroyed, +1 Power. After every 3rd time, improve this effect by 1. (/3)",
     "releaseDate": "2025-12-02T19:00:00Z",
     "cardDefId": "WeaponXWolverine",
-    "shortName": "WpnXWlvrn10"
+    "shortName": "WpnXWlvrn10",
+    "series": 5
   },
   {
     "power": 0,
@@ -4943,7 +5435,8 @@
     "description": "On Reveal: Next turn, an ally here is Moveable and gets +1 Power when it moves. (your choice)",
     "releaseDate": "2025-11-04T19:00:00Z",
     "cardDefId": "WebSling",
-    "shortName": "WbSlng8"
+    "shortName": "WbSlng8",
+    "series": 4
   },
   {
     "power": 3,
@@ -4953,7 +5446,8 @@
     "description": "After you play a card, move there to gain +2 Power if it has an On Reveal.",
     "releaseDate": "2023-10-31T19:00:00Z",
     "cardDefId": "WerewolfByNight",
-    "shortName": "WrwlfBNghtF"
+    "shortName": "WrwlfBNghtF",
+    "series": 4
   },
   {
     "power": 5,
@@ -4963,7 +5457,8 @@
     "description": "On Reveal: Copy the card that costs the most from your opponent's hand into your hand.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "WhiteQueen",
-    "shortName": "WhtQnA"
+    "shortName": "WhtQnA",
+    "series": 1
   },
   {
     "power": 1,
@@ -4973,7 +5468,8 @@
     "description": "On Reveal: Add a 10-Power Tiger to another location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "WhiteTiger",
-    "shortName": "WhtTgrA"
+    "shortName": "WhtTgrA",
+    "series": 0
   },
   {
     "power": 2,
@@ -4983,7 +5479,8 @@
     "description": "On Reveal: Add a Widow's Kiss to your opponent's side of this location.",
     "releaseDate": "2024-04-23T19:00:00Z",
     "cardDefId": "WhiteWidow",
-    "shortName": "WhtWdwA"
+    "shortName": "WhtWdwA",
+    "series": 5
   },
   {
     "power": 6,
@@ -4993,7 +5490,8 @@
     "description": "On Reveal: If you've spent all your Energy on previous turns, +2 Max Energy.",
     "releaseDate": "2024-08-13T19:00:00Z",
     "cardDefId": "Wiccan",
-    "shortName": "Wccn6"
+    "shortName": "Wccn6",
+    "series": 5
   },
   {
     "power": 1,
@@ -5003,7 +5501,8 @@
     "description": "Ongoing: +4 Power if you\u2019ve discarded a card. +4 Power if one of your cards has been destroyed.",
     "releaseDate": "2025-12-18T19:00:00Z",
     "cardDefId": "WildChild",
-    "shortName": "WldChld9"
+    "shortName": "WldChld9",
+    "series": 4
   },
   {
     "power": 8,
@@ -5013,7 +5512,8 @@
     "description": "Costs 3 if you have the highest Power among cards in play.",
     "releaseDate": "2026-05-05T19:00:00Z",
     "cardDefId": "WilsonFisk",
-    "shortName": "WlsnFskA"
+    "shortName": "WlsnFskA",
+    "series": 5
   },
   {
     "power": 2,
@@ -5023,7 +5523,8 @@
     "description": "On Reveal: +2 Power for each other card you have here.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Wolfsbane",
-    "shortName": "Wlfsbn9"
+    "shortName": "Wlfsbn9",
+    "series": 0
   },
   {
     "power": 3,
@@ -5033,7 +5534,8 @@
     "description": "When Discarded or Destroyed: Regenerate this with +2 Power at a random location.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Wolverine",
-    "shortName": "Wlvrn9"
+    "shortName": "Wlvrn9",
+    "series": 1
   },
   {
     "power": 4,
@@ -5043,7 +5545,8 @@
     "description": "Objective: This has 6 or more Power Give one of your cards at each location +4 Power. (4/6)",
     "releaseDate": "2026-04-07T19:00:00Z",
     "cardDefId": "WolverineHorseman",
-    "shortName": "WlvrnHrsmn11"
+    "shortName": "WlvrnHrsmn11",
+    "series": 5
   },
   {
     "power": 2,
@@ -5053,7 +5556,8 @@
     "description": "Ongoing: Your On Reveal abilities here repeat.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Wong",
-    "shortName": "Wng4"
+    "shortName": "Wng4",
+    "series": 3
   },
   {
     "power": 1,
@@ -5063,7 +5567,8 @@
     "description": "When Discarded or Destroyed: Regenerate this at a random location and you get +1 Energy next turn.",
     "releaseDate": "2023-08-22T19:00:00Z",
     "cardDefId": "X23",
-    "shortName": "X233"
+    "shortName": "X233",
+    "series": 4
   },
   {
     "power": 3,
@@ -5073,7 +5578,8 @@
     "description": "After ANY 3 or 4-Cost card is played here, move it to another location.",
     "releaseDate": "2025-05-27T19:00:00Z",
     "cardDefId": "Xorn",
-    "shortName": "Xrn4"
+    "shortName": "Xrn4",
+    "series": 5
   },
   {
     "power": 3,
@@ -5082,7 +5588,8 @@
     "obtainable": true,
     "description": "End of Turn: If you played (exactly) 2 cards, give them +1 Power.",
     "releaseDate": "2026-12-08T19:00:00Z",
-    "cardDefId": "YelenaBelovaDoomsday"
+    "cardDefId": "YelenaBelovaDoomsday",
+    "series": 5
   },
   {
     "power": 2,
@@ -5092,7 +5599,8 @@
     "description": "On Reveal: Afflict other allies here with -1 Power.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Yellowjacket",
-    "shortName": "YllwjcktC"
+    "shortName": "YllwjcktC",
+    "series": 3
   },
   {
     "power": 3,
@@ -5102,7 +5610,8 @@
     "description": "On Reveal: Banish the card that costs the least in your opponent's deck.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Yondu",
-    "shortName": "Ynd5"
+    "shortName": "Ynd5",
+    "series": 1
   },
   {
     "power": 1,
@@ -5112,7 +5621,8 @@
     "description": "On Reveal: Give each 4-Cost card in your deck -1 Cost.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Zabu",
-    "shortName": "Zb4"
+    "shortName": "Zb4",
+    "series": 3
   },
   {
     "power": 4,
@@ -5122,7 +5632,8 @@
     "description": "On Reveal: Remove the abilities on the next card you play.",
     "releaseDate": "0001-01-01T00:00:00",
     "cardDefId": "Zero",
-    "shortName": "Zr4"
+    "shortName": "Zr4",
+    "series": 3
   },
   {
     "power": 5,
@@ -5131,7 +5642,8 @@
     "obtainable": true,
     "description": "When Discarded: Discard another When Discarded card. Jump to your location with the fewest cards.",
     "releaseDate": "2026-10-20T19:00:00Z",
-    "cardDefId": "ZombieBlackCat"
+    "cardDefId": "ZombieBlackCat",
+    "series": 5
   },
   {
     "power": 3,
@@ -5140,7 +5652,8 @@
     "obtainable": true,
     "description": "End of Turn: If you played an On Reveal, your Zombie Horde steals 1 Power from a character in your opponent's hand. (Horde first if necessary)",
     "releaseDate": "2026-10-06T19:00:00Z",
-    "cardDefId": "ZombieBlade"
+    "cardDefId": "ZombieBlade",
+    "series": 5
   },
   {
     "power": 6,
@@ -5150,7 +5663,8 @@
     "description": "Activate: Destroy other allies here to get +3 Power for each. Move to a location you're losing.",
     "releaseDate": "2025-10-21T19:00:00Z",
     "cardDefId": "ZombieCaptainMarvel",
-    "shortName": "ZmbCptnMrvl13"
+    "shortName": "ZmbCptnMrvl13",
+    "series": 5
   },
   {
     "power": 4,
@@ -5160,7 +5674,8 @@
     "description": "Game Start: Choose 6 other characters in your deck. On Reveal: Transform those cards into copies of this.",
     "releaseDate": "2025-10-28T19:00:00Z",
     "cardDefId": "ZombieGalacti",
-    "shortName": "ZmbGlctD"
+    "shortName": "ZmbGlctD",
+    "series": 5
   },
   {
     "power": 4,
@@ -5170,7 +5685,8 @@
     "description": "On Reveal: Horde +2, then this gains Power equal to your Zombie Horde.",
     "releaseDate": "2025-10-07T19:00:00Z",
     "cardDefId": "ZombieGiantMan",
-    "shortName": "ZmbGntMnE"
+    "shortName": "ZmbGntMnE",
+    "series": 4
   },
   {
     "power": 2,
@@ -5180,7 +5696,8 @@
     "description": "On Reveal: Horde +2. Activate: Give 4 allied created cards +1 Power.",
     "releaseDate": "2025-10-14T19:00:00Z",
     "cardDefId": "ZombieMisterFantastic",
-    "shortName": "ZmbMstrFntstc15"
+    "shortName": "ZmbMstrFntstc15",
+    "series": 5
   },
   {
     "power": 0,
@@ -5189,7 +5706,8 @@
     "obtainable": true,
     "description": "On Reveal and When Destroyed: Horde +3.",
     "releaseDate": "2026-10-14T19:00:00Z",
-    "cardDefId": "ZombieNova"
+    "cardDefId": "ZombieNova",
+    "series": 4
   },
   {
     "power": 4,
@@ -5199,7 +5717,8 @@
     "description": "End of Turn: If you're winning here, discard the leftmost card from your hand.",
     "releaseDate": "2025-10-07T19:00:00Z",
     "cardDefId": "ZombiePowerMan",
-    "shortName": "ZmbPwrMnE"
+    "shortName": "ZmbPwrMnE",
+    "series": 4
   },
   {
     "power": 3,
@@ -5209,7 +5728,8 @@
     "description": "After you play a card here, Horde +2.",
     "releaseDate": "2025-10-07T19:00:00Z",
     "cardDefId": "ZombieScarletWitch",
-    "shortName": "ZmbScrltWtch12"
+    "shortName": "ZmbScrltWtch12",
+    "series": 5
   },
   {
     "power": 1,
@@ -5219,7 +5739,8 @@
     "description": "On Reveal: Horde +1 for each ally at the right location.",
     "releaseDate": "2025-10-27T19:00:00Z",
     "cardDefId": "ZombieSentry",
-    "shortName": "ZmbSntrC"
+    "shortName": "ZmbSntrC",
+    "series": 4
   },
   {
     "power": 3,
@@ -5228,7 +5749,8 @@
     "obtainable": true,
     "description": "On Reveal: Destroy the first other ally here. After another ally is destroyed, Horde +3.",
     "releaseDate": "2026-10-06T19:00:00Z",
-    "cardDefId": "ZombieVenom"
+    "cardDefId": "ZombieVenom",
+    "series": 5
   },
   {
     "cardDefId": "DoomGuard",
@@ -5236,7 +5758,8 @@
     "cost": 4,
     "power": 3,
     "description": "On Reveal: Add Doctor Doom to your hand with +1 Power for each game in a row you've won. (+)",
-    "obtainable": true
+    "obtainable": true,
+    "series": 4
   },
   {
     "cardDefId": "HelaMech",

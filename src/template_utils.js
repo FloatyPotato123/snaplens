@@ -3,7 +3,7 @@
  * Single source of truth used by LogoMatcher (WASM), WebGPUMatcher, DeckScanner, and benchmarks.
  */
 
-const ASSET_VERSION = '96';
+const ASSET_VERSION = '97';
 
 function decodeBase64Bytes(b64) {
     if (typeof Buffer !== 'undefined') {

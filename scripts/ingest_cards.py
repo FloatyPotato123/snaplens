@@ -35,6 +35,17 @@ SNAPCOMPLETE_CDN = "https://art.snapcomplete.com"
 # Native 1024x512 Unity logo sprite -> canonical 240x336 card canvas scale
 LOGO_SCALE = 0.3055
 
+# Untapped API series enum -> normalized Marvel Snap Series number (0 = Starter/Recruit, 1-5 = Series 1-5)
+UNTAPPED_SERIES_MAP = {
+    1: 0, 2: 0, 3: 0,  # Starter / Recruit
+    4: 1,              # Series 1
+    5: 2,              # Series 2
+    6: 3,              # Series 3
+    7: 4,              # Series 4
+    8: 5, 9: 5,        # Series 5 / Season Pass
+    10: 4,             # Limited Time Event / Super Premium
+}
+
 os.makedirs(CACHE_DIR, exist_ok=True)
 
 
@@ -189,6 +200,7 @@ def main():
         cost = int(u.get("cost") or 0)
         power = int(u.get("power") or 0)
         desc = strip_html(u.get("description") or "")
+        series = UNTAPPED_SERIES_MAP.get(u.get("series"))
 
         # Update or add card in cards_database.json
         existing = db_by_id.get(def_id)
@@ -198,6 +210,7 @@ def main():
                 or existing.get("cost") != cost
                 or existing.get("power") != power
                 or (desc and existing.get("description") != desc)
+                or (series is not None and existing.get("series") != series)
             )
             if changed:
                 existing["name"] = name
@@ -205,6 +218,8 @@ def main():
                 existing["power"] = power
                 if desc:
                     existing["description"] = desc
+                if series is not None:
+                    existing["series"] = series
                 stats_updated += 1
         else:
             # Only add brand-new cards that have a native logo on SnapComplete
@@ -219,6 +234,8 @@ def main():
                 "description": desc,
                 "obtainable": True,
             }
+            if series is not None:
+                entry["series"] = series
             db.append(entry)
             db_by_id[def_id] = entry
             cards_added += 1

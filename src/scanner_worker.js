@@ -4,7 +4,7 @@
  * Offloads compute-heavy ZNCC template matching off the main browser UI thread.
  */
 
-importScripts('template_utils.js?v=96', 'logo_matcher.js?v=96');
+importScripts('template_utils.js?v=97', 'logo_matcher.js?v=97');
 
 let matcher = null;
 

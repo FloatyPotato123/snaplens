@@ -1,18 +1,19 @@
 # SnapLens
 
-Convert Marvel Snap deck screenshots into copyable in-game deck codes — in the browser or directly inside Discord.
+Scan Marvel Snap deck screenshots into copyable export codes, search cards with Scryfall-style queries, and build or share 12-card decks — in the browser or directly inside Discord.
 
 **Web app:** [floatypotato123.github.io/snaplens](https://floatypotato123.github.io/snaplens/)
 
 ## Features
 
-- **In-browser scanner:** Paste or upload any PC, mobile, or tracker deck screenshot. Everything runs locally on your device using WebGPU (with a WebAssembly SIMD fallback).
-- **Shareable deck links:** Copy the official short Marvel Snap deck code or share a `?deck=` link to view and tweak the list.
-- **Quick card swaps:** Click any card to swap or correct a slot, and revisit recent scans locally.
+- **In-browser scanner:** Drop, paste (`⌘V`), or upload any PC, mobile, or tracker deck screenshot. Everything runs locally on your device using WebGPU (with a WebAssembly SIMD fallback) — no LLMs or vision APIs.
+- **Scryfall-style card search & deck builder:** Filter cards by Cost, Power, Series, abilities, boolean logic, or regex (e.g. `c <= 2 is:ongoing -destroy`), hover/inspect full card text with highlighted search terms, and click cards to build or tweak a 12-card deck.
+- **Deck code import & shareable links:** Paste an in-game deck export or short code to load a deck, name and revisit recent decks locally, or share a `?deck=` link.
+- **Quick card swaps:** Click any slot's swap button to compare the scanned crop, pick from top matcher alternatives, or search any card.
 - **Discord app:**
   - Right-click (or long-press on mobile) any deck screenshot → **Apps → SnapLens → Get Deck Code** for a private deck breakdown with an option to post to the channel.
   - Run `/deck` with an image attachment to scan and share a deck directly in chat.
-- **Always up to date:** New Marvel Snap cards are ingested automatically every day via GitHub Actions.
+- **Always up to date:** New Marvel Snap cards and OTA stats are ingested automatically every day via GitHub Actions.
 
 ## How It Works
 

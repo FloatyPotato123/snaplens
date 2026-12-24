@@ -3,16 +3,16 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SnapLens - Marvel Snap Deck Scanner</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+    <title>SnapLens — Marvel Snap Deck Scanner &amp; Builder</title>
+    <meta property="og:title" content="SnapLens — Marvel Snap Deck Scanner & Builder">
+    <meta property="og:description" content="Scan Marvel Snap deck screenshots into export codes, search cards with Scryfall syntax, and build or share 12-card decks locally in your browser.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
-    <!-- Inter Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@700&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -24,8 +24,8 @@
                             gold: '#ffce2b',
                             goldHover: '#eab308',
                             bg: '#0b0e14',
-                            surface: '#151b26',
-                            surfaceHover: '#1c2433',
+                            surface: '#111620',
+                            surfaceHover: '#171f2e',
                             border: '#232f3e',
                             borderHover: '#334155',
                             text: '#f1f5f9',
@@ -47,18 +47,84 @@
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
         }
 
+        .snap-card {
+            aspect-ratio: 5 / 7;
+        }
+
+        /* Authentic Marvel Snap Energy Cost & Power badge overlays */
+        .snap-stat-badge {
+            position: absolute;
+            top: 3.5%;
+            z-index: 10;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+        }
+        .snap-stat-badge.cost { left: 0; }
+        .snap-stat-badge.power { right: 0; }
+        .snap-stat-badge img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .snap-stat-num {
+            position: relative;
+            z-index: 1;
+            font-family: 'Oswald', 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1;
+            transform: translateY(-0.5px) skewX(-10deg);
+            -webkit-text-stroke: 1.8px #000000;
+            paint-order: stroke fill;
+            filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.85));
+        }
+        @media (max-width: 639px) {
+            .snap-stat-badge {
+                width: 22px;
+                height: 22px;
+            }
+            .snap-stat-num {
+                font-size: 12px;
+                -webkit-text-stroke: 1.5px #000000;
+            }
+        }
+
+        /* Transparent overlay so native browser Cmd+F / Ctrl+F finds cards directly on the grid */
+        .card-search-label {
+            position: absolute;
+            inset: 72% 0 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 4px;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.1;
+            color: transparent;
+            pointer-events: none;
+            user-select: text;
+        }
+
         .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
         }
 
         .custom-scrollbar::-webkit-scrollbar-track {
-            background: #0f141d;
-            border-radius: 4px;
+            background: #0b0e14;
         }
 
         .custom-scrollbar::-webkit-scrollbar-thumb {
             background: #232f3e;
-            border-radius: 4px;
+            border-radius: 3px;
         }
 
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
@@ -67,209 +133,169 @@
     </style>
 </head>
 
-<body class="min-h-screen flex flex-col items-center p-4 sm:p-8">
+<body class="min-h-screen antialiased">
 
-    <!-- Top Navigation / Header -->
-    <header class="w-full max-w-5xl flex items-center justify-between pb-5 mb-8 border-b border-nexus-border">
-        <div class="flex items-center space-x-3">
-            <!-- SnapLens Brand Emblem -->
-            <div
-                class="w-9 h-9 rounded-xl bg-nexus-surface border border-nexus-border flex items-center justify-center shadow-md">
-                <svg class="w-5 h-5 text-nexus-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <circle cx="12" cy="12" r="3.5"></circle>
-                    <line x1="12" y1="3" x2="12" y2="6"></line>
-                    <line x1="12" y1="18" x2="12" y2="21"></line>
-                    <line x1="3" y1="12" x2="6" y2="12"></line>
-                    <line x1="18" y1="12" x2="21" y2="12"></line>
-                </svg>
-            </div>
-            <h1 class="text-xl font-extrabold text-white tracking-tight">SnapLens</h1>
+    <!-- Hidden File Input -->
+    <input type="file" id="fileInput" accept="image/*" class="hidden">
+
+    <!-- Full-Page Drag-and-Drop Overlay -->
+    <div id="dropOverlay" class="fixed inset-0 z-50 hidden bg-nexus-bg/90 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-none">
+        <div class="border-2 border-dashed border-nexus-gold rounded-lg px-10 py-8 text-center bg-nexus-surface/90">
+            <p class="text-base font-bold text-nexus-gold">Drop deck screenshot to scan</p>
+            <p class="text-xs text-nexus-muted mt-1">100% local in-browser detection</p>
         </div>
-    </header>
+    </div>
 
-    <!-- Main Workspace -->
-    <main class="w-full max-w-5xl flex flex-col gap-6 lg:gap-8 lg:grid lg:grid-cols-12">
+    <!-- Slim Sticky Top Navigation -->
+    <header class="sticky top-0 z-40 bg-nexus-bg/95 backdrop-blur border-b border-nexus-border">
+        <div class="max-w-5xl mx-auto px-4 h-12 flex items-center justify-between gap-3">
+            <a href="./" class="flex items-center gap-2 text-white hover:text-nexus-gold transition-colors">
+                <svg class="w-5 h-5 text-nexus-gold shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="8.5"></circle>
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <line x1="12" y1="3.5" x2="12" y2="6"></line>
+                    <line x1="12" y1="18" x2="12" y2="20.5"></line>
+                    <line x1="3.5" y1="12" x2="6" y2="12"></line>
+                    <line x1="18" y1="12" x2="20.5" y2="12"></line>
+                </svg>
+                <span class="text-sm font-bold tracking-tight">SnapLens</span>
+            </a>
 
-        <!-- Left Column: Upload / Paste & Recent Scans -->
-        <section class="contents lg:flex lg:flex-col lg:col-span-5 lg:space-y-6">
-
-            <!-- Drop Zone -->
-            <div id="dropZone"
-                class="order-1 lg:order-1 relative group border-2 border-dashed border-nexus-border hover:border-slate-600 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-nexus-surface/60 hover:bg-nexus-surface/90">
-                <input type="file" id="fileInput" accept="image/*" class="hidden">
-
-                <div
-                    class="w-11 h-11 rounded-xl bg-slate-800/80 border border-nexus-border text-slate-300 group-hover:text-amber-400 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition-all">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <div class="flex items-center gap-1.5 sm:gap-2 relative">
+                <button id="headerUploadBtn" type="button"
+                    class="px-2.5 py-1.5 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold text-xs font-medium text-nexus-muted transition-colors flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                         <polyline points="17 8 12 3 7 8"></polyline>
                         <line x1="12" y1="3" x2="12" y2="15"></line>
                     </svg>
-                </div>
-                <h3 class="font-bold text-sm text-slate-200 mb-1">Drop Screenshot or Browse File</h3>
-                <p class="text-xs text-nexus-muted mb-3.5">
-                    <span class="hidden sm:inline">Press <kbd
-                            class="px-1.5 py-0.5 rounded bg-slate-900 border border-nexus-border text-slate-300 font-mono text-[11px]">⌘+V</kbd>
-                        / <kbd
-                            class="px-1.5 py-0.5 rounded bg-slate-900 border border-nexus-border text-slate-300 font-mono text-[11px]">Ctrl+V</kbd>
-                        or </span>
-                    Copy a screenshot and tap Paste
-                </p>
+                    <span class="hidden sm:inline">Import Screenshot</span>
+                    <span class="sm:hidden">Scan</span>
+                </button>
 
-                <div class="flex items-center gap-2.5 z-10" onclick="event.stopPropagation()">
-                    <button type="button" onclick="document.getElementById('fileInput').click()"
-                        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700/70 text-slate-200 font-semibold text-xs flex items-center space-x-1.5 shadow-sm transition-all active:scale-95">
-                        <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                            <polyline points="21 15 16 10 5 21"></polyline>
-                        </svg>
-                        <span>Select Screenshot</span>
-                    </button>
-                    <button type="button" onclick="pasteFromClipboard(event)"
-                        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700/70 text-slate-200 font-semibold text-xs flex items-center space-x-1.5 shadow-sm transition-all active:scale-95">
-                        <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-                        </svg>
-                        <span>Paste Image</span>
-                    </button>
-                </div>
-            </div>
+                <button id="headerImportCodeBtn" type="button"
+                    class="px-2.5 py-1.5 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold text-xs font-medium text-nexus-muted transition-colors">
+                    <span class="hidden sm:inline">Import Code</span>
+                    <span class="sm:hidden">Code</span>
+                </button>
 
-            <!-- Source Image Preview (collapsible) -->
-            <div id="previewContainer"
-                class="hidden order-2 lg:order-2 bg-nexus-surface border border-nexus-border rounded-2xl p-4">
-                <div class="flex items-center justify-between mb-2">
-                    <h4 class="text-xs font-bold text-nexus-muted uppercase tracking-wider">Source Screenshot</h4>
-                    <span id="layoutBadge"
-                        class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 font-bold">6x2</span>
-                </div>
-                <img id="sourcePreview"
-                    class="w-full rounded-lg border border-nexus-border object-contain max-h-48 bg-black/40"
-                    alt="Preview" />
-            </div>
+                <button id="recentToggleBtn" type="button"
+                    class="px-2.5 py-1.5 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold text-xs font-medium text-nexus-muted transition-colors">
+                    Recent <span id="recentCountBadge" class="font-mono opacity-75">(0)</span>
+                </button>
 
-            <!-- Recent Scans Section -->
-            <div id="recentScansSection"
-                class="order-5 lg:order-3 bg-nexus-surface border border-nexus-border rounded-2xl p-5">
-                <div class="flex items-center justify-between mb-3.5">
-                    <div class="flex items-center space-x-2">
-                        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Recent Scans</h4>
-                        <span id="recentCountBadge"
-                            class="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-800 text-nexus-muted font-bold font-mono">0</span>
-                    </div>
-                    <button id="clearHistoryBtn" onclick="clearRecentScans()"
-                        class="text-[11px] text-slate-500 hover:text-rose-400 transition-colors hidden">
-                        Clear History
-                    </button>
-                </div>
-
-                <!-- Recent Scans List -->
-                <div id="recentScansList"
-                    class="flex flex-col space-y-2.5 max-h-80 overflow-y-auto custom-scrollbar pr-1">
-                    <div class="text-center py-6 text-nexus-muted text-xs">
-                        No recent scans yet. Paste or drop a deck screenshot to start.
-                    </div>
-                </div>
-            </div>
-
-        </section>
-
-        <!-- Right Column: Deck Output & Cards Grid -->
-        <section class="contents lg:flex lg:flex-col lg:col-span-7 lg:space-y-6">
-
-            <!-- Result Header & Unified Deck Code Action Box -->
-            <div id="outputBox"
-                class="order-3 lg:order-1 bg-nexus-surface border border-nexus-border rounded-2xl p-5 shadow-sm">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-base font-bold text-white flex items-center">
-                        <span>Detected Deck</span>
-                    </h2>
-                    <div class="flex items-center space-x-3">
-                        <span id="scanTime" class="text-xs text-nexus-muted"></span>
-                        <button id="shareBtn" onclick="copyShareUrl()" title="Copy shareable link" aria-label="Copy shareable link"
-                            class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-nexus-border text-slate-300 hover:text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors active:scale-95">
-                            <svg id="shareIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                            </svg>
-                            <span>Share</span>
+                <!-- Recent Scans Popover -->
+                <div id="recentPopover"
+                    class="hidden absolute right-0 top-10 w-80 max-w-[calc(100vw-2rem)] rounded-lg bg-nexus-surface border border-nexus-border shadow-2xl p-2 z-50">
+                    <div class="flex items-center justify-between px-2 py-1.5 border-b border-nexus-border mb-1.5">
+                        <span class="text-xs font-semibold text-white">Recent Decks</span>
+                        <button id="clearHistoryBtn" type="button"
+                            class="hidden text-xs text-nexus-muted hover:text-rose-400 transition-colors">
+                            Clear
                         </button>
                     </div>
+                    <div id="recentScansList" class="flex flex-col space-y-1 max-h-72 overflow-y-auto custom-scrollbar"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Unified Workspace -->
+    <main class="max-w-5xl mx-auto px-4 py-5 space-y-6">
+
+        <!-- Section 1: Active 12-Card Deck -->
+        <section class="pb-5 border-b border-nexus-border">
+
+            <!-- Deck Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <div class="flex items-center bg-nexus-surface border border-nexus-border focus-within:border-nexus-gold rounded-md px-2 py-1 w-40 sm:w-48 transition-colors">
+                        <input type="text" id="deckNameInput" maxlength="40" value="" placeholder="Name deck..." aria-label="Deck name"
+                            class="flex-1 bg-transparent text-xs font-semibold text-white placeholder-slate-500 focus:outline-none min-w-0 truncate" />
+                        <svg class="w-3 h-3 text-slate-500 shrink-0 ml-1 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                        </svg>
+                    </div>
+                    <span id="deckCount" class="text-xs font-mono text-nexus-muted shrink-0">0 / 12 cards</span>
+                    <button id="undoDeckBtn" type="button" title="Undo last deck change (⌘Z)"
+                        class="hidden items-center gap-1 px-1.5 py-0.5 rounded text-xs text-nexus-muted hover:text-nexus-gold transition-colors shrink-0">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 7v6h6"></path>
+                            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                        </svg>
+                        <span>Undo</span>
+                    </button>
                 </div>
 
-                <!-- Unified Sleek Deck Code Box with Integrated Button -->
-                <div
-                    class="flex items-center bg-[#0d121a] border border-nexus-border hover:border-nexus-borderHover focus-within:border-nexus-gold/60 rounded-xl overflow-hidden transition-colors">
-                    <input type="text" id="deckCodeInput" readonly
-                        class="flex-1 bg-transparent px-3.5 py-2.5 text-xs font-mono text-nexus-gold placeholder-nexus-muted select-all focus:outline-none"
-                        placeholder="Upload or paste an image to generate deck code..." />
-                    <button id="copyBtn" onclick="copyDeckCode()" title="Copy deck code" aria-label="Copy deck code"
-                        class="mr-1.5 px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all shrink-0 active:scale-95">
-                        <svg id="copyIcon" class="w-3.5 h-3.5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                        <span>Copy Code</span>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:flex-1 sm:max-w-xl sm:justify-end">
+                    <div
+                        class="flex-1 min-w-[180px] flex items-stretch bg-nexus-surface border border-nexus-border focus-within:border-nexus-gold rounded-md overflow-hidden transition-colors">
+                        <input type="text" id="deckCodeInput"
+                            class="flex-1 bg-transparent px-2.5 py-1.5 text-xs font-mono text-nexus-gold placeholder-slate-500 focus:outline-none min-w-0"
+                            placeholder="Paste deck code..." />
+                        <button id="copyBtn" type="button" title="Copy deck code"
+                            class="px-3 py-1.5 bg-nexus-gold hover:bg-nexus-goldHover text-slate-950 font-semibold text-xs shrink-0 transition-colors self-stretch">
+                            Copy
+                        </button>
+                    </div>
+                    <button id="shareBtn" type="button" title="Copy shareable link"
+                        class="px-2.5 py-1.5 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold text-xs font-medium text-nexus-muted transition-colors shrink-0">
+                        Share
+                    </button>
+                    <button id="clearDeckBtn" type="button" title="Clear deck"
+                        class="px-2.5 py-1.5 rounded-md border border-nexus-border hover:border-rose-400 hover:text-rose-400 text-xs font-medium text-nexus-muted transition-colors shrink-0">
+                        Clear
                     </button>
                 </div>
             </div>
 
-            <!-- 12 Cards Grid -->
-            <div id="cardsGridContainer"
-                class="order-4 lg:order-2 bg-nexus-surface border border-nexus-border rounded-2xl p-3 sm:p-5">
-                <div class="flex items-center justify-between mb-3 sm:mb-4">
-                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">12 Card Slots (Click to swap)
-                    </h3>
-                </div>
-
-                <div id="cardsGrid" class="grid grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
-                    <div
-                        class="col-span-full py-12 flex flex-col items-center justify-center text-center text-nexus-muted">
-                        <div
-                            class="w-12 h-12 rounded-xl bg-slate-900 border border-nexus-border flex items-center justify-center text-nexus-gold mb-3">
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                <polyline points="21 15 16 10 5 21"></polyline>
-                            </svg>
-                        </div>
-                        <p class="text-sm font-semibold text-slate-200">Scanner Engine Ready</p>
-                        <p class="text-xs text-nexus-muted mt-1 max-w-sm">Drop a screenshot or paste from clipboard
-                            (<kbd
-                                class="px-1.5 py-0.5 rounded bg-slate-900 border border-nexus-border font-mono text-[11px]">⌘+V</kbd>)
-                            to instantly identify your deck.</p>
-                    </div>
+            <!-- Empty-State Scanner Prompt (auto-hides once a deck is scanned or cards are added) -->
+            <div id="emptyScanPrompt"
+                class="mb-3 px-3.5 py-2 rounded-md border border-dashed border-nexus-border bg-nexus-surface/50 flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs text-nexus-muted">
+                    Drop or paste (<kbd class="px-1 py-0.5 rounded bg-nexus-bg border border-nexus-border font-mono text-[11px] text-slate-300">⌘V</kbd>) a deck screenshot, import a deck code, or pick cards below.
+                </p>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="promptUploadBtn" type="button"
+                        class="px-2.5 py-1 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold text-xs font-medium text-slate-300 transition-colors">
+                        Upload Screenshot
+                    </button>
+                    <button id="promptPasteBtn" type="button"
+                        class="px-2.5 py-1 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold text-xs font-medium text-slate-300 transition-colors">
+                        Paste Clipboard
+                    </button>
                 </div>
             </div>
 
-        </section>
-
-    </main>
-
-    <!-- Searchable Card Picker Modal -->
-    <div id="cardPickerModal"
-        class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div
-            class="bg-nexus-surface border border-nexus-border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150">
-
-            <!-- Modal Header -->
-            <div class="px-5 py-4 border-b border-nexus-border flex items-center justify-between">
-                <div>
-                    <h3 id="modalTitle" class="text-sm font-bold text-white">Swap Card — Slot #1</h3>
-                    <p class="text-[11px] text-nexus-muted">Search database or pick from top alternatives</p>
+            <!-- Collapsible Source Screenshot Preview (click thumbnail to expand) -->
+            <div id="previewContainer"
+                class="hidden mb-3 p-2 rounded-md bg-nexus-surface border border-nexus-border flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img id="sourcePreview" title="Click to expand screenshot"
+                        class="h-12 w-auto rounded border border-nexus-border bg-black/50 object-contain cursor-zoom-in hover:border-nexus-gold transition-colors shrink-0" alt="Scanned screenshot" />
+                    <div class="min-w-0 space-y-1">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span class="text-xs font-semibold text-slate-200 whitespace-nowrap">Scanned Screenshot</span>
+                            <span id="layoutBadge" class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-nexus-bg border border-nexus-border text-nexus-muted">6x2</span>
+                            <span id="scanTime" class="text-xs text-nexus-muted whitespace-nowrap"></span>
+                        </div>
+                        <label id="showScannedArtWrap" class="inline-flex items-center gap-1.5 text-xs text-nexus-muted hover:text-slate-200 cursor-pointer select-none">
+                            <span class="relative flex items-center justify-center w-3.5 h-3.5">
+                                <input type="checkbox" id="showScannedArtCheckbox"
+                                    class="peer appearance-none w-3.5 h-3.5 rounded bg-nexus-bg border border-slate-600 checked:bg-nexus-gold checked:border-nexus-gold cursor-pointer transition-colors" />
+                                <svg class="w-2.5 h-2.5 text-slate-950 absolute pointer-events-none hidden peer-checked:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </span>
+                            <span>Show screenshot art</span>
+                        </label>
+                    </div>
                 </div>
-                <button onclick="closeCardPicker()"
-                    class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors">
+                <button id="closePreviewBtn" type="button" title="Hide preview" aria-label="Hide preview"
+                    class="p-1 rounded text-nexus-muted hover:text-white transition-colors shrink-0">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -278,163 +304,330 @@
                 </button>
             </div>
 
-            <!-- Search Input Box -->
-            <div class="p-4 border-b border-nexus-border bg-[#0d121a]">
-                <div class="relative">
-                    <svg class="w-4 h-4 absolute left-3.5 top-3 text-nexus-muted" viewBox="0 0 24 24" fill="none"
+            <!-- Scan Progress / Error Banner -->
+            <div id="scanStatusBanner" class="hidden mb-3"></div>
+
+            <!-- Compact 6x2 Deck Grid (4x3 on mobile, centered max-w-3xl on desktop so catalog stays visible) -->
+            <div id="cardsGrid" class="max-w-3xl mx-auto grid grid-cols-4 sm:grid-cols-6 gap-1.5 sm:gap-2"></div>
+        </section>
+
+        <!-- Section 2: Scryfall-Style Card Catalog -->
+        <section>
+            <!-- Row 1: Search + Sort -->
+            <div class="flex flex-wrap items-center gap-2 mb-2 relative">
+                <div
+                    class="flex-1 min-w-[220px] flex items-center bg-nexus-surface border border-nexus-border focus-within:border-nexus-gold rounded-md px-2.5 transition-colors">
+                    <svg class="w-3.5 h-3.5 text-nexus-muted shrink-0 mr-2" viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
-                    <input type="text" id="cardSearchInput" placeholder="Search 600+ Marvel Snap cards..."
-                        autocomplete="off"
-                        class="w-full bg-nexus-surface border border-nexus-border rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-nexus-muted focus:outline-none focus:border-nexus-gold transition-colors" />
+                    <input type="text" id="catalogSearch" autocomplete="off" spellcheck="false"
+                        placeholder="Search cards (e.g. c<=2)"
+                        class="flex-1 bg-transparent py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none min-w-0" />
+                    <button id="clearSearchBtn" type="button" title="Clear search" aria-label="Clear search"
+                        class="hidden ml-1 px-1 text-xs text-nexus-muted hover:text-white">×</button>
+                    <button id="syntaxBtn" type="button" title="Search syntax"
+                        class="ml-1 w-5 h-5 rounded text-xs font-mono text-nexus-muted hover:text-nexus-gold flex items-center justify-center shrink-0">?</button>
+                </div>
+
+                <select id="catalogSort"
+                    class="bg-nexus-surface border border-nexus-border focus:border-nexus-gold rounded-md px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none">
+                    <option value="cost">Cost</option>
+                    <option value="power">Power</option>
+                    <option value="name">Name</option>
+                    <option value="release">Release Date</option>
+                </select>
+
+                <button id="sortDirBtn" type="button"
+                    class="px-2.5 py-1.5 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold text-xs font-mono text-nexus-muted transition-colors">
+                    Asc
+                </button>
+
+                <span id="catalogCount" class="text-xs font-mono text-nexus-muted ml-auto">0 cards</span>
+
+                <!-- Scryfall Query Syntax Popover -->
+                <div id="syntaxPopover"
+                    class="hidden absolute left-0 top-10 w-96 max-w-full rounded-lg bg-nexus-surface border border-nexus-border shadow-2xl p-3.5 z-50 text-xs space-y-1.5">
+                    <div class="font-semibold text-white mb-1">Search Syntax</div>
+                    <div class="text-nexus-muted"><code class="text-nexus-gold">c &lt;= 2</code> / <code class="text-nexus-gold">cost=3</code> — Energy Cost (<code class="text-slate-300">= != &lt; &lt;= &gt; &gt;=</code>)</div>
+                    <div class="text-nexus-muted"><code class="text-nexus-gold">p &gt;= 5</code> / <code class="text-nexus-gold">pow&lt;0</code> — Card Power</div>
+                    <div class="text-nexus-muted"><code class="text-nexus-gold">s=3</code> / <code class="text-nexus-gold">series&lt;=3</code> — Series (<code class="text-slate-300">0</code> Starter, <code class="text-slate-300">1–5</code>)</div>
+                    <div class="text-nexus-muted"><code class="text-nexus-gold">o:"add a"</code> / <code class="text-nexus-gold">n:spider</code> — ability text only / name only</div>
+                    <div class="text-nexus-muted"><code class="text-nexus-gold">is:vanilla</code> <code class="text-nexus-gold">is:ongoing</code> <code class="text-nexus-gold">is:onreveal</code> <code class="text-nexus-gold">is:activate</code> <code class="text-nexus-gold">is:endofturn</code> <code class="text-nexus-gold">in:deck</code></div>
+                    <div class="text-nexus-muted"><code class="text-nexus-gold">-discard</code> / <code class="text-nexus-gold">(c=1 OR c=2) ongoing</code> / <code class="text-nexus-gold">/\+\d+ power/</code></div>
                 </div>
             </div>
 
-            <!-- Modal Body (Suggestions & Card List) -->
-            <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4">
-
-                <!-- Top Alternatives Section -->
-                <div id="modalAlternativesSection">
-                    <h4 class="text-[11px] font-bold text-nexus-gold uppercase tracking-wider mb-2">Top Match
-                        Alternatives</h4>
-                    <div id="modalAlternativesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <!-- Populated dynamically -->
-                    </div>
+            <!-- Row 2: Visual Quick Filters (Cost pills, Series, Ability) -->
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+                <div id="costFilterPills" class="flex items-center gap-1">
+                    <button type="button" data-cost="0" class="cost-pill px-2 py-1 rounded border border-nexus-border text-xs font-mono text-nexus-muted hover:border-nexus-gold hover:text-nexus-gold transition-colors">0</button>
+                    <button type="button" data-cost="1" class="cost-pill px-2 py-1 rounded border border-nexus-border text-xs font-mono text-nexus-muted hover:border-nexus-gold hover:text-nexus-gold transition-colors">1</button>
+                    <button type="button" data-cost="2" class="cost-pill px-2 py-1 rounded border border-nexus-border text-xs font-mono text-nexus-muted hover:border-nexus-gold hover:text-nexus-gold transition-colors">2</button>
+                    <button type="button" data-cost="3" class="cost-pill px-2 py-1 rounded border border-nexus-border text-xs font-mono text-nexus-muted hover:border-nexus-gold hover:text-nexus-gold transition-colors">3</button>
+                    <button type="button" data-cost="4" class="cost-pill px-2 py-1 rounded border border-nexus-border text-xs font-mono text-nexus-muted hover:border-nexus-gold hover:text-nexus-gold transition-colors">4</button>
+                    <button type="button" data-cost="5" class="cost-pill px-2 py-1 rounded border border-nexus-border text-xs font-mono text-nexus-muted hover:border-nexus-gold hover:text-nexus-gold transition-colors">5</button>
+                    <button type="button" data-cost="6+" class="cost-pill px-2 py-1 rounded border border-nexus-border text-xs font-mono text-nexus-muted hover:border-nexus-gold hover:text-nexus-gold transition-colors">6+</button>
                 </div>
 
-                <!-- All Cards Section -->
+                <select id="seriesFilter"
+                    class="bg-nexus-surface border border-nexus-border focus:border-nexus-gold rounded-md px-2 py-1 text-xs text-slate-300 focus:outline-none">
+                    <option value="">All Series</option>
+                    <option value="0">Starter</option>
+                    <option value="1">Series 1</option>
+                    <option value="2">Series 2</option>
+                    <option value="3">Series 3</option>
+                    <option value="4">Series 4</option>
+                    <option value="5">Series 5</option>
+                </select>
+
+                <select id="abilityFilter"
+                    class="bg-nexus-surface border border-nexus-border focus:border-nexus-gold rounded-md px-2 py-1 text-xs text-slate-300 focus:outline-none">
+                    <option value="">All Abilities</option>
+                    <option value="onreveal">On Reveal</option>
+                    <option value="ongoing">Ongoing</option>
+                    <option value="activate">Activate</option>
+                    <option value="endofturn">End of Turn</option>
+                    <option value="vanilla">No Ability</option>
+                </select>
+
+                <label class="inline-flex items-center gap-1.5 text-xs text-nexus-muted hover:text-slate-200 cursor-pointer select-none ml-1">
+                    <span class="relative flex items-center justify-center w-3.5 h-3.5">
+                        <input type="checkbox" id="showUnreleasedCheckbox"
+                            class="peer appearance-none w-3.5 h-3.5 rounded bg-nexus-surface border border-slate-600 checked:bg-nexus-gold checked:border-nexus-gold cursor-pointer transition-colors" />
+                        <svg class="w-2.5 h-2.5 text-slate-950 absolute pointer-events-none hidden peer-checked:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </span>
+                    <span>Unreleased</span>
+                </label>
+
+                <button id="resetFiltersBtn" type="button"
+                    class="hidden text-xs text-nexus-muted hover:text-nexus-gold transition-colors">
+                    Reset filters
+                </button>
+            </div>
+
+            <!-- Dense Card Art Grid -->
+            <div id="catalogGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 sm:gap-2"></div>
+
+            <!-- Pagination Controls -->
+            <div id="paginationBar" class="hidden mt-4 pt-3 border-t border-nexus-border flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <button id="prevPageBtn" type="button"
+                        class="px-2.5 py-1 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold disabled:opacity-40 disabled:pointer-events-none text-slate-300 transition-colors">
+                        Prev
+                    </button>
+                    <span id="pageIndicator" class="font-mono text-nexus-muted">Page 1 of 1</span>
+                    <button id="nextPageBtn" type="button"
+                        class="px-2.5 py-1 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold disabled:opacity-40 disabled:pointer-events-none text-slate-300 transition-colors">
+                        Next
+                    </button>
+                </div>
+                <button id="toggleShowAllBtn" type="button"
+                    class="px-2.5 py-1 rounded-md border border-nexus-border hover:border-nexus-gold hover:text-nexus-gold text-nexus-muted transition-colors">
+                    Show all
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Desktop Hover Ability Tooltip -->
+    <div id="cardTooltip"
+        class="fixed z-50 hidden pointer-events-none w-64 rounded-lg bg-nexus-surface border border-nexus-border shadow-2xl p-3">
+        <div class="flex items-baseline justify-between gap-2 mb-1">
+            <span id="ttName" class="text-xs font-bold text-white"></span>
+            <span id="ttStats" class="text-[11px] font-mono text-nexus-muted shrink-0"></span>
+        </div>
+        <p id="ttDesc" class="text-xs text-slate-300 leading-snug"></p>
+        <div id="ttMeta" class="text-[10px] font-mono text-nexus-muted mt-1.5"></div>
+    </div>
+
+    <!-- Compact Quick-Swap Modal (scanned crop + top scan alternatives + search any card) -->
+    <div id="swapModal"
+        class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-nexus-surface border border-nexus-border rounded-lg w-full max-w-sm shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+            <div class="px-4 py-3 border-b border-nexus-border flex items-center justify-between shrink-0">
+                <h3 id="swapModalTitle" class="text-xs font-bold text-white truncate pr-2">Swap Card</h3>
+                <button id="closeSwapModalBtn" type="button" class="text-nexus-muted hover:text-white text-sm">×</button>
+            </div>
+            <div id="swapCropPreviewWrap" class="hidden px-4 pt-3 flex items-center gap-3 shrink-0">
+                <div id="swapCropHost" class="w-16 snap-card rounded border border-nexus-border overflow-hidden bg-black/60 shrink-0"></div>
+                <div class="text-xs text-nexus-muted leading-snug">
+                    <div class="font-semibold text-slate-200 mb-0.5">Scanned Slot Crop</div>
+                    <div id="swapConfidenceNote"></div>
+                </div>
+            </div>
+            <div class="px-3 pt-3 shrink-0">
+                <input type="text" id="swapSearchInput" autocomplete="off" placeholder="Search any card to replace..."
+                    class="w-full bg-nexus-bg border border-nexus-border focus:border-nexus-gold rounded-md px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none" />
+            </div>
+            <div id="swapAlternativesList" class="p-3 flex flex-col space-y-1.5 overflow-y-auto custom-scrollbar"></div>
+        </div>
+    </div>
+
+    <!-- Import Deck Code Modal -->
+    <div id="importCodeModal"
+        class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-nexus-surface border border-nexus-border rounded-lg w-full max-w-md shadow-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Import Deck Code</h3>
+                <button id="closeImportCodeBtn" type="button" class="text-nexus-muted hover:text-white text-base leading-none">×</button>
+            </div>
+            <textarea id="importCodeTextarea" rows="4"
+                placeholder="Paste a Marvel Snap deck code or full in-game share text (# (1) Quinjet...)"
+                class="w-full bg-nexus-bg border border-nexus-border focus:border-nexus-gold rounded-md p-2.5 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none"></textarea>
+            <div id="importCodeError" class="hidden text-xs text-rose-400"></div>
+            <div class="flex items-center justify-end gap-2">
+                <button id="cancelImportCodeBtn" type="button"
+                    class="px-3 py-1.5 rounded-md border border-nexus-border text-xs text-nexus-muted hover:text-white">Cancel</button>
+                <button id="confirmImportCodeBtn" type="button"
+                    class="px-3.5 py-1.5 rounded-md bg-nexus-gold hover:bg-nexus-goldHover text-slate-950 font-semibold text-xs">Import</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full-Size Scanned Screenshot Lightbox -->
+    <div id="screenshotLightbox"
+        class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 cursor-zoom-out">
+        <img id="lightboxImg" class="max-w-full max-h-[90vh] rounded-lg border border-nexus-border shadow-2xl object-contain" alt="Full scanned screenshot" />
+    </div>
+
+    <!-- Mobile Card Inspect Sheet -->
+    <div id="inspectModal"
+        class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-4">
+        <div class="bg-nexus-surface border border-nexus-border rounded-lg w-full max-w-sm shadow-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
                 <div>
-                    <h4 class="text-[11px] font-bold text-nexus-muted uppercase tracking-wider mb-2">Card Database
-                        (<span id="filteredCardCount">0</span>)</h4>
-                    <div id="modalAllCardsList" class="flex flex-col space-y-1">
-                        <!-- Populated dynamically -->
-                    </div>
+                    <h3 id="inspectName" class="text-sm font-bold text-white"></h3>
+                    <div id="inspectStats" class="text-xs font-mono text-nexus-muted mt-0.5"></div>
                 </div>
+                <button id="closeInspectBtn" type="button" class="text-nexus-muted hover:text-white text-base leading-none">×</button>
             </div>
-
-            <!-- Modal Footer -->
-            <div class="px-5 py-3 border-t border-nexus-border bg-[#0d121a] flex items-center justify-between">
-                <span class="text-[11px] text-nexus-muted">Press <kbd
-                        class="px-1 py-0.5 rounded bg-slate-900 border border-nexus-border font-mono text-[10px]">Esc</kbd>
-                    to cancel</span>
-                <button onclick="closeCardPicker()"
-                    class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors">
-                    Close
+            <p id="inspectDesc" class="text-xs text-slate-300 leading-relaxed"></p>
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button id="inspectToggleDeckBtn" type="button"
+                    class="px-3 py-1.5 rounded-md bg-nexus-gold hover:bg-nexus-goldHover text-slate-950 font-semibold text-xs transition-colors">
+                    Add to Deck
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Reusable UI Templates (cloned and populated via textContent in src/app.js) -->
+    <!-- Reusable Templates (cloned and populated via textContent in src/app.js) -->
     <template id="tpl-init-error">
-        <div class="col-span-full p-6 text-center text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl">
-            <p class="font-bold text-sm mb-1">Database Initialization Failed</p>
-            <p data-field="message" class="text-xs font-mono text-slate-400 mb-3"></p>
-            <p class="text-xs text-amber-300">If opening directly from disk (file://), run with a local server:<br>
-                <code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">node serve.js</code> or
-                <code class="bg-black/50 px-2 py-0.5 rounded text-[11px]">python3 -m http.server 8080</code>
-            </p>
+        <div class="p-3 rounded-md text-rose-400 bg-rose-500/10 border border-rose-500/20 text-xs">
+            <span class="font-semibold">Initialization failed:</span>
+            <span data-field="message" class="font-mono text-slate-300 ml-1"></span>
         </div>
     </template>
 
     <template id="tpl-scan-error">
-        <div class="col-span-full p-6 text-center text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl">
-            <p class="font-bold text-sm mb-1">Scan Encountered an Error</p>
-            <p data-field="message" class="text-xs font-mono text-slate-400"></p>
+        <div class="p-3 rounded-md text-rose-400 bg-rose-500/10 border border-rose-500/20 text-xs">
+            <span class="font-semibold">Scan failed:</span>
+            <span data-field="message" class="font-mono text-slate-300 ml-1"></span>
         </div>
     </template>
 
-    <template id="tpl-loading-state">
-        <div class="col-span-full py-12 flex flex-col items-center justify-center text-center">
-            <div class="inline-block animate-spin w-8 h-8 border-3 border-nexus-gold border-t-transparent rounded-full mb-3"></div>
-            <p id="progressStatus" class="text-sm font-bold text-nexus-gold"></p>
-            <div data-field="progressWrap" class="hidden w-64 bg-slate-900 rounded-full h-2 mt-3 overflow-hidden border border-nexus-border">
-                <div id="progressBar" class="bg-nexus-gold h-2 rounded-full transition-all duration-300" style="width: 5%"></div>
+    <template id="tpl-scan-progress">
+        <div class="p-3 rounded-md bg-nexus-surface border border-nexus-border flex items-center gap-3">
+            <div class="w-4 h-4 border-2 border-nexus-gold border-t-transparent rounded-full animate-spin shrink-0"></div>
+            <div class="flex-1 min-w-0">
+                <div id="progressStatus" class="text-xs font-medium text-nexus-gold"></div>
+                <div data-field="progressWrap" class="hidden w-full bg-nexus-bg rounded-full h-1.5 mt-1.5 overflow-hidden border border-nexus-border">
+                    <div id="progressBar" class="bg-nexus-gold h-full transition-all duration-200" style="width: 5%"></div>
+                </div>
             </div>
         </div>
     </template>
 
-    <template id="tpl-card-slot">
-        <div class="card-slot bg-[#0d121a] border border-nexus-border hover:border-nexus-gold/50 rounded-xl p-1.5 sm:p-2.5 flex flex-col items-center relative overflow-hidden transition-all duration-150">
-            <div class="w-full flex items-center justify-between mb-1 sm:mb-1.5 px-0.5">
-                <span data-field="slotNum" class="text-[10px] sm:text-[11px] font-bold text-slate-400 font-mono"></span>
-                <span data-field="confidence" class="text-[9px] sm:text-[10px] font-bold font-mono px-1 sm:px-1.5 py-0.2 rounded"></span>
+    <template id="tpl-deck-empty-slot">
+        <div class="snap-card w-full rounded-md border border-dashed border-slate-700/80 bg-nexus-surface/75 flex items-center justify-center text-xs font-mono text-slate-500 select-none">
+            <span data-field="num"></span>
+        </div>
+    </template>
+
+    <template id="tpl-deck-card">
+        <div class="flex flex-col gap-1 min-w-0">
+            <div data-field="cardBox" class="snap-card relative w-full rounded-md overflow-hidden bg-nexus-surface border border-nexus-border hover:border-slate-500 transition-colors cursor-pointer group">
+                <div data-field="artHost" class="w-full h-full flex items-center justify-center bg-black/40"></div>
+                <div data-field="costWrap" class="snap-stat-badge cost">
+                    <img src="./assets/cost-badge.webp" alt="" />
+                    <span data-field="costBadge" class="snap-stat-num"></span>
+                </div>
+                <div data-field="powerWrap" class="snap-stat-badge power">
+                    <img src="./assets/power-badge.webp" alt="" />
+                    <span data-field="powerBadge" class="snap-stat-num"></span>
+                </div>
+                <button type="button" data-action="inspect" title="Card details" aria-label="Card details"
+                    class="sm:hidden absolute bottom-1 right-1 z-10 w-5 h-5 rounded bg-black/80 border border-nexus-border text-[10px] font-mono font-bold text-slate-300 flex items-center justify-center">i</button>
+                <span data-field="searchLabel" class="card-search-label"></span>
             </div>
-            <div data-field="imgContainer" class="w-full aspect-[5/7] rounded-lg mb-1.5 sm:mb-2 overflow-hidden border border-nexus-border bg-black/60 shadow-inner flex items-center justify-center"></div>
             <button type="button" data-action="swap" title="Click to swap card"
-                class="w-full py-1 px-1.5 sm:py-1.5 sm:px-2 rounded-lg bg-nexus-surface hover:bg-nexus-surfaceHover border border-nexus-border hover:border-nexus-gold/40 text-[11px] sm:text-xs font-semibold text-slate-200 hover:text-nexus-gold flex items-center justify-between transition-colors group">
-                <span data-field="name" class="truncate pr-1"></span>
-                <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-nexus-muted group-hover:text-nexus-gold shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="17 1 21 5 17 9"></polyline>
-                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
-                    <polyline points="7 23 3 19 7 15"></polyline>
-                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-                </svg>
+                class="w-full px-1.5 py-0.5 rounded border border-nexus-border hover:border-slate-500 bg-nexus-surface text-[10px] sm:text-[11px] text-slate-300 hover:text-white flex items-center justify-between gap-1 transition-colors min-w-0">
+                <span data-field="nameLabel" class="truncate"></span>
+                <span class="flex items-center gap-1 shrink-0">
+                    <span data-field="confBadge" class="hidden font-mono text-[10px]"></span>
+                    <span class="opacity-60">⇄</span>
+                </span>
             </button>
         </div>
     </template>
 
-    <template id="tpl-modal-alt">
-        <button type="button" class="p-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-nexus-border hover:border-nexus-gold/40 text-left flex items-center justify-between transition-colors">
-            <span data-field="name" class="text-xs font-semibold text-slate-200 truncate pr-2"></span>
-            <span data-field="score" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-nexus-gold/10 text-nexus-gold shrink-0"></span>
-        </button>
+    <template id="tpl-catalog-card">
+        <div class="snap-card relative w-full rounded-md overflow-hidden bg-nexus-surface border transition-all cursor-pointer group">
+            <img data-field="art" loading="lazy" decoding="async" class="w-full h-full object-contain scale-[1.32]" alt="" />
+            <div class="snap-stat-badge cost">
+                <img src="./assets/cost-badge.webp" alt="" />
+                <span data-field="costBadge" class="snap-stat-num"></span>
+            </div>
+            <div class="snap-stat-badge power">
+                <img src="./assets/power-badge.webp" alt="" />
+                <span data-field="powerBadge" class="snap-stat-num"></span>
+            </div>
+            <button type="button" data-action="inspect" title="Card details" aria-label="Card details"
+                class="sm:hidden absolute bottom-1 right-1 z-10 w-5 h-5 rounded bg-black/80 border border-nexus-border text-[10px] font-mono font-bold text-slate-300 flex items-center justify-center">i</button>
+            <span data-field="searchLabel" class="card-search-label"></span>
+        </div>
     </template>
 
-    <template id="tpl-modal-card-row">
-        <button type="button" class="w-full px-3 py-2 rounded-lg text-left flex items-center justify-between transition-colors">
-            <div class="flex items-center space-x-2.5 truncate pr-2">
-                <span data-field="name" class="text-xs font-semibold text-slate-100 truncate"></span>
-            </div>
-            <span data-field="stats" class="text-[11px] font-mono text-nexus-muted shrink-0"></span>
+    <template id="tpl-swap-alt">
+        <button type="button"
+            class="w-full px-3 py-2 rounded-md bg-nexus-bg hover:bg-nexus-surfaceHover border border-nexus-border hover:border-nexus-gold text-left flex items-center justify-between transition-colors">
+            <span data-field="name" class="text-xs font-medium text-slate-200 truncate pr-2"></span>
+            <span data-field="score" class="text-xs font-mono text-nexus-gold shrink-0"></span>
         </button>
     </template>
 
     <template id="tpl-recent-empty">
-        <div class="text-center py-6 text-nexus-muted text-xs">
-            No recent scans yet. Paste or drop a deck screenshot to start.
-        </div>
+        <div class="text-center py-4 text-nexus-muted text-xs">No recent decks yet.</div>
     </template>
 
     <template id="tpl-recent-item">
-        <div class="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-nexus-border hover:border-slate-700 transition-all flex items-center space-x-3 cursor-pointer group">
-            <img data-field="thumbImg" class="hidden w-12 h-10 rounded-lg object-cover border border-nexus-border bg-black/60 shrink-0" alt="Deck" />
-            <div data-field="thumbFallback" class="hidden w-12 h-10 rounded-lg bg-slate-800 border border-nexus-border flex items-center justify-center text-xs text-amber-400 shrink-0 font-bold">🃏</div>
-            <div class="flex-1 min-w-0 flex flex-col justify-center">
-                <span data-field="title" class="text-xs font-bold text-slate-200 group-hover:text-amber-300 transition-colors truncate"></span>
-                <span data-field="timeAgo" class="text-[11px] text-nexus-muted"></span>
+        <div class="p-2 rounded-md hover:bg-nexus-surfaceHover transition-colors flex items-center gap-2.5 cursor-pointer group">
+            <img data-field="thumbImg" class="hidden w-10 h-8 rounded object-cover border border-nexus-border bg-black/60 shrink-0" alt="Deck" />
+            <div class="flex-1 min-w-0">
+                <div data-field="title" class="text-xs font-medium text-slate-200 group-hover:text-nexus-gold truncate"></div>
+                <div data-field="timeAgo" class="text-[11px] text-nexus-muted"></div>
             </div>
-            <div data-field="actions" class="flex items-center space-x-1.5 shrink-0">
-                <button type="button" data-action="load" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white font-medium text-xs transition-colors">
-                    Load
-                </button>
-                <button type="button" data-action="copy" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white font-medium text-xs transition-colors flex items-center space-x-1">
-                    <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                    </svg>
-                    <span data-field="copyLabel">Copy</span>
-                </button>
-                <button type="button" data-action="delete" title="Delete scan" aria-label="Delete scan" class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors ml-0.5">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
+            <div data-field="actions" class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="copy" class="px-2 py-1 rounded border border-nexus-border hover:border-nexus-gold text-[11px] text-slate-300 hover:text-nexus-gold transition-colors">Copy</button>
+                <button type="button" data-action="delete" title="Delete" aria-label="Delete" class="px-1.5 py-1 rounded text-nexus-muted hover:text-rose-400 text-xs">×</button>
             </div>
         </div>
     </template>
 
-    <!-- Scripts with Relative Paths for GitHub Pages -->
-    <script src="./src/template_utils.js?v=96"></script>
-    <script src="./src/deck_encoder.js?v=96"></script>
-    <script src="./src/layout_detector.js?v=96"></script>
-    <script src="./src/logo_matcher.js?v=96"></script>
-    <script src="./src/webgpu_matcher.js?v=96"></script>
-    <script src="./src/deck_scanner.js?v=96"></script>
-    <script src="./src/app.js?v=96"></script>
+    <!-- Scripts (Relative Paths for GitHub Pages) -->
+    <script src="./src/template_utils.js?v=98"></script>
+    <script src="./src/deck_encoder.js?v=98"></script>
+    <script src="./src/query_parser.js?v=98"></script>
+    <script src="./src/layout_detector.js?v=98"></script>
+    <script src="./src/logo_matcher.js?v=98"></script>
+    <script src="./src/webgpu_matcher.js?v=98"></script>
+    <script src="./src/deck_scanner.js?v=98"></script>
+    <script src="./src/app.js?v=98"></script>
 </body>
 
 </html>

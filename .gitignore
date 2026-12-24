@@ -2,5 +2,7 @@
 *.backup.*
 node_modules/
 test/temp_bmp/
-assets/
+assets/*
+!assets/cost-badge.webp
+!assets/power-badge.webp
 test/sweep_results.json
