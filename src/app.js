@@ -1,7 +1,7 @@
 let scanner = null;
 let cardsDb = [];
 let cardsDbMap = new Map();
-let activeDeck = []; // Array of up to 12 slot objects: { selectedCard, matchConfidence, cardCanvas?, thumbnailDataUrl?, candidateMatches? }
+let activeDeck = []; // Array of up to 12 slot objects: { selectedCard, matchConfidence, cardCanvas?, candidateMatches? }
 let deckUndoStack = []; // Step-by-step history of previous activeDeck snapshots
 let activeDeckName = '';
 let activeSourceThumb = '';
@@ -64,6 +64,24 @@ function attachArtFallback(imgEl, defId) {
             imgEl.src = getFallbackArtUrl(defId);
         }
     };
+}
+
+/**
+ * Configures official card art with fallback + smooth first-load reveal
+ * (hides image until fully downloaded so uncached .webp files never paint top-to-bottom).
+ */
+function configureCardArtImg(imgEl, defId, altText) {
+    imgEl.src = getOfficialArtUrl(defId);
+    imgEl.alt = altText;
+    imgEl.draggable = false;
+    attachArtFallback(imgEl, defId);
+    if (!imgEl.complete) {
+        imgEl.classList.add('opacity-0', 'transition-opacity', 'duration-150');
+        imgEl.addEventListener('load', () => imgEl.classList.remove('opacity-0'));
+        imgEl.addEventListener('error', () => {
+            if (imgEl.dataset.fallback === '1') imgEl.classList.remove('opacity-0');
+        });
+    }
 }
 
 // 1. Initialization
@@ -284,7 +302,7 @@ function renderDeck(forceSyncCode = false) {
     undoBtn.classList.toggle('hidden', !canUndo);
     undoBtn.classList.toggle('inline-flex', canUndo);
 
-    const hasScannedArt = activeDeck.some(s => s && (s.cardCanvas || s.thumbnailDataUrl));
+    const hasScannedArt = activeDeck.some(s => s && Boolean(s.cardCanvas));
     const scannedToggleWrap = document.getElementById('showScannedArtWrap');
     scannedToggleWrap.classList.toggle('hidden', !hasScannedArt);
     scannedToggleWrap.classList.toggle('inline-flex', hasScannedArt);
@@ -321,27 +339,10 @@ function renderDeck(forceSyncCode = false) {
             artHost.appendChild(c);
             costWrap.classList.add('hidden');
             powerWrap.classList.add('hidden');
-        } else if (showScannedArt && slot.thumbnailDataUrl) {
-            const img = document.createElement('img');
-            img.src = slot.thumbnailDataUrl;
-            img.alt = displayName;
-            img.className = 'w-full h-full object-contain';
-            artHost.appendChild(img);
-            costWrap.classList.add('hidden');
-            powerWrap.classList.add('hidden');
         } else if (card && card.cardDefId) {
             const img = document.createElement('img');
-            img.src = getOfficialArtUrl(card.cardDefId);
-            img.alt = displayName;
             img.className = 'w-full h-full object-contain scale-[1.32] text-transparent';
-            attachArtFallback(img, card.cardDefId);
-            if (!img.complete) {
-                img.classList.add('opacity-0', 'transition-opacity', 'duration-150');
-                img.addEventListener('load', () => img.classList.remove('opacity-0'));
-                img.addEventListener('error', () => {
-                    if (img.dataset.fallback === '1') img.classList.remove('opacity-0');
-                });
-            }
+            configureCardArtImg(img, card.cardDefId, displayName);
             artHost.appendChild(img);
             slotFrag.querySelector('[data-field="costBadge"]').textContent = String(card.cost ?? '?');
             slotFrag.querySelector('[data-field="powerBadge"]').textContent = String(card.power ?? '?');
@@ -441,18 +442,7 @@ function getOrCreateCatalogTile(card) {
     const tileFrag = cloneTemplate('tpl-catalog-card');
     const rootEl = tileFrag.firstElementChild;
     const img = tileFrag.querySelector('[data-field="art"]');
-
-    img.src = getOfficialArtUrl(card.cardDefId);
-    img.alt = card.name;
-    img.draggable = false;
-    attachArtFallback(img, card.cardDefId);
-    if (!img.complete) {
-        img.classList.add('opacity-0', 'transition-opacity', 'duration-150');
-        img.addEventListener('load', () => img.classList.remove('opacity-0'));
-        img.addEventListener('error', () => {
-            if (img.dataset.fallback === '1') img.classList.remove('opacity-0');
-        });
-    }
+    configureCardArtImg(img, card.cardDefId, card.name);
 
     tileFrag.querySelector('[data-field="costBadge"]').textContent = String(card.cost ?? '?');
     tileFrag.querySelector('[data-field="powerBadge"]').textContent = String(card.power ?? '?');
@@ -619,7 +609,6 @@ function renderSwapModalList(searchTerm = '') {
         activeDeck[activeSwapSlotIdx].selectedCard = dbCard;
         activeDeck[activeSwapSlotIdx].matchConfidence = null;
         activeDeck[activeSwapSlotIdx].cardCanvas = null;
-        activeDeck[activeSwapSlotIdx].thumbnailDataUrl = null;
         renderDeck(true);
         renderCatalog();
         closeSwapModal();
@@ -668,13 +657,6 @@ function openSwapModal(slotIdx, alternatives) {
         c.getContext('2d').drawImage(slot.cardCanvas, 0, 0, 240, 336);
         cropHost.appendChild(c);
         document.getElementById('swapConfidenceNote').textContent = `Matched at ${Math.round((slot.matchConfidence || 0) * 100)}% confidence. Pick an alternative or search any card below.`;
-        cropWrap.classList.remove('hidden');
-    } else if (slot?.thumbnailDataUrl) {
-        const img = document.createElement('img');
-        img.src = slot.thumbnailDataUrl;
-        img.className = 'w-full h-full object-contain';
-        cropHost.appendChild(img);
-        document.getElementById('swapConfidenceNote').textContent = `Matched at ${Math.round((slot.matchConfidence || 0) * 100)}% confidence.`;
         cropWrap.classList.remove('hidden');
     } else {
         cropWrap.classList.add('hidden');
@@ -908,7 +890,6 @@ function loadRecentScan(id) {
         return {
             selectedCard: dbCard || { cardDefId: c.cardDefId, name: c.name },
             matchConfidence: c.confidence || 1.0,
-            thumbnailDataUrl: c.thumb || null,
             candidateMatches: []
         };
     });
@@ -1026,13 +1007,20 @@ function closeImportCodeModal() {
     document.getElementById('importCodeModal').classList.add('hidden');
 }
 
-function wireEvents() {
+function wireHeaderAndModalEvents() {
     const fileInput = document.getElementById('fileInput');
     const openPicker = () => fileInput.click();
     document.getElementById('headerUploadBtn').addEventListener('click', openPicker);
     document.getElementById('promptUploadBtn').addEventListener('click', openPicker);
     document.getElementById('headerImportCodeBtn').addEventListener('click', openImportCodeModal);
     document.getElementById('promptPasteBtn').addEventListener('click', pasteFromClipboard);
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files?.[0]) {
+            processImageFile(e.target.files[0]);
+            fileInput.value = '';
+        }
+    });
 
     // Import Code Modal
     document.getElementById('closeImportCodeBtn').addEventListener('click', closeImportCodeModal);
@@ -1053,7 +1041,59 @@ function wireEvents() {
         }
     });
 
-    // Deck Name Input
+    // Expandable Scanned Screenshot Lightbox
+    document.getElementById('sourcePreview').addEventListener('click', (e) => {
+        if (!e.currentTarget.src) return;
+        document.getElementById('lightboxImg').src = e.currentTarget.src;
+        document.getElementById('screenshotLightbox').classList.remove('hidden');
+    });
+    document.getElementById('screenshotLightbox').addEventListener('click', () => {
+        document.getElementById('screenshotLightbox').classList.add('hidden');
+    });
+
+    // Popovers & Modals
+    document.getElementById('recentToggleBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('recentPopover').classList.toggle('hidden');
+        document.getElementById('syntaxPopover').classList.add('hidden');
+    });
+    document.getElementById('recentPopover').addEventListener('click', (e) => e.stopPropagation());
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        localStorage.removeItem(LOCAL_STORAGE_RECENTS_KEY);
+        renderRecentScans();
+    });
+
+    document.getElementById('syntaxBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('syntaxPopover').classList.toggle('hidden');
+        document.getElementById('recentPopover').classList.add('hidden');
+    });
+    document.getElementById('syntaxPopover').addEventListener('click', (e) => e.stopPropagation());
+
+    document.getElementById('swapSearchInput').addEventListener('input', (e) => {
+        renderSwapModalList(e.target.value);
+    });
+    document.getElementById('closeSwapModalBtn').addEventListener('click', closeSwapModal);
+    document.getElementById('swapModal').addEventListener('click', (e) => {
+        if (e.target.id === 'swapModal') closeSwapModal();
+    });
+
+    document.getElementById('closeInspectBtn').addEventListener('click', closeInspectModal);
+    document.getElementById('inspectModal').addEventListener('click', (e) => {
+        if (e.target.id === 'inspectModal') closeInspectModal();
+    });
+    document.getElementById('inspectToggleDeckBtn').addEventListener('click', () => {
+        if (inspectedCard) toggleCardInDeck(inspectedCard);
+        closeInspectModal();
+    });
+
+    window.addEventListener('click', () => {
+        document.getElementById('recentPopover').classList.add('hidden');
+        document.getElementById('syntaxPopover').classList.add('hidden');
+    });
+}
+
+function wireDeckToolbarEvents() {
     const nameInput = document.getElementById('deckNameInput');
     nameInput.addEventListener('input', (e) => {
         activeDeckName = e.target.value;
@@ -1070,23 +1110,63 @@ function wireEvents() {
         }
     });
 
-    // Expandable Scanned Screenshot Lightbox
-    document.getElementById('sourcePreview').addEventListener('click', (e) => {
-        if (!e.currentTarget.src) return;
-        document.getElementById('lightboxImg').src = e.currentTarget.src;
-        document.getElementById('screenshotLightbox').classList.remove('hidden');
-    });
-    document.getElementById('screenshotLightbox').addEventListener('click', () => {
-        document.getElementById('screenshotLightbox').classList.add('hidden');
+    const codeInput = document.getElementById('deckCodeInput');
+    codeInput.addEventListener('change', () => {
+        const ids = extractDeckCodeFromText(codeInput.value);
+        if (ids) loadDeckFromIds(ids, 'Imported');
     });
 
-    fileInput.addEventListener('change', (e) => {
-        if (e.target.files?.[0]) {
-            processImageFile(e.target.files[0]);
-            fileInput.value = '';
+    document.getElementById('copyBtn').addEventListener('click', (e) => {
+        const code = getCurrentDeckCode();
+        if (!code) return;
+        if (activeDeck.length === 12) {
+            saveRecentScan({ deckCode: code, layout: activeLayout, cards: activeDeck });
+        }
+        navigator.clipboard.writeText(code).then(() => flashButtonLabel(e.currentTarget, 'Copied', 'Copy'));
+    });
+
+    document.getElementById('shareBtn').addEventListener('click', (e) => {
+        const code = getCurrentDeckCode();
+        if (!code) return;
+        if (activeDeck.length === 12) {
+            saveRecentScan({ deckCode: code, layout: activeLayout, cards: activeDeck });
+        }
+        const url = new URL(window.location.href);
+        url.searchParams.set('deck', code);
+        if (activeDeckName.trim()) url.searchParams.set('name', activeDeckName.trim());
+        else url.searchParams.delete('name');
+        try { history.replaceState(null, '', url.toString()); } catch (_) {}
+        navigator.clipboard.writeText(url.toString()).then(() => flashButtonLabel(e.currentTarget, 'Copied', 'Share'));
+    });
+
+    document.getElementById('undoDeckBtn').addEventListener('click', undoDeckChange);
+    document.getElementById('clearDeckBtn').addEventListener('click', clearDeck);
+    document.getElementById('showScannedArtCheckbox').addEventListener('change', (e) => {
+        showScannedArt = e.target.checked;
+        renderDeck();
+    });
+    document.getElementById('closePreviewBtn').addEventListener('click', () => {
+        document.getElementById('previewContainer').classList.add('hidden');
+    });
+
+    window.addEventListener('pagehide', saveCurrentDeckIfComplete);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveCurrentDeckIfComplete();
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+            const tag = document.activeElement?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (deckUndoStack.length > 0) {
+                e.preventDefault();
+                undoDeckChange();
+            }
         }
     });
+}
 
+function wireDragAndPasteEvents() {
     // Drag-and-drop catalog cards into the active 12-card deck grid (or onto a filled slot to replace)
     const cardsGridEl = document.getElementById('cardsGrid');
     let cardDragDepth = 0;
@@ -1120,13 +1200,12 @@ function wireEvents() {
             toggleCardInDeck(card);
         }
     });
-
     window.addEventListener('dragend', () => {
         cardDragDepth = 0;
         cardsGridEl.classList.remove('ring-2', 'ring-nexus-gold/70', 'rounded-lg');
     });
 
-    // Full-page drag-and-drop
+    // Full-page screenshot drag-and-drop
     let dragDepth = 0;
     const dropOverlay = document.getElementById('dropOverlay');
     window.addEventListener('dragenter', (e) => {
@@ -1153,7 +1232,6 @@ function wireEvents() {
         const cd = e.clipboardData || window.clipboardData;
         if (!cd) return;
 
-        // 1. Image paste always wins
         if (cd.files && cd.files.length > 0) {
             for (const f of cd.files) {
                 if (f.type && f.type.startsWith('image/')) {
@@ -1176,7 +1254,6 @@ function wireEvents() {
             }
         }
 
-        // 2. Text deck-code paste (unless user is typing inside catalog search, deck name, or import modal)
         const activeId = document.activeElement ? document.activeElement.id : '';
         if (activeId === 'catalogSearch' || activeId === 'deckNameInput' || activeId === 'importCodeTextarea') return;
         const text = cd.getData('text/plain');
@@ -1186,66 +1263,9 @@ function wireEvents() {
             loadDeckFromIds(ids, 'Pasted');
         }
     });
+}
 
-    // Editable Deck Code Input
-    const codeInput = document.getElementById('deckCodeInput');
-    codeInput.addEventListener('change', () => {
-        const ids = extractDeckCodeFromText(codeInput.value);
-        if (ids) loadDeckFromIds(ids, 'Imported');
-    });
-
-    document.getElementById('copyBtn').addEventListener('click', (e) => {
-        const code = getCurrentDeckCode();
-        if (!code) return;
-        if (activeDeck.length === 12) {
-            saveRecentScan({ deckCode: code, layout: activeLayout, cards: activeDeck });
-        }
-        navigator.clipboard.writeText(code).then(() => flashButtonLabel(e.currentTarget, 'Copied', 'Copy'));
-    });
-
-    document.getElementById('shareBtn').addEventListener('click', (e) => {
-        const code = getCurrentDeckCode();
-        if (!code) return;
-        if (activeDeck.length === 12) {
-            saveRecentScan({ deckCode: code, layout: activeLayout, cards: activeDeck });
-        }
-        const url = new URL(window.location.href);
-        url.searchParams.set('deck', code);
-        if (activeDeckName.trim()) url.searchParams.set('name', activeDeckName.trim());
-        else url.searchParams.delete('name');
-        try { history.replaceState(null, '', url.toString()); } catch (_) {}
-        navigator.clipboard.writeText(url.toString()).then(() => flashButtonLabel(e.currentTarget, 'Copied', 'Share'));
-    });
-
-    window.addEventListener('pagehide', saveCurrentDeckIfComplete);
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') saveCurrentDeckIfComplete();
-    });
-
-    document.getElementById('undoDeckBtn').addEventListener('click', undoDeckChange);
-    document.getElementById('clearDeckBtn').addEventListener('click', clearDeck);
-    window.addEventListener('keydown', (e) => {
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
-            const tag = document.activeElement?.tagName;
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-            if (deckUndoStack.length > 0) {
-                e.preventDefault();
-                undoDeckChange();
-            }
-        }
-    });
-    window.matchMedia('(min-width: 640px)').addEventListener('change', () => {
-        catalogPage = 1;
-        renderCatalog();
-    });
-    document.getElementById('showScannedArtCheckbox').addEventListener('change', (e) => {
-        showScannedArt = e.target.checked;
-        renderDeck();
-    });
-    document.getElementById('closePreviewBtn').addEventListener('click', () => {
-        document.getElementById('previewContainer').classList.add('hidden');
-    });
-
+function wireCatalogEvents() {
     // Visual Filters (Cost pills, Series, Ability, Unreleased)
     document.querySelectorAll('.cost-pill').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1286,7 +1306,7 @@ function wireEvents() {
         renderCatalog();
     });
 
-    // Pagination Controls
+    // Pagination & Responsive Page Size
     document.getElementById('prevPageBtn').addEventListener('click', () => {
         if (catalogPage > 1) { catalogPage--; renderCatalog(); }
     });
@@ -1299,10 +1319,9 @@ function wireEvents() {
         catalogPage = 1;
         renderCatalog();
     });
-
-    // Swap Modal Search
-    document.getElementById('swapSearchInput').addEventListener('input', (e) => {
-        renderSwapModalList(e.target.value);
+    window.matchMedia('(min-width: 640px)').addEventListener('change', () => {
+        catalogPage = 1;
+        renderCatalog();
     });
 
     // Catalog Search & Sort (250ms debounce to avoid wasted image fetches mid-word)
@@ -1343,44 +1362,6 @@ function wireEvents() {
         renderCatalog();
     });
 
-    // Popovers & Modals
-    document.getElementById('recentToggleBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        document.getElementById('recentPopover').classList.toggle('hidden');
-        document.getElementById('syntaxPopover').classList.add('hidden');
-    });
-    document.getElementById('recentPopover').addEventListener('click', (e) => e.stopPropagation());
-    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
-        localStorage.removeItem(LOCAL_STORAGE_RECENTS_KEY);
-        renderRecentScans();
-    });
-
-    document.getElementById('syntaxBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        document.getElementById('syntaxPopover').classList.toggle('hidden');
-        document.getElementById('recentPopover').classList.add('hidden');
-    });
-    document.getElementById('syntaxPopover').addEventListener('click', (e) => e.stopPropagation());
-
-    document.getElementById('closeSwapModalBtn').addEventListener('click', closeSwapModal);
-    document.getElementById('swapModal').addEventListener('click', (e) => {
-        if (e.target.id === 'swapModal') closeSwapModal();
-    });
-
-    document.getElementById('closeInspectBtn').addEventListener('click', closeInspectModal);
-    document.getElementById('inspectModal').addEventListener('click', (e) => {
-        if (e.target.id === 'inspectModal') closeInspectModal();
-    });
-    document.getElementById('inspectToggleDeckBtn').addEventListener('click', () => {
-        if (inspectedCard) toggleCardInDeck(inspectedCard);
-        closeInspectModal();
-    });
-
-    window.addEventListener('click', () => {
-        document.getElementById('recentPopover').classList.add('hidden');
-        document.getElementById('syntaxPopover').classList.add('hidden');
-    });
-
     // Scryfall-style keyboard shortcuts: "/" focuses search, "Esc" closes overlays
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -1396,6 +1377,13 @@ function wireEvents() {
             searchEl.select();
         }
     });
+}
+
+function wireEvents() {
+    wireHeaderAndModalEvents();
+    wireDeckToolbarEvents();
+    wireDragAndPasteEvents();
+    wireCatalogEvents();
 }
 
 wireEvents();

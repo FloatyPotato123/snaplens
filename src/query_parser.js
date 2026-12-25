@@ -6,7 +6,7 @@
  *   - Numeric filters: c/cost, p/pow/power, s/series with =, :, !=, <, <=, >, >=
  *   - Field filters: o:/text: (ability text only), n:/name: (card name only)
  *   - Shortcuts: is:vanilla, is:ongoing, is:onreveal, is:activate, is:endofturn,
- *                is:even, is:odd, in:deck
+ *                is:unreleased, in:deck
  *   - Regex literals: /pattern/ (matches name or ability text)
  *   - Boolean logic: implicit AND, explicit OR, -negation, (parentheses)
  */
@@ -261,8 +261,6 @@
         if (v === 'onreveal' || v === 'on-reveal') return desc.includes('on reveal:');
         if (v === 'activate') return desc.includes('activate:');
         if (v === 'endofturn' || v === 'end-of-turn') return desc.includes('end of turn:');
-        if (v === 'even') return (card.cost ?? 0) % 2 === 0;
-        if (v === 'odd') return Math.abs((card.cost ?? 0) % 2) === 1;
         return false;
     }
 
