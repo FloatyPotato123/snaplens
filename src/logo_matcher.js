@@ -55,7 +55,7 @@ const MARVEL_SNAP_LOGO_SPEC = {
     CANVAS_HEIGHT: 336,
     LOGO_BASELINE_MAX_Y: 350,            // Hard lower bound during fine search
     WIDE_LOGO_MIN_WIDTH: 150,            // Logos >= 150px wide get aspect-scale tolerance
-    ASPECT_TOLERANCE_SCALES: [0.90, 0.95, 1.03, 1.06],
+    ASPECT_TOLERANCE_SCALES: [0.90, 0.925, 0.95, 1.03, 1.06],
 
     // Stage 1 coarse search window (at 1/2 resolution: 120x168)
     COARSE_EXPECTED_BASELINE_Y: 156,     // Expected logo bottom in half-res card space
@@ -73,7 +73,7 @@ const MARVEL_SNAP_LOGO_SPEC = {
     EARLY_EXIT_MIN_MARGIN: 0.12,         // Required lead over #2 candidate to skip Tier 2
     // Badge digit pre-filter early-exit thresholds (WASM CPU fast-path)
     FASTPATH_COST_POWER_MIN_SCORE: 0.56,
-    FASTPATH_COST_POWER_SINGLE_MIN: 0.62,
+    FASTPATH_COST_POWER_SINGLE_MIN: 0.54,
     FASTPATH_COST_MIN_SCORE: 0.54,
     FASTPATH_MIN_MARGIN: 0.10,
     SCALE_SEARCH_MIN_GAIN: 0.035,        // Non-1.0x scale must beat 1.0x by >= 0.035 to avoid noise overfitting
@@ -701,6 +701,40 @@ class LogoMatcher {
             }
         };
 
+        const runScaledCoarseSubset = (templateSubset) => {
+            if (!detDownGray) return { batchRaw: [], batchDet: [] };
+            const batchRaw = [];
+            const batchDet = [];
+            for (let i = 0; i < templateSubset.length; i++) {
+                const tpl = templateSubset[i];
+                const hasDet = tpl.cDetStd >= MARVEL_SNAP_LOGO_SPEC.COARSE_MIN_DET_STD;
+                for (const [scale, cw, ch, offPtr, xPtr, yPtr] of [
+                    [0.95, tpl.cw095, tpl.ch095, tpl.cOffsets095Ptr, tpl.cPoints095XPtr, tpl.cPoints095YPtr],
+                    [1.05, tpl.cw105, tpl.ch105, tpl.cOffsets105Ptr, tpl.cPoints105XPtr, tpl.cPoints105YPtr],
+                ]) {
+                    if (!offPtr) continue;
+                    const expCY = Math.round(MARVEL_SNAP_LOGO_SPEC.COARSE_EXPECTED_BASELINE_Y - ch);
+                    const minCY = Math.max(45, expCY - MARVEL_SNAP_LOGO_SPEC.COARSE_SEARCH_UP_PX);
+                    const maxCY = Math.min(dH - Math.round(ch * 0.85), expCY + MARVEL_SNAP_LOGO_SPEC.COARSE_SEARCH_DOWN_PX);
+                    const baseX = Math.round((dW - cw) / 2);
+                    const rScore = wasm.searchCoarseDual(
+                        cw, ch, minCY, maxCY, baseX, tpl.cCount,
+                        offPtr, xPtr, yPtr,
+                        tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
+                        tpl.cStd, hasDet ? tpl.cDetStd : 0.0
+                    );
+                    if (rScore >= MARVEL_SNAP_LOGO_SPEC.RESCUE_EXT_MIN_COARSE) {
+                        batchRaw.push({ tpl, coarseZNCC: rScore, bestCX: wasm.getOutCX(), bestCY: wasm.getOutCY(), scaledCoarse: true, coarseScale: scale, channel: 'raw' });
+                    }
+                    const dScore = wasm.getOutZNCC2();
+                    if (hasDet && dScore >= MARVEL_SNAP_LOGO_SPEC.RESCUE_EXT_MIN_COARSE) {
+                        batchDet.push({ tpl, coarseZNCC: dScore, bestCX: wasm.getOutCX2(), bestCY: wasm.getOutCY2(), scaledCoarse: true, coarseScale: scale, channel: 'det' });
+                    }
+                }
+            }
+            return { batchRaw, batchDet };
+        };
+
         // WASM CPU Fast-Path: pre-filter by Cost+Power (~15 cards) -> Cost (~90 cards) -> full 532 fallback.
         // Zero work is duplicated across tiers because seenCoarseDefs skips already-evaluated templates.
         let fastPathMatched = false;
@@ -716,7 +750,17 @@ class LogoMatcher {
                         const neededScore = cpSubset.length === 1
                             ? MARVEL_SNAP_LOGO_SPEC.FASTPATH_COST_POWER_SINGLE_MIN
                             : MARVEL_SNAP_LOGO_SPEC.FASTPATH_COST_POWER_MIN_SCORE;
-                        if (bestOverallScore >= neededScore && (cpSubset.length === 1 || (bestOverallScore - secondOverallScore) >= MARVEL_SNAP_LOGO_SPEC.FASTPATH_MIN_MARGIN)) {
+                        const cpHit = () => bestOverallScore >= neededScore &&
+                            (cpSubset.length === 1 || (bestOverallScore - secondOverallScore) >= MARVEL_SNAP_LOGO_SPEC.FASTPATH_MIN_MARGIN);
+                        // If 1.0x missed on a slightly wide/narrow crop (e.g. PNG/tracker ±3-5% scale),
+                        // check precomputed 0.95x/1.05x on just this tiny Cost+Power bucket (~10ms).
+                        if (!cpHit()) {
+                            const scaled = runScaledCoarseSubset(cpSubset);
+                            if (scaled.batchRaw.length > 0 || scaled.batchDet.length > 0) {
+                                mergeAndRefine(scaled.batchRaw, scaled.batchDet, scaled.batchRaw.length, scaled.batchDet.length);
+                            }
+                        }
+                        if (cpHit()) {
                             fastPathMatched = true;
                         }
                     }
