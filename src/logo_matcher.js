@@ -39,6 +39,16 @@ const getTemplateUtils = () => {
     return null;
 };
 
+const getBadgeDigitReader = () => {
+    if (typeof BadgeDigitReader !== 'undefined') return BadgeDigitReader;
+    if (typeof self !== 'undefined' && self.BadgeDigitReader) return self.BadgeDigitReader;
+    if (typeof window !== 'undefined' && window.BadgeDigitReader) return window.BadgeDigitReader;
+    if (typeof require !== 'undefined') {
+        try { return require('./badge_digit_reader.js').BadgeDigitReader; } catch (_) {}
+    }
+    return null;
+};
+
 const MARVEL_SNAP_LOGO_SPEC = {
     // Canonical normalized card canvas (5:7 aspect ratio)
     CANVAS_WIDTH: 240,
@@ -61,6 +71,11 @@ const MARVEL_SNAP_LOGO_SPEC = {
     TIER2_DET_CANDIDATES: 80,
     EARLY_EXIT_MIN_SCORE: 0.52,          // Confident winner score to skip Tier 2
     EARLY_EXIT_MIN_MARGIN: 0.12,         // Required lead over #2 candidate to skip Tier 2
+    // Badge digit pre-filter early-exit thresholds (WASM CPU fast-path)
+    FASTPATH_COST_POWER_MIN_SCORE: 0.56,
+    FASTPATH_COST_POWER_SINGLE_MIN: 0.62,
+    FASTPATH_COST_MIN_SCORE: 0.54,
+    FASTPATH_MIN_MARGIN: 0.10,
     SCALE_SEARCH_MIN_GAIN: 0.035,        // Non-1.0x scale must beat 1.0x by >= 0.035 to avoid noise overfitting
     SCALE_SEARCH_SKIP_FINE_SCORE: 0.72,  // Already-strong 1.0x fine score skips extra aspect scales
     SCALE_SEARCH_SKIP_BEST_SCORE: 0.58,  // Once a card has a strong leader, skip aspect scales on weak candidates
@@ -150,8 +165,15 @@ class LogoMatcher {
 
         this.isReady = true;
         this.templateByDefId = new Map();
+        this.templatesByCost = new Map();
+        this.templatesByCostPower = new Map();
         for (const tpl of this.templates) {
             this.templateByDefId.set(tpl.defId, tpl);
+            if (!this.templatesByCost.has(tpl.cost)) this.templatesByCost.set(tpl.cost, []);
+            this.templatesByCost.get(tpl.cost).push(tpl);
+            const cpKey = `${tpl.cost}_${tpl.power}`;
+            if (!this.templatesByCostPower.has(cpKey)) this.templatesByCostPower.set(cpKey, []);
+            this.templatesByCostPower.get(cpKey).push(tpl);
         }
         const elapsed = (typeof performance !== 'undefined') ? (performance.now() - t0).toFixed(1) : (Date.now() - t0);
         console.log(`[LogoMatcher] Initialized ${this.templates.length} card logo templates in ${elapsed}ms`);
@@ -384,13 +406,13 @@ class LogoMatcher {
 
         const wasm = this.wasm;
 
-        let rawCoarseScores;
-        let detCoarseScores;
+        let rawCoarseScores = [];
+        let detCoarseScores = [];
         let detDownGray = null;
+        const isGpuPrecomputed = Boolean(precomputedCoarse && precomputedCoarse.rawCoarseScores && precomputedCoarse.detCoarseScores);
 
-        if (precomputedCoarse && precomputedCoarse.rawCoarseScores && precomputedCoarse.detCoarseScores) {
+        if (isGpuPrecomputed) {
             // Stage 1 already computed on GPU via WebGPUCoarseMatcher — hydrate template refs in O(N)
-            rawCoarseScores = [];
             for (const item of precomputedCoarse.rawCoarseScores) {
                 const tpl = this.templateByDefId.get(item.defId);
                 if (tpl) {
@@ -400,7 +422,6 @@ class LogoMatcher {
                     });
                 }
             }
-            detCoarseScores = [];
             for (const item of precomputedCoarse.detCoarseScores) {
                 const tpl = this.templateByDefId.get(item.defId);
                 if (tpl) {
@@ -436,15 +457,18 @@ class LogoMatcher {
                     wasmDownDual[(dstIdx << 1) + 1] = dVal;
                 }
             }
-
-            // Stage 1: Fused Dual-Channel Coarse Screening at 1.0x (Raw + Row-Detrended in a single SIMD pass).
-            // Aspect-scaled coarse passes (0.95x / 1.05x) are deferred to Stage 3 Rescue so confident 1.0x
-            // matches skip 2/3 of coarse WASM work with zero accuracy loss.
             this.wasmDownGray.set(rawDownGray);
-            rawCoarseScores = [];
-            detCoarseScores = [];
-            for (let i = 0; i < this.templates.length; i++) {
-                const tpl = this.templates[i];
+        }
+
+        const seenCoarseDefs = new Set();
+        const runCoarseSubset = (templateSubset) => {
+            const batchRaw = [];
+            const batchDet = [];
+            for (let i = 0; i < templateSubset.length; i++) {
+                const tpl = templateSubset[i];
+                if (seenCoarseDefs.has(tpl.defId)) continue;
+                seenCoarseDefs.add(tpl.defId);
+
                 const cw = tpl.cw, ch = tpl.ch;
                 const expCY = Math.round(MARVEL_SNAP_LOGO_SPEC.COARSE_EXPECTED_BASELINE_Y - ch);
                 const minCY = Math.max(MARVEL_SNAP_LOGO_SPEC.COARSE_MIN_Y, expCY - MARVEL_SNAP_LOGO_SPEC.COARSE_SEARCH_UP_PX);
@@ -459,51 +483,18 @@ class LogoMatcher {
                     tpl.cDualPointsValPtr, tpl.cPointsValPtr, tpl.cDetPointsValPtr,
                     tpl.cStd, hasDet ? tpl.cDetStd : 0.0
                 );
-                const rCX = wasm.getOutCX();
-                const rCY = wasm.getOutCY();
+                const rItem = { tpl, coarseZNCC: rScore, bestCX: wasm.getOutCX(), bestCY: wasm.getOutCY(), scaledCoarse: false, coarseScale: 1.0, channel: 'raw' };
+                rawCoarseScores.push(rItem);
+                batchRaw.push(rItem);
 
-                const dScore = wasm.getOutZNCC2();
-                const dCX = wasm.getOutCX2();
-                const dCY = wasm.getOutCY2();
-
-                rawCoarseScores.push({ tpl, coarseZNCC: rScore, bestCX: rCX, bestCY: rCY, scaledCoarse: false, coarseScale: 1.0, channel: 'raw' });
                 if (hasDet) {
-                    detCoarseScores.push({ tpl, coarseZNCC: dScore, bestCX: dCX, bestCY: dCY, scaledCoarse: false, coarseScale: 1.0, channel: 'det' });
+                    const dItem = { tpl, coarseZNCC: wasm.getOutZNCC2(), bestCX: wasm.getOutCX2(), bestCY: wasm.getOutCY2(), scaledCoarse: false, coarseScale: 1.0, channel: 'det' };
+                    detCoarseScores.push(dItem);
+                    batchDet.push(dItem);
                 }
             }
-        }
-
-        rawCoarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
-        detCoarseScores.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
-
-        // Merge top candidates into Tier 1 (fast early-exit set) and Tier 2 (deep fallback set)
-        const TIER1_RAW = MARVEL_SNAP_LOGO_SPEC.TIER1_RAW_CANDIDATES;
-        const TIER1_DET = MARVEL_SNAP_LOGO_SPEC.TIER1_DET_CANDIDATES;
-        const topRaw = rawCoarseScores.slice(0, MARVEL_SNAP_LOGO_SPEC.TIER2_RAW_CANDIDATES);
-        const topDet = detCoarseScores.slice(0, MARVEL_SNAP_LOGO_SPEC.TIER2_DET_CANDIDATES);
-        const rawByDef = new Map();
-        const tier1Candidates = [];
-        const tier2Candidates = [];
-
-        for (let r = 0; r < topRaw.length; r++) {
-            const item = topRaw[r];
-            item.rankInChannel = r;
-            rawByDef.set(item.tpl.defId, item);
-            if (r < TIER1_RAW) tier1Candidates.push(item);
-            else tier2Candidates.push(item);
-        }
-        for (let d = 0; d < topDet.length; d++) {
-            const item = topDet[d];
-            item.rankInChannel = d;
-            const existing = rawByDef.get(item.tpl.defId);
-            const include = !existing ||
-                Math.abs(existing.bestCX - item.bestCX) > 3 ||
-                Math.abs(existing.bestCY - item.bestCY) > 3 ||
-                existing.coarseScale !== item.coarseScale;
-            if (!include) continue;
-            if (d < TIER1_DET) tier1Candidates.push(item);
-            else tier2Candidates.push(item);
-        }
+            return { batchRaw, batchDet };
+        };
 
         // Stage 2: Fine Refinement in WASM + Dual-Channel (Raw x Row-Detrended) Geometric Verification
         const scratchOff = this.scratchOffsets;
@@ -675,10 +666,79 @@ class LogoMatcher {
             }
         };
 
-        runFineBatch(tier1Candidates);
-        // Only run Tier 2 (ranks 25..120) if Tier 1 didn't already find a clear, unambiguous winner
-        if (!(bestOverallScore >= MARVEL_SNAP_LOGO_SPEC.EARLY_EXIT_MIN_SCORE && (bestOverallScore - secondOverallScore) >= MARVEL_SNAP_LOGO_SPEC.EARLY_EXIT_MIN_MARGIN)) {
-            runFineBatch(tier2Candidates);
+        const mergeAndRefine = (rawList, detList, maxRaw, maxDet) => {
+            rawList.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
+            detList.sort((a, b) => b.coarseZNCC - a.coarseZNCC);
+            const topRaw = rawList.slice(0, maxRaw);
+            const topDet = detList.slice(0, maxDet);
+            const rawByDef = new Map();
+            const tier1 = [];
+            const tier2 = [];
+
+            for (let r = 0; r < topRaw.length; r++) {
+                const item = topRaw[r];
+                item.rankInChannel = r;
+                rawByDef.set(item.tpl.defId, item);
+                if (r < MARVEL_SNAP_LOGO_SPEC.TIER1_RAW_CANDIDATES) tier1.push(item);
+                else tier2.push(item);
+            }
+            for (let d = 0; d < topDet.length; d++) {
+                const item = topDet[d];
+                item.rankInChannel = d;
+                const existing = rawByDef.get(item.tpl.defId);
+                const include = !existing ||
+                    Math.abs(existing.bestCX - item.bestCX) > 3 ||
+                    Math.abs(existing.bestCY - item.bestCY) > 3 ||
+                    existing.coarseScale !== item.coarseScale;
+                if (!include) continue;
+                if (d < MARVEL_SNAP_LOGO_SPEC.TIER1_DET_CANDIDATES) tier1.push(item);
+                else tier2.push(item);
+            }
+
+            runFineBatch(tier1);
+            if (tier2.length > 0 && !(bestOverallScore >= MARVEL_SNAP_LOGO_SPEC.EARLY_EXIT_MIN_SCORE && (bestOverallScore - secondOverallScore) >= MARVEL_SNAP_LOGO_SPEC.EARLY_EXIT_MIN_MARGIN)) {
+                runFineBatch(tier2);
+            }
+        };
+
+        // WASM CPU Fast-Path: pre-filter by Cost+Power (~15 cards) -> Cost (~90 cards) -> full 532 fallback.
+        // Zero work is duplicated across tiers because seenCoarseDefs skips already-evaluated templates.
+        let fastPathMatched = false;
+        if (!isGpuPrecomputed) {
+            const digitReader = getBadgeDigitReader();
+            if (digitReader) {
+                const stats = digitReader.readCardStats(cImg, cW, cH);
+                if (stats.cost !== null && stats.power !== null) {
+                    const cpSubset = this.templatesByCostPower.get(`${stats.cost}_${stats.power}`);
+                    if (cpSubset && cpSubset.length > 0) {
+                        const { batchRaw, batchDet } = runCoarseSubset(cpSubset);
+                        mergeAndRefine(batchRaw, batchDet, cpSubset.length, cpSubset.length);
+                        const neededScore = cpSubset.length === 1
+                            ? MARVEL_SNAP_LOGO_SPEC.FASTPATH_COST_POWER_SINGLE_MIN
+                            : MARVEL_SNAP_LOGO_SPEC.FASTPATH_COST_POWER_MIN_SCORE;
+                        if (bestOverallScore >= neededScore && (cpSubset.length === 1 || (bestOverallScore - secondOverallScore) >= MARVEL_SNAP_LOGO_SPEC.FASTPATH_MIN_MARGIN)) {
+                            fastPathMatched = true;
+                        }
+                    }
+                }
+                if (!fastPathMatched && stats.cost !== null) {
+                    const costSubset = this.templatesByCost.get(stats.cost);
+                    if (costSubset && costSubset.length > 0) {
+                        const { batchRaw, batchDet } = runCoarseSubset(costSubset);
+                        mergeAndRefine(batchRaw, batchDet, MARVEL_SNAP_LOGO_SPEC.TIER1_RAW_CANDIDATES, MARVEL_SNAP_LOGO_SPEC.TIER1_DET_CANDIDATES);
+                        if (bestOverallScore >= MARVEL_SNAP_LOGO_SPEC.FASTPATH_COST_MIN_SCORE && (bestOverallScore - secondOverallScore) >= MARVEL_SNAP_LOGO_SPEC.FASTPATH_MIN_MARGIN) {
+                            fastPathMatched = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!fastPathMatched) {
+            if (!isGpuPrecomputed) {
+                runCoarseSubset(this.templates);
+            }
+            mergeAndRefine(rawCoarseScores, detCoarseScores, MARVEL_SNAP_LOGO_SPEC.TIER2_RAW_CANDIDATES, MARVEL_SNAP_LOGO_SPEC.TIER2_DET_CANDIDATES);
         }
 
         const fineResults = Array.from(bestByDef.values());
