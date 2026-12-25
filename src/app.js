@@ -25,6 +25,7 @@ let filterAbility = '';    // '' | 'onreveal' | 'ongoing' | 'activate' | 'endoft
 let showUnreleased = false;
 let catalogPage = 1;
 let showAllCatalog = false;
+const catalogTileCache = new Map(); // cardDefId -> reusable catalog tile element
 function getCatalogPageSize() {
     return window.innerWidth < 640 ? 32 : 64;
 }
@@ -332,8 +333,15 @@ function renderDeck(forceSyncCode = false) {
             const img = document.createElement('img');
             img.src = getOfficialArtUrl(card.cardDefId);
             img.alt = displayName;
-            img.className = 'w-full h-full object-contain scale-[1.32]';
+            img.className = 'w-full h-full object-contain scale-[1.32] text-transparent';
             attachArtFallback(img, card.cardDefId);
+            if (!img.complete) {
+                img.classList.add('opacity-0', 'transition-opacity', 'duration-150');
+                img.addEventListener('load', () => img.classList.remove('opacity-0'));
+                img.addEventListener('error', () => {
+                    if (img.dataset.fallback === '1') img.classList.remove('opacity-0');
+                });
+            }
             artHost.appendChild(img);
             slotFrag.querySelector('[data-field="costBadge"]').textContent = String(card.cost ?? '?');
             slotFrag.querySelector('[data-field="powerBadge"]').textContent = String(card.power ?? '?');
@@ -426,7 +434,50 @@ function matchesVisualFilters(card) {
     return true;
 }
 
-// 5. Render Scryfall-Style Card Catalog (with 64/page pagination + Show All option)
+function getOrCreateCatalogTile(card) {
+    const cached = catalogTileCache.get(card.cardDefId);
+    if (cached) return cached;
+
+    const tileFrag = cloneTemplate('tpl-catalog-card');
+    const rootEl = tileFrag.firstElementChild;
+    const img = tileFrag.querySelector('[data-field="art"]');
+
+    img.src = getOfficialArtUrl(card.cardDefId);
+    img.alt = card.name;
+    img.draggable = false;
+    attachArtFallback(img, card.cardDefId);
+    if (!img.complete) {
+        img.classList.add('opacity-0', 'transition-opacity', 'duration-150');
+        img.addEventListener('load', () => img.classList.remove('opacity-0'));
+        img.addEventListener('error', () => {
+            if (img.dataset.fallback === '1') img.classList.remove('opacity-0');
+        });
+    }
+
+    tileFrag.querySelector('[data-field="costBadge"]').textContent = String(card.cost ?? '?');
+    tileFrag.querySelector('[data-field="powerBadge"]').textContent = String(card.power ?? '?');
+    tileFrag.querySelector('[data-field="searchLabel"]').textContent = card.name;
+    tileFrag.querySelector('[data-action="inspect"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openInspectModal(card);
+    });
+
+    rootEl.addEventListener('dragstart', (e) => {
+        if (getActiveDeckSet().has(card.cardDefId)) { e.preventDefault(); return; }
+        hideCardTooltip();
+        e.dataTransfer.setData('application/x-snaplens-card', card.cardDefId);
+        e.dataTransfer.effectAllowed = 'copyMove';
+    });
+    rootEl.addEventListener('click', () => toggleCardInDeck(card));
+    rootEl.addEventListener('mouseenter', (e) => showCardTooltip(card, e));
+    rootEl.addEventListener('mousemove', moveCardTooltip);
+    rootEl.addEventListener('mouseleave', hideCardTooltip);
+
+    catalogTileCache.set(card.cardDefId, rootEl);
+    return rootEl;
+}
+
+// 5. Render Scryfall-Style Card Catalog (with responsive pagination + Show All option)
 function renderCatalog() {
     const grid = document.getElementById('catalogGrid');
     const countEl = document.getElementById('catalogCount');
@@ -475,41 +526,15 @@ function renderCatalog() {
     const frag = document.createDocumentFragment();
     for (const card of pageCards) {
         const inDeck = deckSet.has(card.cardDefId);
-        const tileFrag = cloneTemplate('tpl-catalog-card');
-        const rootEl = tileFrag.firstElementChild;
-        const img = tileFrag.querySelector('[data-field="art"]');
-
-        if (inDeck) {
-            rootEl.classList.add('border-nexus-gold', 'ring-1', 'ring-nexus-gold', 'opacity-70');
-        } else {
-            rootEl.classList.add('border-nexus-border', 'hover:border-slate-500');
-        }
-
-        img.src = getOfficialArtUrl(card.cardDefId);
-        img.alt = card.name;
-        img.draggable = false;
-        attachArtFallback(img, card.cardDefId);
-        tileFrag.querySelector('[data-field="costBadge"]').textContent = String(card.cost ?? '?');
-        tileFrag.querySelector('[data-field="powerBadge"]').textContent = String(card.power ?? '?');
-
-        tileFrag.querySelector('[data-field="searchLabel"]').textContent = card.name;
-        tileFrag.querySelector('[data-action="inspect"]').addEventListener('click', (e) => {
-            e.stopPropagation();
-            openInspectModal(card);
-        });
-
+        const rootEl = getOrCreateCatalogTile(card);
+        rootEl.classList.toggle('border-nexus-gold', inDeck);
+        rootEl.classList.toggle('ring-1', inDeck);
+        rootEl.classList.toggle('ring-nexus-gold', inDeck);
+        rootEl.classList.toggle('opacity-70', inDeck);
+        rootEl.classList.toggle('border-nexus-border', !inDeck);
+        rootEl.classList.toggle('hover:border-slate-500', !inDeck);
         rootEl.draggable = !inDeck;
-        rootEl.addEventListener('dragstart', (e) => {
-            if (inDeck) { e.preventDefault(); return; }
-            hideCardTooltip();
-            e.dataTransfer.setData('application/x-snaplens-card', card.cardDefId);
-            e.dataTransfer.effectAllowed = 'copyMove';
-        });
-        rootEl.addEventListener('click', () => toggleCardInDeck(card));
-        rootEl.addEventListener('mouseenter', (e) => showCardTooltip(card, e));
-        rootEl.addEventListener('mousemove', moveCardTooltip);
-        rootEl.addEventListener('mouseleave', hideCardTooltip);
-        frag.appendChild(tileFrag);
+        frag.appendChild(rootEl);
     }
 
     grid.replaceChildren(frag);
@@ -1280,10 +1305,12 @@ function wireEvents() {
         renderSwapModalList(e.target.value);
     });
 
-    // Catalog Search & Sort
+    // Catalog Search & Sort (250ms debounce to avoid wasted image fetches mid-word)
     const searchEl = document.getElementById('catalogSearch');
     const clearSearchBtn = document.getElementById('clearSearchBtn');
+    let searchDebounceTimer = null;
     const applyQuery = (q) => {
+        clearTimeout(searchDebounceTimer);
         catalogQuery = q;
         catalogAst = QueryParser.parseQuery(q);
         catalogHighlights = QueryParser.extractHighlightTerms(catalogAst);
@@ -1291,7 +1318,15 @@ function wireEvents() {
         clearSearchBtn.classList.toggle('hidden', !q);
         renderCatalog();
     };
-    searchEl.addEventListener('input', (e) => applyQuery(e.target.value));
+    searchEl.addEventListener('input', (e) => {
+        const val = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !val);
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => applyQuery(val), 250);
+    });
+    searchEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') applyQuery(searchEl.value);
+    });
     clearSearchBtn.addEventListener('click', () => {
         searchEl.value = '';
         applyQuery('');
