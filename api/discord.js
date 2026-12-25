@@ -9,6 +9,7 @@ const { LogoMatcher } = require('../src/logo_matcher.js');
 
 const SNAPLENS_URL = 'https://floatypotato123.github.io/snaplens/';
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+const MAX_DISCORD_UPLOAD_BYTES = Math.floor(9.5 * 1024 * 1024);
 const EPHEMERAL_FLAG = 64;
 
 let cachedCardsDb = null;
@@ -101,7 +102,7 @@ function buildMessageUrl(interaction, targetId) {
     return `https://discord.com/channels/${guildPart}/${interaction.channel_id}/${targetId}`;
 }
 
-function formatDeckPayload(result, { authorName, messageUrl, imageUrl, isPublic = false, fullImage = false }) {
+function formatDeckPayload(result, { authorName, messageUrl, imageUrl, isPublic = false, fullImage = false, attachImage = false }) {
     const cards = (result.cards || []).map(s => s.selectedCard).filter(Boolean);
     const sorted = [...cards].sort((a, b) => {
         const ca = a.cost ?? 0;
@@ -129,7 +130,7 @@ function formatDeckPayload(result, { authorName, messageUrl, imageUrl, isPublic 
         ]
     };
     if (messageUrl) embed.url = messageUrl;
-    if (imageUrl) {
+    if (imageUrl && !attachImage) {
         if (fullImage) {
             embed.image = { url: imageUrl };
         } else {
@@ -149,17 +150,27 @@ function formatDeckPayload(result, { authorName, messageUrl, imageUrl, isPublic 
     };
 }
 
-async function patchOriginalResponse(applicationId, token, payload) {
+async function patchOriginalResponse(applicationId, token, payload, file = null) {
     const url = `https://discord.com/api/v10/webhooks/${applicationId}/${token}/messages/@original`;
-    const res = await fetch(url, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
+    let res;
+    if (file) {
+        const form = new FormData();
+        form.append('payload_json', JSON.stringify(payload));
+        form.append('files[0]', new Blob([file.buffer], { type: file.contentType }), file.filename);
+        res = await fetch(url, { method: 'PATCH', body: form });
+    } else {
+        res = await fetch(url, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    }
     if (!res.ok) {
         const txt = await res.text().catch(() => '');
         console.error(`[Discord] Webhook PATCH failed (${res.status}):`, txt);
+        return false;
     }
+    return true;
 }
 
 async function postChannelMessage(channelId, payload) {
@@ -210,6 +221,22 @@ async function deleteOriginalResponse(applicationId, token) {
     }
 }
 
+async function prepareDiscordAttachment(buf, filename = 'deck.png', contentType = 'image/png') {
+    if (buf.byteLength <= MAX_DISCORD_UPLOAD_BYTES) {
+        return { buffer: buf, filename, contentType };
+    }
+    try {
+        const compressed = await sharp(buf).jpeg({ quality: 88 }).toBuffer();
+        if (compressed.byteLength <= MAX_DISCORD_UPLOAD_BYTES) {
+            const base = filename.replace(/\.[^.]+$/, '') || 'deck';
+            return { buffer: compressed, filename: `${base}.jpg`, contentType: 'image/jpeg' };
+        }
+    } catch (err) {
+        console.warn('[Discord] Image compression for attachment failed:', err.message);
+    }
+    return null;
+}
+
 async function processScanAndFollowUp(interaction, imageUrl, meta = {}) {
     try {
         const imgRes = await fetch(imageUrl);
@@ -225,8 +252,28 @@ async function processScanAndFollowUp(interaction, imageUrl, meta = {}) {
             throw new Error('Could not detect a 12-card Marvel Snap deck in this image.');
         }
 
-        const payload = formatDeckPayload(result, { ...meta, imageUrl });
-        await patchOriginalResponse(interaction.application_id, interaction.token, payload);
+        let file = null;
+        if (meta.attachImage) {
+            file = await prepareDiscordAttachment(buf, meta.filename, meta.contentType);
+        }
+
+        const payload = formatDeckPayload(result, {
+            ...meta,
+            imageUrl,
+            attachImage: Boolean(file),
+            fullImage: meta.fullImage || (meta.attachImage && !file)
+        });
+        const ok = await patchOriginalResponse(interaction.application_id, interaction.token, payload, file);
+        if (!ok && file) {
+            // Fall back to embed image if multipart upload is rejected
+            const fallbackPayload = formatDeckPayload(result, {
+                ...meta,
+                imageUrl,
+                attachImage: false,
+                fullImage: true
+            });
+            await patchOriginalResponse(interaction.application_id, interaction.token, fallbackPayload);
+        }
     } catch (err) {
         console.error('[Discord] Scan failed:', err);
         const errContent = `Could not scan deck: ${err.message || 'Unknown error'}`;
@@ -298,7 +345,9 @@ async function handler(req, res) {
             waitUntil(processScanAndFollowUp(interaction, att.url, {
                 authorName,
                 isPublic: true,
-                fullImage: true
+                attachImage: true,
+                filename: att.filename || 'deck.png',
+                contentType: att.content_type || 'image/png'
             }));
             return res.status(200).json({ type: 5 });
         }
