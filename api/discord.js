@@ -5,13 +5,14 @@ const sharp = require('sharp');
 const { waitUntil } = require('@vercel/functions');
 
 const { DeckScanner } = require('../src/deck_scanner.js');
-const { getCachedMatcher, getInternalToken } = require('./_shared.js');
+const { LogoMatcher } = require('../src/logo_matcher.js');
 
 const SNAPLENS_URL = 'https://floatypotato123.github.io/snaplens/';
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const EPHEMERAL_FLAG = 64;
 
 let cachedCardsDb = null;
+let cachedMatcher = null;
 
 function getCardsDb() {
     if (cachedCardsDb) return cachedCardsDb;
@@ -20,60 +21,13 @@ function getCardsDb() {
     return cachedCardsDb;
 }
 
-function canvasToRgbBase64(cardCanvas) {
-    const { data } = cardCanvas.getContext('2d').getImageData(0, 0, cardCanvas.width, cardCanvas.height);
-    const rgb = Buffer.allocUnsafe((data.length >> 2) * 3);
-    for (let i = 0, j = 0; i < data.length; i += 4, j += 3) {
-        rgb[j] = data[i];
-        rgb[j + 1] = data[i + 1];
-        rgb[j + 2] = data[i + 2];
-    }
-    return rgb.toString('base64');
-}
-
-async function fanOutBatches(slotResults, batchUrl) {
-    const BATCH_SIZE = 3; // 12 cards -> 4 parallel Vercel containers (3 cards each)
-    const token = getInternalToken();
-    const batches = [];
-    for (let i = 0; i < slotResults.length; i += BATCH_SIZE) {
-        batches.push(slotResults.slice(i, i + BATCH_SIZE).map((s, offset) => ({
-            idx: i + offset,
-            width: s.cardCanvas.width,
-            height: s.cardCanvas.height,
-            rgbBase64: canvasToRgbBase64(s.cardCanvas)
-        })));
-    }
-
-    const pools = new Array(slotResults.length);
-    const batchResults = await Promise.all(batches.map(async (cards) => {
-        try {
-            const res = await fetch(batchUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'x-internal-token': token
-                },
-                body: JSON.stringify({ cards })
-            });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const json = await res.json();
-            return json.results;
-        } catch (err) {
-            console.warn('[Discord] Batch fan-out failed, falling back locally for batch:', err.message);
-            const localMatcher = getCachedMatcher();
-            return cards.map((c) => ({
-                idx: c.idx,
-                candidates: localMatcher.matchCard(slotResults[c.idx].cardCanvas).slice(0, 20)
-            }));
-        }
-    }));
-
-    for (const group of batchResults) {
-        for (const item of group) {
-            pools[item.idx] = item.candidates;
-        }
-    }
-    return pools;
+function getCachedMatcher() {
+    if (cachedMatcher) return cachedMatcher;
+    const rootDir = path.join(__dirname, '..');
+    const templates = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/cards_templates.json'), 'utf8'));
+    const wasmBinary = fs.readFileSync(path.join(rootDir, 'src/wasm/matcher.wasm'));
+    cachedMatcher = new LogoMatcher(templates, wasmBinary);
+    return cachedMatcher;
 }
 
 function verifyDiscordSignature(rawBody, signatureHex, timestamp, publicKeyHex) {
@@ -122,18 +76,13 @@ function extractImageUrl(message) {
     return null;
 }
 
-async function scanImageBuffer(imageBuffer, batchUrl = null) {
+async function scanImageBuffer(imageBuffer) {
     const { data, info } = await sharp(imageBuffer)
         .ensureAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
 
-    const cardsDb = getCardsDb();
-    const scanner = new DeckScanner(cardsDb, batchUrl ? null : getCachedMatcher());
-    if (batchUrl) {
-        scanner.externalBatchMatcher = (slotResults) => fanOutBatches(slotResults, batchUrl);
-    }
-
+    const scanner = new DeckScanner(getCardsDb(), getCachedMatcher());
     const rgbaSource = {
         data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength),
         width: info.width,
@@ -254,7 +203,7 @@ async function deleteOriginalResponse(applicationId, token) {
     }
 }
 
-async function processScanAndFollowUp(interaction, imageUrl, batchUrl = null, meta = {}) {
+async function processScanAndFollowUp(interaction, imageUrl, meta = {}) {
     try {
         const imgRes = await fetch(imageUrl);
         if (!imgRes.ok) throw new Error(`Could not download image (HTTP ${imgRes.status})`);
@@ -264,7 +213,7 @@ async function processScanAndFollowUp(interaction, imageUrl, batchUrl = null, me
         const buf = Buffer.from(await imgRes.arrayBuffer());
         if (buf.byteLength > MAX_IMAGE_BYTES) throw new Error('Image is too large (max 15 MB).');
 
-        const result = await scanImageBuffer(buf, batchUrl);
+        const result = await scanImageBuffer(buf);
         if (!result || !result.deckCode) {
             throw new Error('Could not detect a 12-card Marvel Snap deck in this image.');
         }
@@ -318,9 +267,6 @@ async function handler(req, res) {
 
     // 2. Application Commands: Slash Command ("/deck") & Message Context Menu ("Get Deck Code")
     if (interaction.type === 2) {
-        const host = req.headers['x-forwarded-host'] || req.headers.host || process.env.VERCEL_URL;
-        const batchUrl = host ? (host.startsWith('http') ? `${host}/api/scan-batch` : `https://${host}/api/scan-batch`) : null;
-
         // 2a. Slash command: /deck image:<attachment> (public post with full-width screenshot)
         if (interaction.data && (interaction.data.type === 1 || interaction.data.name === 'deck')) {
             const imgOpt = (interaction.data.options || []).find(o => o.name === 'image');
@@ -342,7 +288,7 @@ async function handler(req, res) {
 
             const invoker = (interaction.member && interaction.member.user) || interaction.user;
             const authorName = invoker ? (invoker.global_name || invoker.username) : null;
-            waitUntil(processScanAndFollowUp(interaction, att.url, batchUrl, {
+            waitUntil(processScanAndFollowUp(interaction, att.url, {
                 authorName,
                 isPublic: true,
                 fullImage: true
@@ -369,7 +315,7 @@ async function handler(req, res) {
         const author = targetMsg && targetMsg.author;
         const authorName = author ? (author.global_name || author.username) : null;
         const messageUrl = buildMessageUrl(interaction, targetId);
-        waitUntil(processScanAndFollowUp(interaction, imageUrl, batchUrl, { authorName, messageUrl }));
+        waitUntil(processScanAndFollowUp(interaction, imageUrl, { authorName, messageUrl }));
         return res.status(200).json({
             type: 5,
             data: { flags: EPHEMERAL_FLAG }
