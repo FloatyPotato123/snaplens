@@ -91,6 +91,10 @@ async function scanImageBuffer(imageBuffer) {
     return scanner.scanDeck(rgbaSource);
 }
 
+function getDisplayName(user, member) {
+    return (member && member.nick) || (user && (user.global_name || user.username)) || null;
+}
+
 function buildMessageUrl(interaction, targetId) {
     if (!targetId || !interaction.channel_id) return null;
     const guildPart = interaction.guild_id || '@me';
@@ -103,6 +107,9 @@ function formatDeckPayload(result, { authorName, messageUrl, imageUrl, isPublic 
         const ca = a.cost ?? 0;
         const cb = b.cost ?? 0;
         if (ca !== cb) return ca - cb;
+        const pa = a.power ?? 0;
+        const pb = b.power ?? 0;
+        if (pa !== pb) return pa - pb;
         return (a.name || a.cardDefId || '').localeCompare(b.name || b.cardDefId || '');
     });
 
@@ -287,7 +294,7 @@ async function handler(req, res) {
             }
 
             const invoker = (interaction.member && interaction.member.user) || interaction.user;
-            const authorName = invoker ? (invoker.global_name || invoker.username) : null;
+            const authorName = getDisplayName(invoker, interaction.member);
             waitUntil(processScanAndFollowUp(interaction, att.url, {
                 authorName,
                 isPublic: true,
@@ -313,7 +320,9 @@ async function handler(req, res) {
         }
 
         const author = targetMsg && targetMsg.author;
-        const authorName = author ? (author.global_name || author.username) : null;
+        const resolvedMembers = interaction.data && interaction.data.resolved && interaction.data.resolved.members;
+        const authorMember = (author && resolvedMembers) ? resolvedMembers[author.id] : null;
+        const authorName = getDisplayName(author, authorMember);
         const messageUrl = buildMessageUrl(interaction, targetId);
         waitUntil(processScanAndFollowUp(interaction, imageUrl, { authorName, messageUrl }));
         return res.status(200).json({
@@ -346,7 +355,18 @@ async function handler(req, res) {
             }
         ];
 
-        const publicPayload = { embeds, components: publicComponents };
+        // Attribute the public post to whoever clicked "Post to Channel" via a compact embed footer
+        const requester = (interaction.member && interaction.member.user) || interaction.user;
+        const requesterName = getDisplayName(requester, interaction.member);
+        const requesterAvatar = (requester && requester.id && requester.avatar)
+            ? `https://cdn.discordapp.com/avatars/${requester.id}/${requester.avatar}.png?size=64`
+            : null;
+        const publicEmbeds = embeds.map((emb, idx) => (idx === 0 && requesterName)
+            ? { ...emb, footer: { text: `Requested by ${requesterName}`, ...(requesterAvatar ? { icon_url: requesterAvatar } : {}) } }
+            : emb
+        );
+
+        const publicPayload = { embeds: publicEmbeds, components: publicComponents };
         if (content) publicPayload.content = content;
 
         // ACK by updating the ephemeral message (disabling the button), then post publicly.
