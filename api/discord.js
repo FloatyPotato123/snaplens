@@ -401,23 +401,36 @@ async function handler(req, res) {
         const requesterAvatar = (requester && requester.id && requester.avatar)
             ? `https://cdn.discordapp.com/avatars/${requester.id}/${requester.avatar}.png?size=64`
             : null;
+        const CHANNEL_USAGE_HINT = '-# Right-click/hold a message → Apps → SnapLens → Get Deck Code';
         const publicEmbeds = embeds.map((emb, idx) => (idx === 0 && requesterName)
             ? { ...emb, footer: { text: `Requested by ${requesterName}`, ...(requesterAvatar ? { icon_url: requesterAvatar } : {}) } }
             : emb
         );
+        const channelEmbeds = publicEmbeds.map((emb, idx) => {
+            if (idx !== 0 || !Array.isArray(emb.fields)) return emb;
+            const fields = emb.fields.map(f => (f.name === 'Deck Code' && !String(f.value || '').includes(CHANNEL_USAGE_HINT))
+                ? { ...f, value: `${f.value}\n\n${CHANNEL_USAGE_HINT}` }
+                : f
+            );
+            return { ...emb, fields };
+        });
 
         const publicPayload = { embeds: publicEmbeds, components: publicComponents };
-        if (content) publicPayload.content = content;
+        const channelPayload = { embeds: channelEmbeds, components: publicComponents };
+        if (content) {
+            publicPayload.content = content;
+            channelPayload.content = content;
+        }
 
         // ACK silently (type 6), post publicly, then delete the ephemeral preview so only one embed remains.
-        // If the bot is installed in the server (DISCORD_BOT_TOKEN), post directly to the channel
-        // with no reply header; otherwise fall back to the interaction webhook for personal installs.
+        // If the bot is installed in the server and has channel access, post directly with the usage hint;
+        // otherwise fall back to the interaction webhook without the hint (personal installs / private channels).
         const responseSent = new Promise(resolve => res.once('finish', resolve));
         waitUntil(
             responseSent
                 .then(() => new Promise(r => setTimeout(r, 100)))
                 .then(async () => {
-                    const posted = await postChannelMessage(interaction.channel_id, publicPayload);
+                    const posted = await postChannelMessage(interaction.channel_id, channelPayload);
                     if (!posted) {
                         await postFollowUp(interaction.application_id, interaction.token, publicPayload);
                     }
