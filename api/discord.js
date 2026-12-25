@@ -345,15 +345,6 @@ async function handler(req, res) {
         // Preserve only the "Edit in SnapLens" link button on the public post
         const linkBtn = interaction.message.components?.[0]?.components?.find(c => c.style === 5);
         const publicComponents = linkBtn ? [{ type: 1, components: [linkBtn] }] : [];
-        const updatedComponents = [
-            {
-                type: 1,
-                components: [
-                    ...(linkBtn ? [linkBtn] : []),
-                    { type: 2, style: 2, label: 'Posted', custom_id: 'post_public', disabled: true }
-                ]
-            }
-        ];
 
         // Attribute the public post to whoever clicked "Post to Channel" via a compact embed footer
         const requester = (interaction.member && interaction.member.user) || interaction.user;
@@ -369,7 +360,7 @@ async function handler(req, res) {
         const publicPayload = { embeds: publicEmbeds, components: publicComponents };
         if (content) publicPayload.content = content;
 
-        // ACK by updating the ephemeral message (disabling the button), then post publicly.
+        // ACK silently (type 6), post publicly, then delete the ephemeral preview so only one embed remains.
         // If the bot is installed in the server (DISCORD_BOT_TOKEN), post directly to the channel
         // with no reply header; otherwise fall back to the interaction webhook for personal installs.
         const responseSent = new Promise(resolve => res.once('finish', resolve));
@@ -381,13 +372,11 @@ async function handler(req, res) {
                     if (!posted) {
                         await postFollowUp(interaction.application_id, interaction.token, publicPayload);
                     }
+                    await deleteOriginalResponse(interaction.application_id, interaction.token);
                 })
         );
 
-        return res.status(200).json({
-            type: 7,
-            data: { components: updatedComponents }
-        });
+        return res.status(200).json({ type: 6 });
     }
 
     return res.status(400).json({ error: 'Unsupported interaction type' });
