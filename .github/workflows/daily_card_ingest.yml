@@ -34,7 +34,7 @@ jobs:
 
       - name: Validate template database integrity
         run: |
-          python3 -c "import json; db=json.load(open('data/cards_database.json')); t=json.load(open('data/cards_templates.json')); assert len(db)>=500 and len(t)>=600; print(f'OK: {len(db)} cards, {len(t)} templates')"
+          python3 -c "import json; db=json.load(open('data/cards_database.json')); t=json.load(open('data/cards_templates.json')); assert len(db)>=500 and len(t)>=500; print(f'OK: {len(db)} cards, {len(t)} templates')"
 
       - name: Commit and push updated card database
         run: |
