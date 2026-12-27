@@ -220,20 +220,10 @@
         ],
     };
 
-    // Pre-normalize each digit prototype to zero-mean, unit-L2-norm Float32Array
-    const DIGIT_PROTOS = [];
-    for (let d = 0; d <= 9; d++) {
-        const rows = RAW_DIGIT_BITMAPS[d];
-        const vec = new Float32Array(PROTO_LEN);
+    // Pre-normalize a 12x18 Float32Array to zero-mean, unit-L2-norm
+    function normalizeProto(vec) {
         let sum = 0;
-        for (let r = 0; r < PROTO_H; r++) {
-            const row = rows[r];
-            for (let c = 0; c < PROTO_W; c++) {
-                const v = row.charCodeAt(c) === 35 ? 1.0 : 0.0; // '#'
-                vec[r * PROTO_W + c] = v;
-                sum += v;
-            }
-        }
+        for (let i = 0; i < PROTO_LEN; i++) sum += vec[i];
         const mean = sum / PROTO_LEN;
         let sq = 0;
         for (let i = 0; i < PROTO_LEN; i++) {
@@ -242,7 +232,64 @@
         }
         const invNorm = sq > 0 ? 1 / Math.sqrt(sq) : 0;
         for (let i = 0; i < PROTO_LEN; i++) vec[i] *= invNorm;
-        DIGIT_PROTOS.push(vec);
+        return vec;
+    }
+
+    // Build both italic (-12° native) and upright (0° un-sheared) normalized 12x18 prototypes
+    // so both in-game slanted badges and web-tracker upright badges match cleanly.
+    const DIGIT_PROTOS = [];
+    const UPRIGHT_PROTOS = [];
+    for (let d = 0; d <= 9; d++) {
+        const rows = RAW_DIGIT_BITMAPS[d];
+        const raw = new Float32Array(PROTO_LEN);
+        for (let r = 0; r < PROTO_H; r++) {
+            const row = rows[r];
+            for (let c = 0; c < PROTO_W; c++) {
+                raw[r * PROTO_W + c] = row.charCodeAt(c) === 35 ? 1.0 : 0.0;
+            }
+        }
+        DIGIT_PROTOS.push(normalizeProto(new Float32Array(raw)));
+
+        // Un-shear horizontally (+12° -> tan(12°) ≈ 0.2125) and re-fit tight bounding box to 12x18
+        const shear = 0.2125;
+        const pts = [];
+        let uMinX = 1e9, uMaxX = -1e9, uMinY = 1e9, uMaxY = -1e9;
+        for (let r = 0; r < PROTO_H; r++) {
+            const dy = (PROTO_H - 1) * 0.5 - r;
+            for (let c = 0; c < PROTO_W; c++) {
+                if (raw[r * PROTO_W + c] > 0.5) {
+                    const ux = c - dy * shear;
+                    pts.push(ux, r);
+                    if (ux < uMinX) uMinX = ux;
+                    if (ux > uMaxX) uMaxX = ux;
+                    if (r < uMinY) uMinY = r;
+                    if (r > uMaxY) uMaxY = r;
+                }
+            }
+        }
+        const upright = new Float32Array(PROTO_LEN);
+        const uW = Math.max(1e-3, uMaxX - uMinX);
+        const uH = Math.max(1e-3, uMaxY - uMinY);
+        for (let r = 0; r < PROTO_H; r++) {
+            const sy = uMinY + ((r + 0.5) / PROTO_H) * uH;
+            const dy = (PROTO_H - 1) * 0.5 - sy;
+            const r0 = Math.max(0, Math.min(PROTO_H - 1, Math.floor(sy)));
+            const r1 = Math.min(PROTO_H - 1, r0 + 1);
+            const fy = sy - r0;
+            for (let c = 0; c < PROTO_W; c++) {
+                const ux = uMinX + ((c + 0.5) / PROTO_W) * uW;
+                const sx = ux + dy * shear;
+                if (sx < 0 || sx > PROTO_W - 1) continue;
+                const c0 = Math.floor(sx);
+                const c1 = Math.min(PROTO_W - 1, c0 + 1);
+                const fx = sx - c0;
+                const v =
+                    (1 - fy) * ((1 - fx) * raw[r0 * PROTO_W + c0] + fx * raw[r0 * PROTO_W + c1]) +
+                    fy * ((1 - fx) * raw[r1 * PROTO_W + c0] + fx * raw[r1 * PROTO_W + c1]);
+                upright[r * PROTO_W + c] = v;
+            }
+        }
+        UPRIGHT_PROTOS.push(normalizeProto(upright));
     }
 
     const BADGE_CONFIG = {
@@ -251,9 +298,9 @@
         CHROMA_MIN: 28,
         BOX_HALF_W: 28,
         BOX_HALF_H: 24,
-        WHITE_ADAPTIVE_RATIO: 0.72,
+        WHITE_ADAPTIVE_RATIO: 0.76,
         WHITE_MIN_THRESH: 105,
-        WHITE_MAX_THRESH: 168,
+        WHITE_MAX_THRESH: 205,
         WHITE_MAX_SPREAD: 85,
         MIN_DIGIT_H: 12,
         MAX_DIGIT_H: 38,
@@ -373,29 +420,37 @@
             blobs.push({ minX, maxX, minY, maxY, w, h, area, cy: (minY + maxY) * 0.5, cx: (minX + maxX) * 0.5 });
         }
 
-        return { mask, bw, bh, blobs };
+        return { mask, bx0, by0, bw, bh, blobs };
     }
 
     const _sampleVec = new Float32Array(PROTO_LEN);
 
-    function classifyDigitBlob(mask, bw, blob) {
-        // Resample blob bounding box into 12x18 normalized vector
+    function classifyDigitBlob(rgba, imgW, mask, bx0, by0, bw, blob) {
+        // Sample continuous neutral-whiteness grayscale inside the blob bounding box so
+        // anti-aliased interior holes (0, 4, 6, 8, 9) keep their contrast even on small crops.
         let sum = 0;
+        let maskSum = 0;
         for (let r = 0; r < PROTO_H; r++) {
             const sy = blob.minY + Math.min(blob.h - 1, Math.floor(((r + 0.5) * blob.h) / PROTO_H));
-            const rowOff = sy * bw;
+            const imgRowOff = (by0 + sy) * imgW;
+            const maskRowOff = sy * bw;
             for (let c = 0; c < PROTO_W; c++) {
                 const sx = blob.minX + Math.min(blob.w - 1, Math.floor(((c + 0.5) * blob.w) / PROTO_W));
-                const v = mask[rowOff + sx];
-                _sampleVec[r * PROTO_W + c] = v;
-                sum += v;
+                const p = (imgRowOff + bx0 + sx) << 2;
+                const rv = rgba[p], gv = rgba[p + 1], bv = rgba[p + 2];
+                const minC = rv < gv ? (rv < bv ? rv : bv) : (gv < bv ? gv : bv);
+                const maxC = rv > gv ? (rv > bv ? rv : bv) : (gv > bv ? gv : bv);
+                const wVal = Math.max(0, minC - 0.5 * (maxC - minC));
+                _sampleVec[r * PROTO_W + c] = wVal;
+                sum += wVal;
+                maskSum += mask[maskRowOff + sx];
             }
         }
 
         // Pure narrow vertical bar (e.g. straight sans-serif "1" with minimal serif)
         const aspect = blob.w / blob.h;
-        const fill = sum / PROTO_LEN;
-        if (aspect <= 0.42 && fill >= 0.55) {
+        const fill = maskSum / PROTO_LEN;
+        if (aspect <= 0.44 && fill >= 0.55) {
             return { digit: 1, score: 0.85 };
         }
 
@@ -411,10 +466,15 @@
         let bestDigit = -1;
         let bestScore = -1;
         for (let d = 0; d <= 9; d++) {
-            const proto = DIGIT_PROTOS[d];
-            let dot = 0;
-            for (let i = 0; i < PROTO_LEN; i++) dot += _sampleVec[i] * proto[i];
-            const score = dot * invNorm;
+            const pItalic = DIGIT_PROTOS[d];
+            const pUpright = UPRIGHT_PROTOS[d];
+            let dotI = 0, dotU = 0;
+            for (let i = 0; i < PROTO_LEN; i++) {
+                const v = _sampleVec[i];
+                dotI += v * pItalic[i];
+                dotU += v * pUpright[i];
+            }
+            const score = (dotI > dotU ? dotI : dotU) * invNorm;
             if (score > bestScore) {
                 bestScore = score;
                 bestDigit = d;
@@ -427,7 +487,7 @@
         const center = findBadgeCenter(rgba, imgW, imgH, roi, isBlue);
         if (!center.found) return { value: null, confidence: 0 };
 
-        const { mask, bw, bh, blobs } = extractBlobs(rgba, imgW, imgH, center.cx, center.cy);
+        const { mask, bx0, by0, bw, bh, blobs } = extractBlobs(rgba, imgW, imgH, center.cx, center.cy);
         if (!mask || blobs.length === 0) return { value: null, confidence: 0 };
 
         const midX = bw * 0.5;
@@ -482,7 +542,7 @@
         let value = 0;
         let minConf = 1.0;
         for (const blob of keptDigits) {
-            const { digit, score } = classifyDigitBlob(mask, bw, blob);
+            const { digit, score } = classifyDigitBlob(rgba, imgW, mask, bx0, by0, bw, blob);
             if (digit < 0 || score < BADGE_CONFIG.MIN_GLYPH_CONF) {
                 return { value: null, confidence: score };
             }
