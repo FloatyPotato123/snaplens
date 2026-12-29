@@ -601,11 +601,13 @@ function renderSwapModalList(searchTerm = '') {
     const listEl = document.getElementById('swapAlternativesList');
     const q = searchTerm.trim().toLowerCase();
     const frag = document.createDocumentFragment();
+    const inDeckSet = getActiveDeckSet();
 
     const replaceSlotWith = (newCard) => {
         if (activeSwapSlotIdx === null || !activeDeck[activeSwapSlotIdx]) return;
-        pushDeckUndo();
         const dbCard = cardsDbMap.get(newCard.cardDefId) || newCard;
+        if (!dbCard || !dbCard.cardDefId || getActiveDeckSet().has(dbCard.cardDefId)) return;
+        pushDeckUndo();
         activeDeck[activeSwapSlotIdx].selectedCard = dbCard;
         activeDeck[activeSwapSlotIdx].matchConfidence = null;
         activeDeck[activeSwapSlotIdx].cardCanvas = null;
@@ -614,8 +616,9 @@ function renderSwapModalList(searchTerm = '') {
         closeSwapModal();
     };
 
-    if (!q && activeSwapAlts.length > 0) {
-        activeSwapAlts.forEach(alt => {
+    const availableAlts = activeSwapAlts.filter(alt => alt.card && !inDeckSet.has(alt.card.cardDefId));
+    if (!q && availableAlts.length > 0) {
+        availableAlts.forEach(alt => {
             const btnFrag = cloneTemplate('tpl-swap-alt');
             btnFrag.querySelector('[data-field="name"]').textContent = getCardDisplayName(alt.card);
             btnFrag.querySelector('[data-field="score"]').textContent = `${Math.round((alt.score || 0) * 100)}%`;
@@ -629,9 +632,16 @@ function renderSwapModalList(searchTerm = '') {
             .slice(0, 30);
         matches.forEach(c => {
             const btnFrag = cloneTemplate('tpl-swap-alt');
+            const btn = btnFrag.querySelector('button');
+            const inDeck = inDeckSet.has(c.cardDefId);
             btnFrag.querySelector('[data-field="name"]').textContent = c.name;
-            btnFrag.querySelector('[data-field="score"]').textContent = `${c.cost} / ${c.power}`;
-            btnFrag.querySelector('button').addEventListener('click', () => replaceSlotWith(c));
+            btnFrag.querySelector('[data-field="score"]').textContent = inDeck ? 'In Deck' : `${c.cost} / ${c.power}`;
+            if (inDeck) {
+                btn.disabled = true;
+                btn.classList.add('opacity-45', 'cursor-not-allowed');
+            } else {
+                btn.addEventListener('click', () => replaceSlotWith(c));
+            }
             frag.appendChild(btnFrag);
         });
     }
