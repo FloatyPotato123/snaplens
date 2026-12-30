@@ -5791,6 +5791,23 @@
     "cost": 2,
     "power": 2,
     "description": "Start of Turn: If you have 6 or more Energy, add an Optic Blast to hand.",
+    "obtainable": true,
+    "series": 5
+  },
+  {
+    "cardDefId": "AntManDoomsday",
+    "name": "Ant Man Doomsday",
+    "cost": 1,
+    "power": 1,
+    "description": "Each turn this is in hand, randomize its Cost from -3 and Power from 1-8.",
+    "obtainable": true
+  },
+  {
+    "cardDefId": "SamWilsonAndNightcrawlerDoomsday",
+    "name": "Sam Wilson & Nightcrawler Doomsday",
+    "cost": 3,
+    "power": 4,
+    "description": "Frontline | Moveable Backline | End of Turn: Give the ally in front of this +1 Power and move it away.",
     "obtainable": true
   }
 ]
